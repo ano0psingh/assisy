@@ -23,7 +23,7 @@ export function PullToRefreshIndicator({
       style={{ height: pullDistance }}
     >
       <div
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--action)] bg-[var(--action-soft)] shadow-[var(--shadow-soft)]"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--action)] bg-[var(--action-soft)] shadow-[var(--shadow-soft)]"
         style={{ opacity }}
       >
         {isRefreshing ? (

@@ -4,7 +4,7 @@ import {
   Sunrise,
   Sparkles,
   Target,
-  TreePine,
+  Trophy,
 } from 'lucide-react';
 import { isOnboardingComplete, markOnboardingComplete } from '../../lib/onboarding';
 import { ExpandableModal } from './ExpandableModal';
@@ -57,9 +57,9 @@ const STEPS: Step[] = [
     },
   },
   {
-    icon: TreePine,
-    title: 'Watch your goal trees grow',
-    description: 'Goals branch into milestones and tasks that visually grow as you progress.',
+    icon: Trophy,
+    title: 'Level up your goals',
+    description: 'Link tasks and habits to a goal. Each one you finish fills its ring towards the next level.',
   },
 ];
 
@@ -109,7 +109,7 @@ export function OnboardingTour() {
       )}
     >
       {() => (
-        <div key={step} className="px-5 py-6 sm:px-6">
+        <div key={step} className="px-6 py-6 sm:px-6">
           <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
             {description}
           </p>
@@ -117,7 +117,7 @@ export function OnboardingTour() {
             <span className="text-xs tabular-nums text-[var(--ink-muted)]">
               STEP {step + 1} / {STEPS.length}
             </span>
-            <div className="flex items-center gap-1.5" aria-hidden="true">
+            <div className="flex items-center gap-2" aria-hidden="true">
               {STEPS.map((_, i) => (
                 <span
                   key={i}

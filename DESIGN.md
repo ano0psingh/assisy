@@ -1,288 +1,397 @@
 ---
 name: "Assisy"
-description: "A newsroom assignment desk for turning intentions into daily action."
+description: "Ring and poster: true black, one loud colour, thick rings, wide heavy type."
 colors:
-  action: "#276d69"
-  action-hover: "#205c59"
-  action-active: "#184b49"
-  action-soft: "#d6e5df"
-  canvas: "#eee9dc"
-  canvas-subtle: "#e6e0d2"
-  surface: "#f8f4e9"
-  surface-raised: "#fffdf6"
-  surface-subtle: "#e9e3d5"
-  surface-inset: "#dfd8c9"
-  ink: "#222724"
-  ink-secondary: "#505751"
-  ink-muted: "#5f665f"
-  rule: "#cbc3b3"
-  rule-strong: "#968f81"
-  danger: "#a63c35"
-  danger-soft: "#f2d9d2"
-  warning: "#85570f"
-  warning-soft: "#f2e2b9"
-  success: "#3f704f"
-  success-soft: "#dbe7da"
-  info: "#3e6477"
-  info-soft: "#dbe5e9"
-  dark-canvas: "#101714"
-  dark-surface: "#1b2621"
-  dark-surface-raised: "#293831"
-  dark-ink: "#f4efe2"
-  dark-ink-muted: "#b4ad9f"
-  dark-rule: "#46574d"
-  dark-action: "#93d4c7"
+  fill: "#9cf02b"
+  fill-ink: "#0b1400"
+  fill-hover: "#aef351"
+  fill-light: "#bff575"
+  fill-track: "#7dc022"
+  fill-pink: "#ff6b98"
+  fill-pink-ink: "#1f0009"
+  fill-blue: "#4cbcff"
+  fill-blue-ink: "#00131f"
+  fill-orange: "#ff9d42"
+  fill-orange-ink: "#1d0c00"
+  action-soft: "#243312"
+  ring-track: "#576548"
+  canvas: "#000000"
+  canvas-subtle: "#0c0c0d"
+  surface: "#1c1c1e"
+  surface-raised: "#232326"
+  surface-subtle: "#2a2a2d"
+  surface-inset: "#38383c"
+  ink: "#ffffff"
+  ink-secondary: "#d6d6db"
+  ink-muted: "#a9a9b0"
+  ink-disabled: "#7c7c84"
+  rule: "#2f2f33"
+  control-rule: "#85858d"
+  danger: "#ff8f88"
+  danger-soft: "#3d1614"
+  warning: "#ffc857"
+  success: "#8ee59b"
+  info: "#a9c7e8"
+  light-action: "#466c13"
+  light-action-soft: "#ebfcd5"
+  light-ring-fill: "#62971b"
+  light-ring-track: "#b4c1a8"
+  light-canvas: "#ffffff"
+  light-surface: "#f4f4f6"
+  light-surface-raised: "#ffffff"
+  light-surface-subtle: "#ececef"
+  light-surface-inset: "#e1e1e6"
+  light-ink: "#0d0f0a"
+  light-ink-secondary: "#3f4238"
+  light-ink-muted: "#5b5e55"
+  light-rule: "#e6e6ea"
+  light-control-rule: "#85868d"
+  light-danger: "#b3261e"
+  light-danger-soft: "#fdebea"
 typography:
   display:
-    fontFamily: "\"Barlow Condensed\", \"Arial Narrow\", ui-sans-serif, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 700
-    lineHeight: 1.3
-    letterSpacing: "-0.025em"
+    fontFamily: "Archivo, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif"
+    fontSize: "4rem"
+    fontWeight: 880
+    lineHeight: 0.96
+    letterSpacing: "-0.04em"
+    fontVariation: "\"wdth\" 112"
+  page-title:
+    fontFamily: "Archivo, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 850
+    lineHeight: 1
+    letterSpacing: "-0.035em"
+    fontVariation: "\"wdth\" 115"
+  number:
+    fontFamily: "Archivo, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif"
+    fontSize: "2.25rem"
+    fontWeight: 880
+    lineHeight: 0.95
+    letterSpacing: "-0.035em"
+    fontFeature: "\"tnum\""
+    fontVariation: "\"wdth\" 112"
   headline:
-    fontFamily: "\"Barlow Condensed\", \"Arial Narrow\", ui-sans-serif, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 700
-    lineHeight: 1.35
-    letterSpacing: "-0.015em"
+    fontFamily: "Archivo, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 780
+    lineHeight: 1.3333
+    letterSpacing: "-0.022em"
+    fontVariation: "\"wdth\" 108"
   title:
-    fontFamily: "\"Barlow Condensed\", \"Arial Narrow\", ui-sans-serif, sans-serif"
-    fontSize: "1.125rem"
-    fontWeight: 700
-    lineHeight: 1.35
-    letterSpacing: "0.005em"
+    fontFamily: "Archivo, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 780
+    lineHeight: 1.4
+    letterSpacing: "-0.022em"
+    fontVariation: "\"wdth\" 108"
+  row-title:
+    fontFamily: "Archivo, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 600
+    lineHeight: 1.375
   body:
-    fontFamily: "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif"
+    fontFamily: "Archivo, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif"
     fontSize: "1rem"
-    fontWeight: 400
+    fontWeight: 450
     lineHeight: 1.5
-    letterSpacing: "normal"
   label:
-    fontFamily: "ui-monospace, \"SFMono-Regular\", Menlo, Monaco, Consolas, monospace"
+    fontFamily: "Archivo, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 600
+    lineHeight: 1.5
+  caption:
+    fontFamily: "Archivo, ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.5
-    letterSpacing: "0.04em"
 rounded:
-  sm: "0.25rem"
-  md: "0.5rem"
-  lg: "0.75rem"
-  xl: "1rem"
+  sm: "0.5rem"
+  md: "1rem"
+  lg: "1.5rem"
+  panel: "2rem"
+  poster: "2.5rem"
   full: "999px"
 spacing:
   1: "0.25rem"
   2: "0.5rem"
   3: "0.75rem"
   4: "1rem"
-  5: "1.25rem"
   6: "1.5rem"
   8: "2rem"
   10: "2.5rem"
 components:
   button-primary:
-    backgroundColor: "{colors.action}"
-    textColor: "{colors.surface-raised}"
-    rounded: "{rounded.md}"
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.fill-ink}"
+    rounded: "{rounded.full}"
     padding: "0.5rem 1rem"
-    height: "2.5rem"
+    height: "3rem"
   button-primary-hover:
-    backgroundColor: "{colors.action-hover}"
-    textColor: "{colors.surface-raised}"
-    rounded: "{rounded.md}"
-    padding: "0.5rem 1rem"
-    height: "2.5rem"
+    backgroundColor: "{colors.fill-hover}"
+    textColor: "{colors.fill-ink}"
   button-secondary:
-    backgroundColor: "{colors.surface-raised}"
+    backgroundColor: "{colors.surface-subtle}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     padding: "0.5rem 1rem"
-    height: "2.5rem"
+    height: "3rem"
+  button-secondary-hover:
+    backgroundColor: "{colors.surface-inset}"
+    textColor: "{colors.ink}"
+  button-ghost:
+    textColor: "{colors.ink-secondary}"
+    rounded: "{rounded.full}"
+    padding: "0.5rem 1rem"
+    height: "3rem"
   button-danger:
     backgroundColor: "{colors.danger-soft}"
     textColor: "{colors.danger}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     padding: "0.5rem 1rem"
-    height: "2.5rem"
+    height: "3rem"
+  poster-action-main:
+    backgroundColor: "{colors.fill-ink}"
+    textColor: "#ffffff"
+    rounded: "{rounded.full}"
+    padding: "0 2rem"
+    height: "4rem"
+  poster-card:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.fill-ink}"
+    typography: "{typography.display}"
+    rounded: "{rounded.poster}"
+    padding: "2.5rem 3rem 2.5rem 2.5rem"
+  panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
+    padding: "1.5rem"
+  dialog:
+    backgroundColor: "{colors.surface-raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
   field:
     backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.ink}"
     rounded: "{rounded.md}"
     padding: "0.75rem"
-    height: "2.75rem"
-  assignment-card:
-    backgroundColor: "{colors.surface-raised}"
+    height: "3rem"
+  segmented:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-muted}"
+    rounded: "{rounded.full}"
+    padding: "0.25rem"
+  segmented-selected:
+    backgroundColor: "{colors.surface-inset}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
-    padding: "0.75rem"
-  status-label:
-    backgroundColor: "{colors.action-soft}"
-    textColor: "{colors.action}"
-    typography: "{typography.label}"
-    rounded: "{rounded.sm}"
-    padding: "0.2rem 0.6rem"
+    rounded: "{rounded.full}"
+    height: "2.5rem"
 ---
 
 # Design System: Assisy
 
 ## Overview
 
-**Creative North Star: "Newsroom Assignment Desk"**
+**Creative North Star: "Ring and Poster"**
 
-Assisy is a working personal desk, not a generic dashboard. A warm raster newsprint canvas supports charcoal editorial type, opaque assignment slips, measured rules, and compact status notation. The result is practical and tactile: information is ranked like a live rundown, while controls remain familiar enough for repeated daily use.
+The next task is a poster you clear off a deck. Assisy puts one thing on a large card in one loud colour, sets its title as big as the card allows, and counts the day in a thick round ring beside it. Everything around that card is quiet: true black, charcoal panels without borders, white text.
 
-The five hubs—Today, Tasks, Calendar, Plan, and Progress—share one shell and one semantic state vocabulary. Muted teal carries action and selection; restrained red is reserved for urgency and failure; amber marks scheduling or milestones. Dark mode is composed as night-edition newsprint: a deep green-black canvas, distinctly brighter charcoal assignment slips, warmer ink, and higher-chroma semantic marks that preserve AA contrast.
+The app is dark by default whatever the device prefers, and has a full light theme. The user picks the loud colour from lime (default), pink, blue and orange, and every accent on every screen follows it. Rings are the recurring shape: the day, the week, a month, a habit, a goal's level and the logo are all the same ring.
+
+Depth comes from light. The accent glows behind the top of Today and brightens as tasks get finished. Navigation and tools float over that glow on glass, and content sits on solid panels. Finishing a task throws the card off the deck and bursts the ring.
 
 **Key Characteristics:**
-- Warm, lightly textured newsprint behind opaque working surfaces.
-- Condensed editorial headings paired with a neutral system-sans interface.
-- Strong horizontal rules and occasional vertical dividers instead of card-grid decoration.
-- Dense, tabular labels for counts, time, progress, and state.
-- Teal action, red alert, amber milestone, green success, and blue-gray information roles.
-- Desktop utility rails collapse into the main flow on narrow screens.
+- True black canvas with a complete light theme.
+- One accent at a time, chosen by the user, with near-black ink on it.
+- Thick, round-capped rings as the standard way to show progress.
+- One typeface, Archivo, set wide and heavy for titles and numbers.
+- Borderless solid panels with very round corners; pills for every control.
+- Accent light behind the page, glass for what floats over it.
 
 ## Colors
 
-The palette behaves like ink on paper: warm neutrals dominate, charcoal establishes hierarchy, and semantic colors are spent only where they communicate action or state.
+One loud colour on a neutral ladder of black and charcoal. The frontmatter holds the default state, dark with lime; names starting with `light-` are the light theme. All accent tones are mixed in CSS from the chosen fill, so a new accent needs only a fill, an ink and a ring depth.
 
 ### Primary
-- **Muted Desk Teal:** The principal action, active-navigation, selection, focus, and progress color.
-- **Pale Teal Wash:** The selected or emphasized background behind teal controls and scheduled work.
-
-### Secondary
-- **Restrained Alert Red:** Urgent assignments, overdue states, destructive actions, and errors.
-- **Milestone Amber:** Scheduling intelligence, paused recurrence, energy bands, and milestone emphasis.
-
-### Tertiary
-- **Filed Green:** Completion, successful actions, habit evidence, and positive status.
-- **Archive Blue-Gray:** Informational state and calendar categorization that should not compete with action.
+- **Loud Fill** (`fill`; lime by default, or `fill-pink`, `fill-blue`, `fill-orange`): the poster card, the primary button, done checks, scheduled calendar blocks, the current date and, in dark, ring values and accent text.
+- **Fill Ink** (`fill-ink` and its partners): near-black tinted toward each accent. All text, icons and ring values on the fill use it. Contrast is between 7.3:1 (pink) and 13.4:1 (lime).
+- **Fill Light and Fill Track:** the lighter corner of the poster's gradient, and the ring track drawn on the poster.
+- **Action:** the accent as text and icons. In dark it is the fill itself. In light it is the fill mixed to 45% with black (`light-action`), because the fill is too bright to read on white.
+- **Action Soft:** a faint accent tint behind the streak count and hovered checks.
+- **Ring Fill and Ring Track:** in dark the value is the fill. In light it is darkened by a depth set per accent: 63% lime, 84% pink, 76% blue and orange. That keeps light rings just above 3:1 on a panel. The track is grey with 16% accent.
 
 ### Neutral
-- **Warm Newsprint:** The page canvas beneath the entire application.
-- **Assignment Slip:** The brightest working surface for active assignments, rows, fields, and controls.
-- **Charcoal Ink:** Primary copy, headings, and high-confidence state.
-- **Editorial Rule:** Structural dividers, table grids, field strokes, and section boundaries.
-- **Night Edition:** Dark mode uses a deliberate luminance ladder—green-black canvas, charcoal surface, raised assignment slip, then warm ink—rather than mechanically inverting the paper theme. A masked trace of the newsprint raster keeps the material visible without texturing working surfaces.
+- **Canvas:** true black, or white in light.
+- **Surface:** the solid charcoal of every content panel.
+- **Surface Raised:** dialogs, sheets, menus, toasts and fields.
+- **Surface Subtle:** secondary buttons, row hover and controls nested in a panel.
+- **Surface Inset:** the selected option, the selected calendar day and the idle Add button.
+- **Ink, Ink Secondary, Ink Muted:** titles and content, supporting text, then metadata. Muted ink stays at 5:1 or better on every surface above.
+- **Rule:** hairlines between rows inside a panel, and dialog footers.
+- **Control Rule:** the visible edge that fields and empty checks need.
+
+### State
+- **Danger:** late work, failed actions, schedule conflicts and destructive actions.
+- **Warning, Success, Info:** paused work, swipe to complete, and small category or status badges. They never fill large areas.
 
 ### Named Rules
-**The Ink Before Accent Rule.** Most content is neutral; color appears when it changes the reader's decision or reports a state.
+**The One Loud Colour Rule.** One accent is on screen at a time, and the user chose it. Use the accent variables, never a literal lime.
 
-**The Restrained Alert Rule.** Red belongs to overdue, urgent, error, and destructive states—not general emphasis.
+**The Ink On Fill Rule.** Anything on the fill is near-black fill ink. White appears only on a fill-ink pill sitting on the card.
 
-**The Opaque Paper Rule.** Working surfaces are opaque paper or charcoal panels; transparency is limited to modal backdrops, not ordinary cards.
+**The Red Means Trouble Rule.** Red is for late, failed, conflicting or destructive. High priority alone is a muted flame. On the poster, lateness is a fill-ink pill, because red would fight the card.
+
+**The Grey Selection Rule.** A selected option in a segmented control turns Surface Inset grey with full ink. The accent is kept for progress and the main action.
 
 ## Typography
 
-**Display Font:** Barlow Condensed (with Arial Narrow and system-sans fallback)
-**Body Font:** System sans (with Segoe UI, Helvetica, and Arial fallbacks)
-**Label/Mono Font:** System monospace (with SFMono, Menlo, Monaco, and Consolas fallbacks)
+**Display, Body and Label Font:** Archivo variable, self-hosted, weight 100 to 900 and width 62% to 125% (with system sans fallbacks)
 
-**Character:** Condensed, weighty headings bring an editorial desk voice without reducing body readability. The system sans carries controls and prose; monospace is reserved for operational facts.
+**Character:** One family does everything. Width and weight make the hierarchy: titles and numbers are wide and nearly black in weight, and interface text is normal width at 450 to 680. The width values are written as `font-stretch` in the code; the frontmatter gives the same value as a `wdth` axis.
 
 ### Hierarchy
-- **Display:** Bold condensed type for primary page titles and featured assignment headlines; mobile steps down to a compact 1.375rem scale.
-- **Headline:** Bold condensed type for major sections such as the active assignment and rundown.
-- **Title:** Bold condensed type for local section and panel titles.
-- **Body:** Regular system sans for content, explanation, and form input; compact supporting copy typically uses the smaller body steps.
-- **Label:** Semibold monospace, often uppercase with tabular numerals, for counts, percentages, time, queue position, and status.
+- **Display** (880, 4rem, 0.96): the task on the poster. It steps by title length: 5rem short, 4rem medium, 3rem long. Phones use 3rem, 2.5rem and 1.75rem.
+- **Page title** (850, 3rem, 1): one per page, 2.5rem on phones. Today uses 2rem so the poster stays largest.
+- **Number** (880, 1.875rem to 8rem, 0.95): levels, counts and percentages, usually inside a ring.
+- **Headline** (780, 1.5rem, 1.33): section titles, set above a panel.
+- **Title** (780, 1.25rem): headings inside a panel. Dialog titles use the same size at 700.
+- **Row title** (600, 1.0625rem): task names in lists.
+- **Body** (450, 1rem, 1.5): explanation and content.
+- **Label** (600, 0.875rem): field labels, options and most buttons.
+- **Caption** (600, 0.75rem): weekday letters and small metadata. Row times and dates use 0.8125rem.
 
 ### Named Rules
-**The Headline and Copy Rule.** Barlow Condensed speaks for hierarchy; system sans explains and operates.
+**The Wide And Heavy Rule.** Emphasis comes from width, weight and size in Archivo. Do not add a second typeface.
 
-**The Operational Numeral Rule.** Counts, percentages, dates, time, and queue positions use tabular numerals; compact status strings may use monospace.
+**The Steady Number Rule.** Counts, times, percentages and dates use tabular numerals so they do not shift as they change.
+
+**The Sentence Case Rule.** Titles, labels and buttons use normal capitals. Section titles stand alone, with no small label above them.
 
 ## Layout
 
-The shared shell uses a sticky 3.5rem masthead and a centered content column capped at 72rem. Page gutters are 1rem on phones and 1.5rem from the medium breakpoint. Main content keeps 5–8 spacing steps between major sections, with editorial rules creating stronger grouping than rounded containers.
+Spacing sits on 8px, with 4px half steps inside components. The common steps are 8, 12, 16 and 24px; 32px separates columns and pads large panels. Sections on a page are 24px apart. Content is centred and capped at 72rem.
 
-Today is the reference topology: a single dominant rundown with a 15rem day-tools rail at the large breakpoint. Calendar uses a similar main-plus-utility arrangement with a 20rem unscheduled rail. Plan and Progress place page tabs directly beneath a ruled header, then render one active panel.
+From 768px a sticky sidebar holds the logo, Add, the five hubs, Search and Settings. It is 4.5rem wide with icons only, and 14.5rem with labels from 1024px. Page gutters are 32px there and 16px on phones.
 
-At widths below 48rem, the desktop primary navigation disappears and the five hubs become a fixed bottom bar. Today’s utility rail returns to normal document flow; Calendar defaults to a single-day schedule on narrow screens and exposes horizontal scrolling for the full week. The bottom bar, masthead, and floating capture action account for safe-area insets. Coarse-pointer controls and fields have a 44px minimum target.
+Below 768px the sidebar becomes a slim top bar and a floating bar at the bottom edge with the same five hubs. On Today the add field docks just above that bar. Other hubs except Plan get a round accent add button in its place. Rows fade to the canvas before they reach these controls, and all of them respect the safe area.
 
-**The Rundown Before Rail Rule.** Primary work owns the wider column; utilities may support it from a narrow rail but never compete for equal visual weight.
+Today reads in order of importance: title, week rings and day tools on one line; the poster; the add field; then plain rows in two columns from 1024px. Between 768 and 1023px the week rings move under the poster. On phones they move below the lists so the next tasks are on the first screen.
 
-**The Five-Hub Rule.** Today, Tasks, Calendar, Plan, and Progress remain the stable primary destinations across desktop and mobile.
+Controls are built to 48px. On touch screens the shared controls allow 44px, and options inside a 48px segmented track are 40px tall.
+
+### Named Rules
+**The First And Largest Rule.** The most important thing on a page is first and biggest. Tools and history come after it.
+
+**The One Accent Area Rule.** A screen has at most one large area of accent: the poster on Today, the level card on Stats. Other accent stays small: a button, a check, a ring.
+
+**The Eight And Four Rule.** Space between things is a multiple of 8px. Use 4px steps only inside a component.
 
 ## Elevation & Depth
 
-Depth is a hybrid of paper layering and sparse structural shadow. Rules and tonal surfaces do most of the work. Soft shadow marks ordinary assignment slips, medium shadow appears during hover, swipe, or floating capture, and elevated shadow is reserved for menus, drawers, and dialogs. The repeating newsprint raster is a material on the canvas, never a foreground texture over text.
+Depth has three layers: accent light on the canvas, solid panels on top of it, and glass for what floats. Panels have no border and no shadow. Shadow belongs to things that cover content.
+
+**Light.** Today has a tall two-part accent glow behind the poster, running edge to edge under the navigation. Its opacity goes from 0.55 to 1 with the share of the day's tasks done (`--day-share`). Other pages have one fainter, shorter glow at the top.
+
+**Glass.** A translucent fill, a 24px blur with 1.5 saturation, and a bright inner top edge. It is used for the sidebar, the top and bottom bars, the active hub, Today's week rings and day tools, the add field, and the two cards under the poster. Phones use a more opaque version behind docked controls because text scrolls beneath them. When the system asks for less transparency, glass turns solid and the light is removed.
 
 ### Shadow Vocabulary
-- **Paper Lift:** `0 1px 2px rgb(42 40 35 / 0.08), 0 5px 14px rgb(42 40 35 / 0.04)` for ordinary cards and primary controls.
-- **Active Lift:** `0 2px 5px rgb(42 40 35 / 0.1), 0 12px 28px rgb(42 40 35 / 0.08)` for hovered cards, swiped rows, and the mobile capture action.
-- **Overlay Lift:** `0 4px 10px rgb(20 22 20 / 0.15), 0 24px 56px rgb(20 22 20 / 0.16)` for menus, drawers, and modal panels.
+- **Overlay** (dark `0 6px 16px rgb(0 0 0 / 0.4), 0 28px 64px rgb(0 0 0 / 0.3)`; softer in light): dialogs, menus, drawers and toasts.
+- **Medium** (dark `0 3px 8px rgb(0 0 0 / 0.3), 0 14px 30px rgb(0 0 0 / 0.2)`): the round add button and a row being swiped.
+- **Poster glow** (`0 0.5rem 1.5rem rgb(0 0 0 / 0.24), 0 2rem 4rem -1rem` at 44% accent, with a white inner top edge): the Today card. The Stats card uses the same idea at 32%.
+- **Dock** (`0 1rem 2rem rgb(0 0 0 / 0.24)` with the glass edge): the bottom bar and docked add field.
 
 ### Named Rules
-**The Rules Carry Structure Rule.** Prefer borders, dividers, and tonal steps before adding shadow.
+**The Glass Floats Rule.** Glass is for things that float over light or scrolling content. Lists, forms, charts and cards are solid.
 
-**The Texture Stays Behind Rule.** `app/public/newsprint-texture.png` repeats only on the canvas. It is the shipping raster derived from the authored `app/public/newsprint-texture.svg`, whose turbulence filter uses seed 23; embedded Impeccable metadata in the PNG preserves provenance.
+**The Light Is Earned Rule.** The glow on Today shows how much of the day is done. Do not add glows that mean nothing.
 
 ## Shapes
 
-The form language is compact and only gently softened. A 4px corner suits status labels and editorial tabs; 8px is the normal control and field radius; 12–16px is reserved for larger contained surfaces and menus. Circular geometry belongs to count badges, calendar dates, toggles, check indicators, and the floating capture action.
+Round and thick. Corners grow with the object: 0.5rem for badges, 1rem for fields, rows and sidebar items, 1.5rem for menus, 2rem for panels and dialogs, 2.5rem for the poster on desktop and 2rem on phones. Buttons, options, search, the add field and toasts are full pills. Icon buttons sit on circles or 1.5rem corners.
 
-Featured assignments intentionally sharpen into ruled slips with strong top and bottom edges. Calendar grids and rundown rows favor square joins so their repeated structure reads like a schedule or ledger.
+The ring is the signature shape. It starts at the top, has round caps and a visible track, and its stroke is usually 11 to 14% of its diameter, a little thicker at 2rem. At zero, only the track shows. Straight progress bars are 0.5rem pills in the same two colours.
 
-**The Slip Over Bubble Rule.** Core work appears as ruled rows and assignment slips; large pill-shaped containers do not organize page content.
+Icons are Lucide outlines at 16 to 24px, drawn heavier (2.4 to 4) when they are active, very small or a main action.
+
+### Named Rules
+**The Ring Is Progress Rule.** A ring always shows a real share of something, and the number is also in the text. The only rings without data are the logo and the picture on the empty Habits page.
 
 ## Components
 
 ### Buttons
-- **Shape:** Gently curved controls use the standard 8px radius and a 2.5rem minimum height; coarse pointers raise this to 44px.
-- **Primary:** Muted teal with light action ink, a darker teal stroke, and a subtle paper shadow.
-- **Hover / Focus:** Hover darkens and lifts by 1px; active presses down and removes shadow. Keyboard focus uses a 2px teal outline with a 3px offset.
-- **Secondary / Ghost / Danger:** Secondary uses raised paper with a strong rule; ghost rests transparent; danger rests red-on-pale-red and fills restrained red on hover.
+Plain, chunky pills that shrink slightly when pressed.
+- **Shape:** full pill, 3rem tall, weight 680. Small, medium and large change the padding and text, not the height.
+- **Primary:** Loud Fill with Fill Ink; lighter on hover. Usually one per view.
+- **Secondary:** Surface Subtle, moving to Surface Inset on hover.
+- **Ghost:** text only, with a Surface Subtle hover. Used for Cancel and settings rows.
+- **Danger:** red text on a soft red fill; fills solid on hover.
+- **Pressed / Focus / Disabled:** scales to 0.97; 2px accent outline with a 3px gap; grey fill with disabled ink.
 
-### Chips
-- **Style:** Compact status labels use monospace, tabular numerals, uppercase lettering, a 4px radius, a semantic soft fill, and a matching 1px border.
-- **State:** Teal reports selection, green completion, amber warning, red danger, blue-gray information, and neutral paper ordinary metadata.
+### Segmented Controls and Page Tabs
+The way to choose between a few options or views: a pill track with 0.25rem padding and 2.5rem options. The selected option is grey. The track is Surface on the canvas and Surface Subtle inside a panel. It scrolls sideways when it does not fit.
 
-### Cards / Containers
-- **Corner Style:** 8–16px for reusable surfaces; signature assignment slips and rundown rows may remain square.
-- **Background:** Opaque surface paper over the newsprint canvas, with subtle and inset papers for nested hierarchy.
-- **Shadow Strategy:** Paper Lift at rest; Active Lift only when the surface is interactive.
-- **Border:** A 1px editorial rule is standard; featured work may use 2px charcoal top and bottom rules.
-- **Internal Padding:** 1rem is the reusable surface default; dense rows use 0.75rem.
+### Badges
+Small status labels: 0.5rem corners, caption text, soft tint with matching text. Used for category and status only.
+
+### Panels
+- **Corner Style:** 2rem.
+- **Background:** solid Surface, no border, no shadow.
+- **Internal Padding:** 1.5rem, or 2rem from 768px. Row lists use 0.5rem so row hover can reach near the edge.
+- **Title:** above the panel for a page section, inside it for a self-contained card.
+
+### Task Rows
+A round check, the title, muted metadata, then a menu. The check is 1.5rem with padding to a 48px target; done fills it with the accent and pops. Metadata sits beside the title, or below it on phones. Rows are split by a hairline, with none after the last. On touch, swipe right to complete and left to delete.
 
 ### Inputs / Fields
-- **Style:** Raised paper, charcoal text, a strong 1px rule, an 8px radius, and at least 2.75rem height.
-- **Focus:** The stroke changes to focus teal and gains a translucent 3px focus ring.
-- **Error / Disabled:** Errors use alert red plus a pale red ring; disabled fields use the disabled paper and ink tokens and preserve their label.
+- **Style:** Surface Raised with a 1px Control Rule edge, 1rem corners, 3rem tall, label above.
+- **Focus:** accent edge with a soft 3px accent ring.
+- **Error / Disabled:** red edge, soft red ring and a message below; grey fill with disabled ink.
+- **Search:** a solid pill with a leading icon and no edge.
+
+### Add Field
+A tall glass pill with an accent plus and a grey Add button that turns accent once there is text. Always open on Today: 4rem on desktop, 3.5rem and docked on phones.
 
 ### Navigation
-- **Desktop:** A sticky masthead centers five text-and-icon destinations. The active hub uses charcoal text and a 2px teal lower rule; hover uses subtle paper.
-- **Mobile:** A fixed five-item bottom bar uses compact labels and 19px line icons. Active state combines a teal top rule with a pale teal field; Tasks may show a red count badge.
-- **Page tabs:** Related views scroll horizontally when needed. Selection uses raised paper, charcoal text, and a teal lower rule.
+- **Sidebar:** 3rem items with 1rem corners. The active hub is a glass tile with full ink and an accent icon; others are muted.
+- **Bottom bar:** five hubs, a 24px icon over an 11px label. The active hub is accent coloured, heavier, and pops when chosen. Tasks carries a small accent count.
 
-### Assignment Row
-The canonical working unit is an opaque raised-paper row separated by editorial rules. Its title is dominant, metadata wraps below in muted ink, and urgency is the exception that earns red. Completion, edit, schedule, and overflow actions preserve the assignment's identity as it moves between Inbox, Calendar, Today, and Progress.
+### Dialogs, Sheets and Menus
+Solid Surface Raised with 2rem corners over a dark scrim. Forms slide up as a sheet on phones, with a drag handle, and centre on larger screens over a blurred scrim. Settings is a drawer from the right. The footer has a hairline, Cancel as ghost and one primary button. Floating controls are hidden while one is open. Menus are solid with 1.5rem corners and 3rem items.
 
-### Calendar Block
-Timed work appears as a pale teal block inside a ruled half-hour grid. Conflicts switch to pale red with a red stroke and explicit “Conflict” copy. Blocks support direct editing, drag scheduling on capable pointers, and resize handles; mobile offers tap-first creation.
+### Toasts
+A centred pill near the bottom edge, above the docked controls on phones, or at the top while a dialog is open. Undo toasts swap ink and canvas so they stand out.
 
-### Overlays and Feedback
-Drawers and dialogs use the darkest overlay and Overlay Lift. On mobile, sheets rise from the bottom and may drag down to dismiss; desktop dialogs center or become right-side utility drawers. Loading uses labeled skeletons or busy states, errors use announced copy, and focus returns to the trigger after temporary capture surfaces close.
+### Poster Card (signature)
+The next task on the Loud Fill, lighter toward its top right corner. It holds plain facts, the title, a dark Complete pill, a translucent Tomorrow pill, and today's ring. Up to two glass cards peek out below while more tasks remain, and tuck away as the day empties. Drag right to complete or left for tomorrow; a label shows what will happen. A calmer version without the deck carries the level on Stats.
 
-### Dialog Forms
-Task, project, planning, and onboarding flows share the same opaque raised-panel shell, ruled header and footer, teal icon well, and semantic controls. Field groups use the standard label, strong rule, and 44px control target; selected choices use teal unless the choice carries a real status such as danger, warning, or success. Long forms may expand to a split writing-and-details workspace. Short guided dialogs omit expansion and close controls when their footer already provides an explicit exit.
+### Rings (signature)
+One component at every size: 2rem for a week day or habit, 3rem for a skill, 9 to 12rem for a goal or level, 17rem on the poster. In the calendar month the tracks are quieter, so finished parts read first. Past days with no activity have no ring at all, today always has one, and coming days show up to three grey dots for planned work.
 
-### Reading Desk
-Feed is a utility desk rather than a sixth primary hub. Its header uses the same editorial rule and operational count treatment as Tasks, filters use page-tab semantics, and articles form a ruled rundown instead of floating cards. Subscription management remains a narrow utility rail on desktop and becomes an opaque full-screen sheet on mobile.
+### Colour Choice (signature)
+Four 3rem circles in Settings. The selected one has a check and a double ring in its own colour. The change applies at once across the app.
 
-Motion is brief and functional: 140ms for control state, 190ms for standard transitions, and the `cubic-bezier(0.16, 1, 0.3, 1)` ease for spatial movement. Entry animations use 200–350ms fades, slides, or scale. Reduced-motion preference collapses animations and transitions to effectively immediate feedback.
+### Motion
+Controls respond in 140ms and surfaces in 190ms. Movement uses one curve, `cubic-bezier(0.16, 1, 0.3, 1)`: rings fill over 900ms and the light changes over 1200ms. Clearing the poster throws it off in 240ms and brings the next one up in 460ms. The ring throws 14 pieces for each task and 34 when the day is complete. With reduced motion, animations and transitions end at once, and the throw and burst are skipped.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** rank information with headlines, rules, and one dominant working column.
-- **Do** use semantic CSS roles so light and dark themes preserve the same meaning.
-- **Do** keep working surfaces opaque and let newsprint texture remain behind them.
-- **Do** reserve monospace and tabular numerals for operational facts.
-- **Do** preserve 44px targets on coarse pointers, visible focus, semantic tabs, labeled icons, and reduced-motion behavior.
-- **Do** use authored Lucide line icons with accessible names; inline SVG equivalents are appropriate in framework-free previews.
+- **Do** build with the CSS variables so all four accents and both themes work.
+- **Do** use `action` for accent text and icons, and `ring-fill` for rings and bars. The raw fill is unreadable on white.
+- **Do** put near-black fill ink on anything filled with the accent.
+- **Do** show progress with the shared ring and state the value in text.
+- **Do** keep panels solid, borderless and 2rem round.
+- **Do** make new touch targets 48px.
+- **Do** check a new screen in dark and light with at least two accents.
+- **Do** add a reduced-motion path when animating from JavaScript; the global rule covers only CSS.
 
 ### Don't:
-- **Don't** spend red or amber as decoration; each must communicate urgency, failure, scheduling, or milestone state.
-- **Don't** turn the five primary hubs into an undifferentiated grid of dashboard cards.
-- **Don't** place texture, transparency, or glow between the reader and operational text.
-- **Don't** introduce large pill containers or excessive rounding into rundown rows, calendar grids, and assignment slips.
-- **Don't** mix legacy violet glass, generic stone surfaces, or achievement gradients into new core workflow components.
+- **Don't** put a second large accent area on a screen.
+- **Don't** use red for priority, mood, energy or decoration.
+- **Don't** mark a selected option with the accent; use grey.
+- **Don't** put glass or blur on lists, forms, charts or content cards.
+- **Don't** add borders or shadows to panels; use a surface step.
+- **Don't** lay out Today as equal cards or plain grey lists; the next task leads.
+- **Don't** add small uppercase labels above titles.
+- **Don't** hard-code white, black or a hex colour in a component; it breaks one of the themes.

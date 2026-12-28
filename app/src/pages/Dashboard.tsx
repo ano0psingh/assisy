@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CalendarClock,
@@ -9,7 +9,6 @@ import {
   Plus,
   RefreshCw,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
 import { useDailyLogContext } from '../context/DailyLogContext';
 import { useDataVersion } from '../context/DataVersionContext';
 import { useGamification } from '../context/GamificationContext';
@@ -17,13 +16,14 @@ import { useGoalContext } from '../context/GoalContext';
 import { useHabitContext } from '../context/HabitContext';
 import { useProjectContext } from '../context/ProjectContext';
 import { useTaskContext } from '../context/TaskContext';
-import { NextTaskCard } from '../components/dashboard/NextTaskCard';
 import { ProjectAssignmentRow } from '../components/dashboard/ProjectAssignmentRow';
+import { TodayAddBar } from '../components/dashboard/TodayAddBar';
+import { TodayHero, type HeroTask } from '../components/dashboard/TodayHero';
+import { WeekRings } from '../components/dashboard/WeekRings';
 import { ExpandableModal } from '../components/common/ExpandableModal';
 import { PullToRefreshIndicator } from '../components/common/PullToRefreshIndicator';
 import { DashboardSkeleton } from '../components/common/Skeleton';
 import { TiptapEditor } from '../components/common/TiptapEditor';
-import { useToast } from '../components/common/Toast';
 import { useUndo } from '../components/common/UndoToast';
 import { PlanYourDay } from '../components/tasks/PlanYourDay';
 import { TaskCard } from '../components/tasks/TaskCard';
@@ -51,6 +51,7 @@ import {
 import { isOnboardingComplete } from '../lib/onboarding';
 import { projectTasksToTasks } from '../lib/mergeProjectTasks';
 import { subscribeToPush } from '../lib/pushSubscription';
+import { getWeekActivity } from '../lib/weekActivity';
 import type {
   ProjectTask,
   RecurrencePattern,
@@ -60,9 +61,9 @@ import type {
 } from '../types';
 
 const sectionToggleClass =
-  'flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]';
+  'flex min-h-12 w-fit cursor-pointer list-none items-center gap-2 rounded-lg px-3 font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink)]';
 const dayToolClass =
-  'ui-control inline-flex min-h-11 min-w-11 items-center justify-center gap-2 bg-[var(--surface-subtle)] px-3 text-[var(--ink-secondary)] hover:bg-[var(--surface-inset)] hover:text-[var(--ink)]';
+  'inline-flex min-h-12 min-w-12 items-center justify-center gap-2 glass rounded-full font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-inset)] sm:px-4';
 
 function formatClock(time: string) {
   return new Date(`2000-01-01T${time}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -82,12 +83,12 @@ function BacklogPicker({ tasks, onAdd }: { tasks: Task[]; onAdd: (id: string) =>
       </summary>
       <div className="px-3">
         {visible.map((task) => (
-          <div key={task.id} className="flex min-h-11 items-center gap-3 border-b border-[var(--rule)] py-2 last:border-0">
+          <div key={task.id} className="flex min-h-12 items-center gap-3 border-b border-[var(--rule)] py-2 last:border-0">
             <span className="min-w-0 flex-1 truncate text-sm text-[var(--ink)]">{task.title}</span>
             <button
               type="button"
               onClick={() => onAdd(task.id)}
-              className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
+              className="inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-xs font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
             >
               <Plus size={13} />
               Do today
@@ -110,7 +111,6 @@ function BacklogPicker({ tasks, onAdd }: { tasks: Task[]; onAdd: (id: string) =>
 
 export function Dashboard() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const { getRecentLogs } = useDailyLogContext();
   const { refresh } = useDataVersion();
   const {
@@ -142,7 +142,6 @@ export function Dashboard() {
   } = useProjectContext();
   const { schedule: scheduleUnifiedTask, unschedule: unscheduleUnifiedTask, update: updateUnifiedTask } = useUnifiedTaskActions();
   const { pushUndo } = useUndo();
-  const { toast } = useToast();
   const {
     recordTaskCompletion,
     updateStreak,
@@ -150,6 +149,7 @@ export function Dashboard() {
     recordDailyLogin,
     recordTaskCreated,
     hasClaimedDailyLogin,
+    userStats,
   } = useGamification();
 
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
@@ -162,6 +162,9 @@ export function Dashboard() {
   const hasCarriedForward = useRef(false);
   const [showNotifBanner, setShowNotifBanner] = useState(false);
   const [editingProjectTask, setEditingProjectTask] = useState<ProjectTask | null>(null);
+  const addInputRef = useRef<HTMLInputElement>(null);
+  /** Undo then finish again must not earn the same XP twice. */
+  const rewardedToday = useRef(new Set<string>());
   const [projectTaskForm, setProjectTaskForm] = useState({ title: '', description: '' });
 
   useEffect(() => {
@@ -274,13 +277,21 @@ export function Dashboard() {
   const totalToday = pendingRundown.length + completedCount;
   const nextTask = pendingRundown[0];
   const laterTasks = pendingRundown.slice(1);
+  const timedTasks = laterTasks.filter((task) => getScheduledStartMinute(task) !== null);
+  const looseTasks = laterTasks.filter((task) => getScheduledStartMinute(task) === null);
 
-  const profileName = (
-    user?.user_metadata?.full_name
-    || user?.user_metadata?.name
-    || user?.email?.split('@')[0]
-    || ''
-  ).trim().split(/\s+/)[0];
+  const weekDays = useMemo(() => {
+    const days = getWeekActivity(tasks, allProjectTasks);
+    // Today's ring always agrees with the big one.
+    return days.map((day) => day.date === todayString
+      ? { ...day, done: completedCount, missed: totalToday - completedCount }
+      : day);
+  }, [tasks, allProjectTasks, todayString, completedCount, totalToday]);
+  const yesterdayString = getLocalDateString(addLocalDays(new Date(), -1));
+  /** The saved streak only resets on the next completion, so ignore a stale one. */
+  const streak = userStats.lastActiveDate && userStats.lastActiveDate >= yesterdayString
+    ? userStats.currentStreak
+    : 0;
 
   const generateMorningBriefing = useCallback(async (force = false) => {
     if (!force) {
@@ -338,10 +349,21 @@ export function Dashboard() {
     completeTask(taskId);
     if (!task) return;
 
+    const previous = {
+      status: task.status,
+      completedAt: task.completedAt,
+      completionLog: task.completionLog,
+      streakCount: task.streakCount,
+      longestStreak: task.longestStreak,
+    };
+    pushUndo(`Done: ${task.title}`, () => updateTask(taskId, previous));
+
+    const rewardKey = `${taskId}:${getLocalDateString()}`;
+    if (rewardedToday.current.has(rewardKey)) return;
+    rewardedToday.current.add(rewardKey);
     recordTaskCompletion(task.category, task.xpValue);
     updateStreak();
     if (task.goalId && !task.isRecurring) addXPToGoal(task.goalId, task.xpValue || 10);
-    toast({ message: `Completed: ${task.title}`, type: 'success', duration: 1800 });
     window.setTimeout(() => checkAndUnlockAchievements(), 100);
   }, [
     tasks,
@@ -350,7 +372,8 @@ export function Dashboard() {
     recordTaskCompletion,
     updateStreak,
     addXPToGoal,
-    toast,
+    pushUndo,
+    updateTask,
     checkAndUnlockAchievements,
   ]);
 
@@ -358,9 +381,9 @@ export function Dashboard() {
     hapticMedium();
     updateTaskStatus(task.id, status);
     if (status === 'Done') {
-      toast({ message: `Completed: ${task.title}`, type: 'success', duration: 1800 });
+      pushUndo(`Done: ${task.title}`, () => updateTaskStatus(task.id, task.status));
     }
-  }, [toast, updateTaskStatus]);
+  }, [pushUndo, updateTaskStatus]);
 
   const handleDeleteWithUndo = useCallback((taskId: string) => {
     const task = tasks.find((candidate) => candidate.id === taskId);
@@ -369,7 +392,7 @@ export function Dashboard() {
     pushUndo(`"${task.title}" deleted`, () => restoreTasks([task]));
   }, [tasks, deleteTask, pushUndo, restoreTasks]);
 
-  /** These tasks return to Today whatever their calendar date says. */
+  /** Without a later date, these tasks come straight back to Today. */
   const staysOnToday = (task: Task) => task.isRecurring
     || task.status === 'Carried Forward'
     || Boolean(task.dueDate && getLocalDateString(new Date(task.dueDate)) <= todayString);
@@ -397,8 +420,15 @@ export function Dashboard() {
     }
     const label = destination === 'unscheduled'
       ? 'Removed from Today'
-      : staysOnToday(task) ? 'Planned for tomorrow' : 'Moved to tomorrow';
+      : task.isRecurring ? 'Planned for tomorrow' : 'Moved to tomorrow';
     pushUndo(label, () => updateUnifiedTask(taskId, previous));
+  };
+
+  const handleQuickAdd = (title: string) => {
+    const newTask = createTask(title, '', 'Personal', 'Low', 'Low', false);
+    scheduleUnifiedTask(newTask.id, { date: todayString });
+    recordTaskCreated();
+    window.setTimeout(() => checkAndUnlockAchievements(), 100);
   };
 
   const handleCreateTask = (data: {
@@ -485,7 +515,7 @@ export function Dashboard() {
     setIsPlanYourDayOpen(false);
   };
 
-  const renderNextTask = (task: Task) => {
+  const toHeroTask = (task: Task): HeroTask => {
     const projectTask = task.id.startsWith('pt-') ? projectTaskById.get(getProjectTaskId(task.id)) : undefined;
     const dueDay = task.dueDate ? getLocalDateString(new Date(task.dueDate)) : null;
     const daysLate = dueDay && dueDay < todayString
@@ -499,32 +529,65 @@ export function Dashboard() {
         : null,
       projectTask
         ? getProject(projectTask.projectId)?.title
-        : goals.find((goal) => goal.id === task.goalId)?.title ?? task.category,
+        : goals.find((goal) => goal.id === task.goalId)?.title ?? null,
       task.isRecurring ? 'Repeats' : null,
     ].filter((detail): detail is string => Boolean(detail));
 
+    return {
+      id: task.id,
+      title: projectTask?.title ?? task.title,
+      details: details.length ? details : ['Any time today'],
+      lateLabel: daysLate ? `${daysLate} day${daysLate === 1 ? '' : 's'} late` : undefined,
+      onComplete: () => projectTask ? handleProjectTaskStatus(projectTask, 'Done') : handleToggleComplete(task.id),
+      onEdit: () => {
+        if (projectTask) {
+          handleEditProjectTask(projectTask);
+          return;
+        }
+        setEditingTask(task);
+        setIsTaskFormOpen(true);
+      },
+      onTomorrow: () => rescheduleWithUndo(task.id, 'tomorrow'),
+      actions: [
+        ...(projectTask || !staysOnToday(task)
+          ? [{ label: 'Remove from Today', onSelect: () => rescheduleWithUndo(task.id, 'unscheduled') }]
+          : []),
+        ...(projectTask ? [{ label: 'Open project', onSelect: () => navigate('/projects') }] : []),
+      ],
+    };
+  };
+
+  const renderRow = (task: Task) => {
+    if (!task.id.startsWith('pt-')) {
+      return (
+        <TaskCard
+          key={task.id}
+          task={task}
+          onToggleComplete={handleToggleComplete}
+          onDelete={handleDeleteWithUndo}
+          onEdit={(selected) => {
+            setEditingTask(selected);
+            setIsTaskFormOpen(true);
+          }}
+          onScheduleTomorrow={(taskId) => rescheduleWithUndo(taskId, 'tomorrow')}
+          onRemoveFromToday={(taskId) => rescheduleWithUndo(taskId, 'unscheduled')}
+          isInTodayView
+        />
+      );
+    }
+
+    const projectTask = projectTaskById.get(getProjectTaskId(task.id));
+    if (!projectTask) return null;
     return (
-      <NextTaskCard
+      <ProjectAssignmentRow
         key={task.id}
-        title={projectTask?.title ?? task.title}
-        details={details}
-        lateLabel={daysLate ? `${daysLate} day${daysLate === 1 ? '' : 's'} late` : undefined}
-        onComplete={() => projectTask ? handleProjectTaskStatus(projectTask, 'Done') : handleToggleComplete(task.id)}
-        onEdit={() => {
-          if (projectTask) {
-            handleEditProjectTask(projectTask);
-            return;
-          }
-          setEditingTask(task);
-          setIsTaskFormOpen(true);
-        }}
-        actions={[
-          { label: 'Move to tomorrow', onSelect: () => rescheduleWithUndo(task.id, 'tomorrow') },
-          ...(projectTask || !staysOnToday(task)
-            ? [{ label: 'Remove from Today', onSelect: () => rescheduleWithUndo(task.id, 'unscheduled') }]
-            : []),
-          ...(projectTask ? [{ label: 'Open project', onSelect: () => navigate('/projects') }] : []),
-        ]}
+        task={projectTask}
+        projectName={getProject(projectTask.projectId)?.title}
+        subProjectName={getSubProject(projectTask.subProjectId)?.title}
+        onAdvanceStatus={(status) => handleProjectTaskStatus(projectTask, status)}
+        onEdit={() => handleEditProjectTask(projectTask)}
+        onOpenProject={() => navigate('/projects')}
+        onRemoveFromToday={() => rescheduleWithUndo(task.id, 'unscheduled')}
       />
     );
   };
@@ -534,13 +597,120 @@ export function Dashboard() {
   const notificationStatus = getPermissionStatus();
 
   return (
-    <div ref={containerRef} className="mx-auto max-w-[42rem] space-y-7">
+    <div ref={containerRef} className="space-y-6">
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} />
 
+      <div
+        className="stage-light stage-light--today"
+        style={{ '--day-share': totalToday ? completedCount / totalToday : 0 } as CSSProperties}
+        aria-hidden="true"
+      />
+
+      <div className="today-top">
+        <header className="today-title">
+          <h1 className="page-title">Today</h1>
+          <p className="page-note">
+            {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+          </p>
+        </header>
+        <div className="today-tools">
+          <button type="button" onClick={openMorningBriefing} aria-label="Morning briefing" title="Morning briefing" className={dayToolClass}>
+            <Coffee size={20} aria-hidden="true" />
+            <span className="hidden sm:inline">Briefing</span>
+          </button>
+          <button type="button" onClick={() => setIsPlanYourDayOpen(true)} aria-label="Plan day" title="Plan day" className={dayToolClass}>
+            <ListPlus size={20} aria-hidden="true" />
+            <span className="hidden sm:inline">Plan day</span>
+          </button>
+        </div>
+        <TodayHero
+          task={nextTask ? toHeroTask(nextTask) : undefined}
+          done={completedCount}
+          total={totalToday}
+          onAdd={() => addInputRef.current?.focus()}
+          onPlan={() => setIsPlanYourDayOpen(true)}
+        />
+        <WeekRings days={weekDays} streak={streak} className="today-week glass max-md:hidden" />
+        <TodayAddBar inputRef={addInputRef} onAdd={handleQuickAdd} />
+      </div>
+
+        {lateProjectCount > 0 && (
+          <button
+            type="button"
+            onClick={() => navigate('/plan?view=projects')}
+            className="mt-3 min-h-12 font-semibold text-[var(--danger)] hover:underline"
+          >
+            {lateProjectCount} project task{lateProjectCount === 1 ? ' is' : 's are'} late. View projects
+          </button>
+        )}
+
+      <div className="space-y-6">
+        <section aria-label="Still to do today">
+          <div className={timedTasks.length && looseTasks.length ? 'grid gap-x-8 gap-y-8 lg:grid-cols-2' : ''}>
+            {timedTasks.length > 0 && (
+              <div>
+                <h2 className="section-title mb-2">Later today</h2>
+                <div className="panel row-group px-2 py-1">{timedTasks.map(renderRow)}</div>
+              </div>
+            )}
+            {looseTasks.length > 0 && (
+              <div>
+                <h2 className="section-title mb-2">Any time</h2>
+                <div className="panel row-group px-2 py-1">{looseTasks.map(renderRow)}</div>
+              </div>
+            )}
+          </div>
+
+          <BacklogPicker
+            tasks={suggestedTasks}
+            onAdd={(taskId) => scheduleUnifiedTask(taskId, { date: todayString })}
+          />
+        </section>
+
+        {completedCount > 0 && (
+          <details className="group">
+            <summary className={sectionToggleClass}>
+              <span>{completedCount} finished</span>
+              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="panel row-group mt-2 px-2 py-1">
+              {completedToday.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onToggleComplete={handleToggleComplete}
+                  onDelete={handleDeleteWithUndo}
+                  onEdit={(selected) => {
+                    setEditingTask(selected);
+                    setIsTaskFormOpen(true);
+                  }}
+                  isInTodayView
+                />
+              ))}
+              {completedProjectToday.map((task) => (
+                <ProjectAssignmentRow
+                  key={task.id}
+                  task={task}
+                  projectName={getProject(task.projectId)?.title}
+                  subProjectName={getSubProject(task.subProjectId)?.title}
+                  onAdvanceStatus={(status) => handleProjectTaskStatus(task, status)}
+                  onEdit={() => handleEditProjectTask(task)}
+                  onOpenProject={() => navigate('/projects')}
+                  onRemoveFromToday={() => unscheduleUnifiedTask(`pt-${task.id}`)}
+                />
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+
+      <WeekRings days={weekDays} streak={streak} className="md:hidden" />
+
+      {/* Asking for permission comes after the day itself. */}
       {notificationStatus !== 'unsupported'
         && !(notificationStatus === 'granted' && !showNotifBanner)
         && showNotifBanner && (
-          <aside className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 ${
+          <aside className={`flex items-center justify-between gap-3 rounded-2xl px-6 py-4 ${
             notificationStatus === 'denied'
               ? 'bg-[var(--danger-soft)] text-[var(--danger)]'
               : 'bg-[var(--surface)] text-[var(--ink)]'
@@ -549,7 +719,7 @@ export function Dashboard() {
               <p className="text-sm font-semibold">
                 {notificationStatus === 'denied' ? 'Notifications are blocked' : 'Turn on reminders'}
               </p>
-              <p className="mt-0.5 text-xs opacity-80">
+              <p className="mt-1 text-sm opacity-80">
                 {notificationStatus === 'denied'
                   ? 'Allow notifications in browser site settings.'
                   : 'Get habit and planning reminders when Assisy is closed.'}
@@ -582,138 +752,6 @@ export function Dashboard() {
             )}
           </aside>
         )}
-
-      <header className="flex items-center justify-between gap-4 sm:items-end">
-        <div className="min-w-0">
-          <h1 className="text-[1.875rem] font-bold leading-tight tracking-[-0.022em] text-[var(--ink)] sm:text-[2rem]">
-            Today{profileName ? `, ${profileName}` : ''}
-          </h1>
-          <p className="mt-1 tabular-nums text-[var(--ink-muted)]">
-            <span className="sm:hidden">{new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-            <span className="hidden sm:inline">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
-            {totalToday > 0 && <span className="whitespace-nowrap">{` · ${completedCount} of ${totalToday} done`}</span>}
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <button type="button" onClick={openMorningBriefing} aria-label="Morning briefing" title="Morning briefing" className={dayToolClass}>
-            <Coffee size={18} aria-hidden="true" />
-            <span className="hidden sm:inline">Briefing</span>
-          </button>
-          <button type="button" onClick={() => setIsPlanYourDayOpen(true)} aria-label="Plan day" title="Plan day" className={dayToolClass}>
-            <ListPlus size={18} aria-hidden="true" />
-            <span className="hidden sm:inline">Plan day</span>
-          </button>
-        </div>
-      </header>
-
-      <section aria-labelledby="next-task-title">
-        {nextTask ? renderNextTask(nextTask) : (
-          <div className="rounded-2xl bg-[var(--highlight)] p-6">
-            <h2 id="next-task-title" className="text-xl text-[var(--ink)]">
-              {completedCount > 0 ? 'You’re all caught up' : 'Nothing planned yet'}
-            </h2>
-            <p className="mt-1 text-[var(--ink-secondary)]">
-              {completedCount > 0 ? 'Rest, or pick something else to work on.' : 'Pick what you want to get done today.'}
-            </p>
-            <Button className="mt-4" variant="primary" icon={ListPlus} onClick={() => setIsPlanYourDayOpen(true)}>
-              Choose tasks
-            </Button>
-          </div>
-        )}
-        {lateProjectCount > 0 && (
-          <button
-            type="button"
-            onClick={() => navigate('/plan?view=projects')}
-            className="mt-3 min-h-11 text-sm font-semibold text-[var(--danger)] hover:underline"
-          >
-            {lateProjectCount} project task{lateProjectCount === 1 ? ' is' : 's are'} late. View projects
-          </button>
-        )}
-      </section>
-
-      {/* Rows carry their own padding, so pull them out to line up with the page. */}
-      <div className="-mx-3 space-y-5">
-        <section aria-label="Later today">
-          {laterTasks.length > 0 && (
-            <h2 className="px-3 pb-1 text-sm font-semibold text-[var(--ink-muted)]">Later today</h2>
-          )}
-          {laterTasks.map((task) => {
-            if (!task.id.startsWith('pt-')) {
-              return (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  onToggleComplete={handleToggleComplete}
-                  onDelete={handleDeleteWithUndo}
-                  onEdit={(selected) => {
-                    setEditingTask(selected);
-                    setIsTaskFormOpen(true);
-                  }}
-                  onScheduleTomorrow={(taskId) => rescheduleWithUndo(taskId, 'tomorrow')}
-                  onRemoveFromToday={(taskId) => rescheduleWithUndo(taskId, 'unscheduled')}
-                  isInTodayView
-                />
-              );
-            }
-
-            const projectTask = projectTaskById.get(getProjectTaskId(task.id));
-            if (!projectTask) return null;
-            return (
-              <ProjectAssignmentRow
-                key={task.id}
-                task={projectTask}
-                projectName={getProject(projectTask.projectId)?.title}
-                subProjectName={getSubProject(projectTask.subProjectId)?.title}
-                onAdvanceStatus={(status) => handleProjectTaskStatus(projectTask, status)}
-                onEdit={() => handleEditProjectTask(projectTask)}
-                onOpenProject={() => navigate('/projects')}
-                onRemoveFromToday={() => rescheduleWithUndo(task.id, 'unscheduled')}
-              />
-            );
-          })}
-
-          <BacklogPicker
-            tasks={suggestedTasks}
-            onAdd={(taskId) => scheduleUnifiedTask(taskId, { date: todayString })}
-          />
-        </section>
-
-        {completedCount > 0 && (
-          <details open className="group">
-            <summary className={sectionToggleClass}>
-              <span>Done ({completedCount})</span>
-              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <div>
-              {completedToday.map((task) => (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  onToggleComplete={handleToggleComplete}
-                  onDelete={handleDeleteWithUndo}
-                  onEdit={(selected) => {
-                    setEditingTask(selected);
-                    setIsTaskFormOpen(true);
-                  }}
-                  isInTodayView
-                />
-              ))}
-              {completedProjectToday.map((task) => (
-                <ProjectAssignmentRow
-                  key={task.id}
-                  task={task}
-                  projectName={getProject(task.projectId)?.title}
-                  subProjectName={getSubProject(task.subProjectId)?.title}
-                  onAdvanceStatus={(status) => handleProjectTaskStatus(task, status)}
-                  onEdit={() => handleEditProjectTask(task)}
-                  onOpenProject={() => navigate('/projects')}
-                  onRemoveFromToday={() => unscheduleUnifiedTask(`pt-${task.id}`)}
-                />
-              ))}
-            </div>
-          </details>
-        )}
-      </div>
 
       <TaskForm
         isOpen={isTaskFormOpen}
@@ -761,14 +799,14 @@ export function Dashboard() {
         )}
       >
         {() => (
-          <div className="min-h-40 px-5 py-6 sm:px-6" aria-live="polite">
+          <div className="min-h-40 px-6 py-6 sm:px-6" aria-live="polite">
             {briefingLoading ? (
               <div role="status" className="flex min-h-28 items-center gap-3 text-[var(--ink-secondary)]">
                 <RefreshCw className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 <span>Preparing your briefing…</span>
               </div>
             ) : briefingError ? (
-              <div role="alert" className="border-y border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-5 text-[var(--danger)]">
+              <div role="alert" className="rounded-3xl bg-[var(--danger-soft)] p-6 text-[var(--danger)]">
                 <p className="text-sm font-semibold">{briefingError}</p>
                 <Button className="mt-4" variant="ghost" onClick={() => void generateMorningBriefing(true)}>
                   Try again
@@ -834,7 +872,7 @@ export function Dashboard() {
                       key={status}
                       type="button"
                       onClick={() => updateTaskStatus(editingProjectTask.id, status)}
-                      className={`min-h-11 border-r border-[var(--rule)] px-2 text-xs font-semibold last:border-0 ${
+                      className={`min-h-12 border-r border-[var(--rule)] px-2 text-xs font-semibold last:border-0 ${
                         editingProjectTask.status === status
                           ? 'bg-[var(--action-soft)] text-[var(--action)]'
                           : 'bg-[var(--surface-raised)] text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]'
@@ -860,7 +898,7 @@ export function Dashboard() {
               <aside className="w-80 flex-shrink-0 border-l border-[var(--rule)] bg-[var(--surface)] p-6">{desk}</aside>
             </div>
           ) : (
-            <div className="space-y-5 p-6">{fields}{desk}</div>
+            <div className="space-y-6 p-6">{fields}{desk}</div>
           );
         }}
       </ExpandableModal>

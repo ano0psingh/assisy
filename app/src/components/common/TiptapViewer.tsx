@@ -65,7 +65,7 @@ export function TiptapViewer({
       {collapsible && (
         <button
           onClick={() => setExpanded(!expanded)}
-          className="mt-1 flex min-h-11 items-center gap-1 text-xs font-medium text-[var(--action)] hover:text-[var(--action-hover)]"
+          className="mt-1 flex min-h-12 items-center gap-1 text-xs font-medium text-[var(--action)] hover:text-[var(--action-hover)]"
         >
           {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           {expanded ? 'Show less' : 'Show more'}

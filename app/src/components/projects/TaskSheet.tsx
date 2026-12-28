@@ -121,7 +121,7 @@ function MultiSelect({
       </button>
       {open && (
         <div className={`absolute top-full left-0 mt-1 z-50 min-w-[160px] rounded-md shadow-[0_8px_20px_rgba(0,0,0,0.14)] border py-1 ${
-          'bg-[var(--surface)] border-[var(--rule)] dark:bg-[#1a1a2e]'
+          'bg-[var(--surface)] border-[var(--rule)]'
         }`}>
           {options.map(opt => {
             const active = selected.has(opt);
@@ -301,7 +301,7 @@ export function TaskSheet() {
     setPriorityFilter(new Set());
   };
 
-  const thCls = `px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider cursor-pointer select-none whitespace-nowrap transition-colors ${
+  const thCls = `px-3 py-3 text-left text-xs font-semibold cursor-pointer select-none whitespace-nowrap transition-colors ${
     'text-[var(--ink-muted)] hover:text-[var(--ink)]'
   }`;
 
@@ -358,7 +358,7 @@ export function TaskSheet() {
             type="button"
             onClick={clearFilters}
             className={`px-2 py-1 rounded-sm text-xs font-medium flex items-center gap-1 transition-colors ${
-              'text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)] dark:hover:text-white'
+              'text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)]'
             }`}
           >
             <X size={12} /> Clear all
@@ -380,7 +380,7 @@ export function TaskSheet() {
                 <th className={`${thCls} w-10 text-center`}>
                   <CalendarPlus size={14} className="mx-auto text-[var(--action)]" aria-label="Add to Today" />
                 </th>
-                <th className={`${thCls} sticky left-0 z-10 bg-[var(--surface)] dark:bg-[#13131b]`} onClick={() => handleSort('title')}>
+                <th className={`${thCls} sticky left-0 z-10 bg-[var(--surface)]`} onClick={() => handleSort('title')}>
                   <span className="inline-flex items-center gap-1">Title {sortIcon('title', sortKey, sortDir)}</span>
                 </th>
                 <th className={thCls} onClick={() => handleSort('status')}>
@@ -463,7 +463,7 @@ export function TaskSheet() {
 
                       {/* Title — sticky */}
                       <td className={`${tdCls} sticky left-0 z-10 font-medium max-w-[260px] truncate ${
-                        'bg-[var(--surface)] dark:bg-[#111117]'
+                        'bg-[var(--surface)]'
                       } ${task.status === 'Done' ? 'line-through' : ''}`}>
                         {task.title}
                       </td>

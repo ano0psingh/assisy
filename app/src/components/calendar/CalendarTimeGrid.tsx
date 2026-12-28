@@ -172,7 +172,7 @@ export function CalendarTimeGrid({
         </p>
       )}
       <div
-        className="overflow-x-auto border border-[var(--rule)] bg-[var(--surface-raised)]"
+        className="overflow-x-auto panel"
         style={{ overscrollBehaviorX: 'contain' }}
       >
         <div style={{ minWidth: minimumWidth }}>
@@ -188,14 +188,14 @@ export function CalendarTimeGrid({
                   type="button"
                   onClick={() => onSelectDate(day)}
                   className={`min-h-14 border-r border-[var(--rule)] px-2 py-2 text-center last:border-r-0 ${
-                    isSelected ? 'bg-[var(--action-soft)]' : 'hover:bg-[var(--state-hover)]'
+                    isSelected && days.length > 1 ? 'bg-[var(--action-soft)]' : 'hover:bg-[var(--state-hover)]'
                   }`}
                 >
-                  <span className="block text-xs font-semibold uppercase text-[var(--ink-muted)]">
+                  <span className="block text-xs font-semibold text-[var(--ink-muted)]">
                     {day.toLocaleDateString(undefined, { weekday: 'short' })}
                   </span>
-                  <span className={`mx-auto mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
-                    isToday ? 'bg-[var(--action)] text-[var(--ink-inverse)]' : 'text-[var(--ink)]'
+                  <span className={`mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
+                    isToday ? 'bg-[var(--fill)] text-[var(--fill-ink)]' : 'text-[var(--ink)]'
                   }`}>
                     {day.getDate()}
                   </span>
@@ -205,7 +205,7 @@ export function CalendarTimeGrid({
           </div>
 
           <div className="grid border-b border-[var(--rule)]" style={{ gridTemplateColumns }}>
-            <div className="border-r border-[var(--rule)] px-2 py-3 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+            <div className="border-r border-[var(--rule)] px-2 py-3 text-xs font-semibold text-[var(--ink-muted)]">
               Flexible
             </div>
             {days.map((day) => {
@@ -220,7 +220,7 @@ export function CalendarTimeGrid({
                   }}
                   onDragLeave={() => setDragTarget(null)}
                   onDrop={(event) => dropTask(event, date)}
-                  className={`min-h-16 border-r border-[var(--rule)] p-1.5 last:border-r-0 ${
+                  className={`min-h-16 border-r border-[var(--rule)] p-2 last:border-r-0 ${
                     dragTarget === `${date}:all-day` ? 'bg-[var(--action-soft)]' : ''
                   }`}
                 >
@@ -232,7 +232,7 @@ export function CalendarTimeGrid({
                           key={`${task.id}:${date}:recurring`}
                           title="Recurring flexible task"
                           onClick={() => onOpenTask(task, date)}
-                          className={`flex min-h-11 items-center gap-1 border border-[var(--success)] bg-[var(--success-soft)] px-1.5 text-xs font-medium text-[var(--success)] ${
+                          className={`flex min-h-12 items-center gap-1 w-full rounded-lg bg-[var(--surface-inset)] px-2 text-xs font-semibold text-[var(--ink)] ${
                             completed ? 'line-through opacity-60' : ''
                           }`}
                         >
@@ -249,7 +249,7 @@ export function CalendarTimeGrid({
                             event.dataTransfer.effectAllowed = 'move';
                           }}
                           onClick={() => onOpenTask(task, date)}
-                          className="flex min-h-11 w-full items-center rounded-[var(--radius-sm)] border border-[var(--rule)] bg-[var(--surface)] px-1.5 text-left text-xs font-medium text-[var(--action)] hover:bg-[var(--state-hover)]"
+                          className="flex min-h-12 w-full items-center rounded-lg bg-[var(--surface-inset)] px-2 text-left text-xs font-semibold text-[var(--ink)] hover:bg-[var(--state-hover)]"
                           aria-label={`Edit schedule for ${task.title}`}
                         >
                           <span className="truncate">{task.title}</span>
@@ -332,10 +332,10 @@ export function CalendarTimeGrid({
                           event.dataTransfer.setData('text/plain', task.id);
                           event.dataTransfer.effectAllowed = 'move';
                         }}
-                        className={`absolute z-10 overflow-hidden border px-2 py-1 text-left ${
+                        className={`absolute z-10 overflow-hidden rounded-xl px-2 py-1 text-left ${
                           layout.conflicted
-                            ? 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)] ring-1 ring-[var(--danger)]'
-                            : 'border-[var(--rule-strong)] bg-[var(--action-soft)] text-[var(--ink)] hover:border-[var(--action)]'
+                            ? 'bg-[var(--danger-soft)] text-[var(--danger)] ring-1 ring-inset ring-[var(--danger)]'
+                            : 'bg-[var(--fill)] text-[var(--fill-ink)]'
                         }`}
                         style={{ top, height, left: `calc(${layout.lane * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
                         aria-describedby={layout.conflicted ? `${task.id}-conflict` : undefined}
@@ -353,7 +353,7 @@ export function CalendarTimeGrid({
                             </span>
                           )}
                           {height >= 38 && (
-                            <span className="mt-0.5 flex items-center gap-1 text-xs opacity-75">
+                            <span className="mt-1 flex items-center gap-1 text-xs font-medium">
                               <Clock3 className="h-3 w-3" />
                               {formatTime(startMinute)}
                             </span>

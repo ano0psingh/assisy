@@ -350,21 +350,14 @@ export function TaskForm({ onSubmit, onCancel, isOpen, goals = [], editingTask, 
   const categoryField = (
     <div>
       <label className="mb-2 block text-sm font-semibold text-[var(--ink-secondary)]">Category</label>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="segmented option-pills" role="group" aria-label="Category">
         {(['Personal', 'Financial', 'Professional'] as const).map((cat) => (
           <button
             key={cat}
             type="button"
+            aria-pressed={category === cat}
             onClick={() => handleCategoryChange(cat)}
-            className={`min-h-11 rounded-[var(--radius-md)] border px-3 py-3 text-sm font-medium transition-colors ${
-              category === cat
-                ? cat === 'Personal'
-                  ? 'border-[var(--info)] bg-[var(--info-soft)] text-[var(--info)]'
-                  : cat === 'Financial'
-                  ? 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)]'
-                  : 'border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]'
-                : 'border-[var(--rule)] bg-[var(--surface-raised)] text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'
-            }`}
+            className={`px-3 text-sm ${category === cat ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}
           >
             {cat}
           </button>
@@ -390,19 +383,14 @@ export function TaskForm({ onSubmit, onCancel, isOpen, goals = [], editingTask, 
     <div className="grid grid-cols-2 gap-4">
       <div>
         <label className="mb-2 block text-sm font-semibold text-[var(--ink-secondary)]">Priority</label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="segmented option-pills" role="group" aria-label="Priority">
           {(['High', 'Low'] as const).map((p) => (
             <button
               key={p}
               type="button"
+              aria-pressed={priority === p}
               onClick={() => setPriority(p)}
-              className={`min-h-11 rounded-[var(--radius-md)] border px-3 py-3 text-sm font-medium transition-colors ${
-                priority === p
-                  ? p === 'High'
-                    ? 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]'
-                    : 'border-[var(--rule-strong)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]'
-                  : 'border-[var(--rule)] bg-[var(--surface-raised)] text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'
-              }`}
+              className={`px-3 text-sm ${priority === p ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}
             >
               {p}
             </button>
@@ -411,19 +399,14 @@ export function TaskForm({ onSubmit, onCancel, isOpen, goals = [], editingTask, 
       </div>
       <div>
         <label className="mb-2 block text-sm font-semibold text-[var(--ink-secondary)]">Effort</label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="segmented option-pills" role="group" aria-label="Effort">
           {(['High', 'Low'] as const).map((e) => (
             <button
               key={e}
               type="button"
+              aria-pressed={effort === e}
               onClick={() => setEffort(e)}
-              className={`min-h-11 rounded-[var(--radius-md)] border px-3 py-3 text-sm font-medium transition-colors ${
-                effort === e
-                  ? e === 'High'
-                    ? 'border-[var(--warning)] bg-[var(--warning-soft)] text-[var(--warning)]'
-                    : 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)]'
-                  : 'border-[var(--rule)] bg-[var(--surface-raised)] text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'
-              }`}
+              className={`px-3 text-sm ${effort === e ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}
             >
               {e}
             </button>
@@ -446,7 +429,7 @@ export function TaskForm({ onSubmit, onCancel, isOpen, goals = [], editingTask, 
       </label>
       {isRecurring && (
         <div className="space-y-3 animate-fade-in">
-          <div className="grid grid-cols-5 gap-2">
+          <div className="segmented option-pills" role="group" aria-label="Repeats">
             {([
               { value: 'daily' as const, label: 'Daily' },
               { value: 'weekly' as const, label: 'Weekly' },
@@ -458,11 +441,8 @@ export function TaskForm({ onSubmit, onCancel, isOpen, goals = [], editingTask, 
                 key={value}
                 type="button"
                 onClick={() => setRecurrencePattern(value)}
-                className={`min-h-11 rounded-[var(--radius-md)] border px-3 py-3 text-sm font-medium transition-colors ${
-                  recurrencePattern === value
-                    ? 'border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]'
-                    : 'border-[var(--rule)] bg-[var(--surface-raised)] text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'
-                }`}
+                aria-pressed={recurrencePattern === value}
+                className={`px-3 text-sm ${recurrencePattern === value ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}
               >
                 {label}
               </button>
@@ -477,7 +457,7 @@ export function TaskForm({ onSubmit, onCancel, isOpen, goals = [], editingTask, 
                   onClick={() => setSpecificDays(prev =>
                     prev.includes(i) ? prev.filter(d => d !== i) : [...prev, i]
                   )}
-                  className={`min-h-11 flex-1 rounded-[var(--radius-sm)] border py-2 text-xs font-medium transition-colors ${
+                  className={`min-h-12 flex-1 rounded-[var(--radius-sm)] border py-2 text-xs font-medium transition-colors ${
                     specificDays.includes(i)
                       ? 'border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]'
                       : 'border-[var(--rule)] bg-[var(--surface-subtle)] text-[var(--ink-muted)]'
@@ -511,7 +491,7 @@ export function TaskForm({ onSubmit, onCancel, isOpen, goals = [], editingTask, 
           <button
             type="button"
             onClick={() => setRecurrenceAdvanced(value => !value)}
-            className="min-h-11 text-xs font-medium text-[var(--action)] hover:text-[var(--action-hover)]"
+            className="min-h-12 text-xs font-medium text-[var(--action)] hover:text-[var(--action-hover)]"
           >
             {recurrenceAdvanced ? 'Hide repeat options' : 'More repeat options'}
           </button>
@@ -526,7 +506,7 @@ export function TaskForm({ onSubmit, onCancel, isOpen, goals = [], editingTask, 
                   max={365}
                   value={recurrenceInterval}
                   onChange={event => setRecurrenceInterval(Math.max(1, Number(event.target.value)))}
-                  className="input min-h-11 w-20 px-2"
+                  className="input min-h-12 w-20 px-2"
                 />
                 <span className="text-sm text-[var(--ink-muted)]">
                   {recurrencePattern === 'specific_days' ? 'weeks' : `${recurrencePattern}s`}
@@ -588,7 +568,7 @@ export function TaskForm({ onSubmit, onCancel, isOpen, goals = [], editingTask, 
               {notesField(true)}
             </div>
             <div className="flex-shrink-0 space-y-6 border-t border-[var(--rule)] bg-[var(--surface)] p-6 sm:w-80 sm:overflow-y-auto sm:border-t-0">
-              <h3 className="mb-4 tabular-nums text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Task details</h3>
+              <h3 className="mb-4 tabular-nums text-xs font-semibold text-[var(--ink-muted)]">Task details</h3>
               {dueDateField}
               {categoryField}
               {goalField}

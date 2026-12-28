@@ -1,35 +1,26 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { ArrowRight, Crown, Sparkles, Star, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useGoalContext, type LevelUpEvent } from '../../context/GoalContext';
 import { useGamification, type GlobalLevelUpEvent } from '../../context/GamificationContext';
-import { GoalTree } from '../goals/GoalTree';
+import { LevelRing } from '../goals/LevelRing';
 import { hapticHeavy, hapticLight } from '../../lib/haptics';
 
-const CONFETTI_COLORS = ['#B45309', '#0F766E', '#44403C', '#DC2626', '#D6D3D1'];
+const CONFETTI_COLORS = ['var(--fill)', 'var(--ink)', 'var(--action)'];
 
 function ConfettiParticle({ index }: { index: number }) {
-  const color = CONFETTI_COLORS[index % CONFETTI_COLORS.length];
-  const left = 10 + ((index * 37) % 80);
-  const delay = (index % 9) * 0.09;
-  const duration = 1.5 + (index % 7) * 0.2;
-  const size = 4 + (index % 6);
-  const rotation = (index * 47) % 360;
-  const isCircle = index % 3 === 0;
-
+  const size = 7 + (index % 5);
   return (
     <div
-      className="absolute confetti-particle motion-reduce:hidden"
+      className="confetti-particle absolute rounded-full motion-reduce:hidden"
       style={{
-        left: `${left}%`,
+        left: `${10 + ((index * 37) % 80)}%`,
         top: '-5%',
         width: size,
-        height: isCircle ? size : size * 2.5,
-        backgroundColor: color,
-        borderRadius: isCircle ? '50%' : '2px',
-        transform: `rotate(${rotation}deg)`,
-        animationDelay: `${delay}s`,
-        animationDuration: `${duration}s`,
+        height: size * 2.2,
+        backgroundColor: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
+        animationDelay: `${(index % 9) * 0.09}s`,
+        animationDuration: `${1.5 + (index % 7) * 0.2}s`,
       }}
     />
   );
@@ -95,119 +86,70 @@ export function LevelUpCelebration() {
 
   if (!data) return null;
 
-  const isGoal = data.kind === 'goal';
-  const newLevel = data.event.newLevel;
-  const totalXP = data.event.totalXP;
-  const heading = isGoal ? 'Goal Level Up!' : 'Level Up!';
-  const subtitle = isGoal ? (data.event as LevelUpEvent).goalTitle : (data.event as GlobalLevelUpEvent).title;
+  const { newLevel, totalXP } = data.event;
+  const subtitle = data.kind === 'goal' ? data.event.goalTitle : data.event.title;
 
   if (!isProgressRoute) {
     return (
       <aside
         role="status"
         aria-live="polite"
-        className={`fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-3 right-3 z-[100] ml-auto max-w-sm border border-stone-300 bg-stone-50 p-4 shadow-lg shadow-stone-950/15 transition-all duration-300 motion-reduce:transition-none dark:border-stone-700 dark:bg-stone-950 ${
-          visible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0 pointer-events-none'
+        className={`fixed bottom-[calc(10rem+env(safe-area-inset-bottom))] left-4 right-4 md:bottom-8 md:right-8 z-[100] ml-auto flex max-w-sm items-center gap-4 rounded-[2rem] bg-[var(--surface-raised)] p-4 text-[var(--ink)] shadow-[var(--shadow-elevated)] transition-[transform,opacity] duration-300 motion-reduce:transition-none ${
+          visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'
         }`}
       >
-        <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400">
-            <Crown size={18} aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-stone-900 dark:text-stone-50">{heading} Level {newLevel}</p>
-            <p className="mt-0.5 truncate text-xs text-stone-600 dark:text-stone-400">
-              {subtitle} · {totalXP.toLocaleString()} XP
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                handleDismiss();
-                navigate('/progress?view=achievements');
-              }}
-              className="mt-2 inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-teal-700 underline decoration-teal-700/40 underline-offset-4 hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-300"
-            >
-              View the Progress record <ArrowRight size={13} aria-hidden="true" />
-            </button>
-          </div>
-          <button
-            type="button"
-            aria-label="Dismiss level notification"
-            onClick={handleDismiss}
-            className="-mr-1 -mt-1 p-2 text-stone-500 hover:bg-stone-200 dark:text-stone-400 dark:hover:bg-stone-800"
-          >
-            <X size={16} />
-          </button>
-        </div>
+        <LevelRing level={newLevel} value={1} size="sm" />
+        <button
+          type="button"
+          onClick={() => {
+            handleDismiss();
+            navigate('/progress?view=achievements');
+          }}
+          className="min-w-0 flex-1 text-left"
+        >
+          <span className="block font-bold">Level {newLevel} unlocked</span>
+          <span className="block truncate text-sm text-[var(--ink-muted)]">{subtitle}</span>
+        </button>
+        <button
+          type="button"
+          aria-label="Dismiss level notification"
+          onClick={handleDismiss}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--state-hover)]"
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
       </aside>
     );
   }
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex items-center justify-center transition-opacity duration-400 motion-reduce:transition-none ${
-        visible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      className={`fixed inset-0 z-[100] flex items-center justify-center p-4 transition-opacity duration-300 motion-reduce:transition-none ${
+        visible ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
       onClick={handleDismiss}
     >
-      <div className="absolute inset-0 bg-stone-950/60" />
-
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {Array.from({ length: 40 }).map((_, i) => (
-          <ConfettiParticle key={i} index={i} />
-        ))}
+      <div className="absolute inset-0 bg-black/75" />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {Array.from({ length: 40 }, (_, index) => <ConfettiParticle key={index} index={index} />)}
       </div>
 
       <div
-        className="relative levelup-card max-w-sm w-[90vw] mx-4 border border-stone-300 bg-stone-50 p-6 text-center shadow-2xl shadow-stone-950/30 dark:border-stone-700 dark:bg-stone-950 sm:p-8"
-        onClick={(e) => e.stopPropagation()}
+        role="status"
+        className="levelup-card relative w-full max-w-sm rounded-[2.5rem] bg-[var(--surface-raised)] px-6 pb-8 pt-12 text-center text-[var(--ink)] shadow-[var(--shadow-elevated)]"
+        onClick={(event) => event.stopPropagation()}
       >
         <button
+          type="button"
           aria-label="Dismiss"
           onClick={handleDismiss}
-          className={`absolute top-3 right-3 p-2 rounded-full transition-colors ${
-            'text-slate-400 hover:bg-slate-100 dark:text-gray-500 dark:hover:bg-white/10'
-          }`}
+          className="absolute right-3 top-3 flex h-12 w-12 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--state-hover)]"
         >
-          <X size={18} />
+          <X size={20} aria-hidden="true" />
         </button>
-
-        <div className="levelup-crown mb-2">
-          <Crown className="w-8 h-8 mx-auto text-amber-400 drop-shadow-lg" />
-        </div>
-
-        <h2 className="mb-1 text-sm font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-400">
-          {heading}
-        </h2>
-
-        <div className="levelup-tree my-4 flex justify-center">
-          {isGoal ? (
-            <GoalTree level={newLevel} theme={(data.event as LevelUpEvent).goalTheme || 'forest'} size="lg" animate />
-          ) : (
-            <div className="flex h-24 w-24 items-center justify-center border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950">
-              <Star className={`w-12 h-12 text-amber-500 dark:text-amber-400`} fill="currentColor" />
-            </div>
-          )}
-        </div>
-
-        <div className="levelup-badge mb-3 inline-flex items-center gap-2 border-y border-stone-300 px-6 py-3 dark:border-stone-700">
-          <Sparkles className={`w-5 h-5 text-amber-500 dark:text-amber-400`} />
-          <span className={`text-3xl font-black tabular-nums text-slate-800 dark:text-white`}>
-            {newLevel}
-          </span>
-        </div>
-
-        <p className={`text-base font-semibold mb-1 text-slate-800 dark:text-white`}>
-          {subtitle}
-        </p>
-
-        <p className={`text-sm text-slate-500 dark:text-gray-400`}>
-          {totalXP.toLocaleString()} XP earned
-        </p>
-
-        <p className={`mt-4 text-xs text-slate-400 dark:text-gray-400`}>
-          Saved to Progress · tap anywhere to continue
-        </p>
+        <div className="flex justify-center"><LevelRing level={newLevel} value={1} size="lg" /></div>
+        <h2 className="mt-6 text-3xl">You levelled up</h2>
+        <p className="mt-2 text-[var(--ink-muted)]">{subtitle} · {totalXP.toLocaleString()} XP</p>
       </div>
     </div>
   );

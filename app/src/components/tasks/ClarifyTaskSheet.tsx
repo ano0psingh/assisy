@@ -67,7 +67,7 @@ export function ClarifyTaskSheet({ task, goals, onClose, onSubmit }: ClarifyTask
       maxWidth="max-w-lg"
     >
       {() => (
-        <div className="space-y-5 p-5">
+        <div className="space-y-6 p-6">
           <p className="border-y border-[var(--rule)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--ink-secondary)]">
             Decide when to do this. Pick a date, do it today, or save it to your backlog for later.
           </p>
@@ -123,20 +123,20 @@ export function ClarifyTaskSheet({ task, goals, onClose, onSubmit }: ClarifyTask
               type="button"
               disabled={!scheduledDate || !title.trim()}
               onClick={() => submit('schedule')}
-              className="ui-control ui-button ui-button--primary mt-3 min-h-11 w-full px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+              className="ui-control ui-button ui-button--primary mt-3 min-h-12 w-full px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
             >
               Add to calendar
             </button>
           </section>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <button type="button" onClick={() => submit('keep')} className="ui-control ui-button ui-button--secondary min-h-11 px-3 text-sm font-medium">
+            <button type="button" onClick={() => submit('keep')} className="ui-control ui-button ui-button--secondary min-h-12 px-3 text-sm font-medium">
               Keep in Inbox
             </button>
-            <button type="button" onClick={() => submit('backlog')} className="ui-control ui-button ui-button--secondary min-h-11 px-3 text-sm font-medium">
+            <button type="button" onClick={() => submit('backlog')} className="ui-control ui-button ui-button--secondary min-h-12 px-3 text-sm font-medium">
               Move to Backlog
             </button>
-            <button type="button" onClick={() => submit('today')} className="ui-control ui-button ui-button--primary min-h-11 px-3 text-sm font-medium">
+            <button type="button" onClick={() => submit('today')} className="ui-control ui-button ui-button--primary min-h-12 px-3 text-sm font-medium">
               Do today
             </button>
           </div>

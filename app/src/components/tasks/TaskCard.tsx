@@ -5,7 +5,8 @@ import { SelectionCheckbox } from '../common/SelectionControls';
 import { Check, Flame, RotateCcw, CalendarPlus, CalendarMinus, FolderInput, Pencil, Trash2, MoreHorizontal, Clock, SkipForward, Pause, Play, Calendar, Download } from 'lucide-react';
 import { hapticLight, hapticMedium } from '../../lib/haptics';
 import { getRecurringCompletionRate } from '../../context/TaskContext';
-import { getLocalDateString, getScheduledDate } from '../../lib/dateUtils';
+import { formatTimeOfDay, getLocalDateString, getScheduledDate, parseLocalDate } from '../../lib/dateUtils';
+import type { TaskGroup } from '../../lib/taskGroups';
 import { IconButton } from '../ui';
 import { downloadIcs } from '../../lib/ics';
 
@@ -21,6 +22,8 @@ interface TaskCardProps {
   showTodayActions?: boolean;
   isInTodayView?: boolean;
   goalName?: string;
+  /** The day heading this row sits under, so the row need not repeat it. */
+  dayGroup?: TaskGroup;
   onSkipOccurrence?: (taskId: string) => void;
   onPauseRecurring?: (taskId: string, days: number) => void;
   onResumeRecurring?: (taskId: string) => void;
@@ -78,15 +81,6 @@ function ordinalSuffix(n: number): string {
   }
 }
 
-/** "17:30" -> "5:30 PM", following the reader's locale rather than a fixed format. */
-function formatTimeOfDay(hhmm: string): string {
-  const [h, m] = hhmm.split(':').map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-}
-
 /**
  * @param dueTime optional HH:MM. When present, a task due today counts as overdue
  * once that hour has passed instead of waiting for the whole day to end — which is
@@ -141,6 +135,7 @@ export function TaskCard({
   showTodayActions = false,
   isInTodayView = false,
   goalName,
+  dayGroup,
   onSkipOccurrence,
   onPauseRecurring,
   onResumeRecurring,
@@ -180,6 +175,15 @@ export function TaskCard({
     today.setHours(0, 0, 0, 0);
     return due < today;
   })();
+
+  const dayIsShown = isInTodayView || (dayGroup === 'Today' && isScheduledToday) || dayGroup === 'Tomorrow';
+  const plannedLabel = scheduledDate ? [
+    !dayIsShown && (isScheduledToday
+      ? 'Today'
+      : `Planned ${parseLocalDate(scheduledDate)?.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`),
+    task.scheduledTime && formatTimeOfDay(task.scheduledTime),
+    task.scheduledTime && task.durationMinutes && `${task.durationMinutes} min`,
+  ].filter(Boolean).join(' · ') : '';
 
   /* Late, due and repeating tasks come straight back to Today, so there the
      action would appear to do nothing. */
@@ -310,9 +314,9 @@ export function TaskCard({
         style={{ transform: `translateX(${swipeOffset}px)` }}
         className={`group rounded-[var(--radius-md)] px-3 transition-colors ${
           swipeOffset !== 0 ? 'shadow-[var(--shadow-medium)]' : ''
-        } ${isSelected ? 'bg-[var(--state-selected)]' : 'bg-[var(--canvas)] hover:bg-[var(--surface)]'}`}
+        } ${isSelected ? 'bg-[var(--state-selected)]' : 'bg-[var(--row-bg,var(--canvas))] hover:bg-[var(--row-hover,var(--surface))]'}`}
       >
-      <div className="border-b border-[var(--rule)] py-3">
+      <div className="row-line border-b border-[var(--rule)] py-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center space-x-3 flex-1 min-w-0">
           {/* Checkbox — selects rows while in selection mode, completes otherwise */}
@@ -333,24 +337,24 @@ export function TaskCard({
               className="p-3 -m-3 flex items-center justify-center flex-shrink-0"
             >
               <span
-                className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center transition-all duration-200 ${
+                className={`task-check h-6 w-6 rounded-full border-[2.5px] flex items-center justify-center transition-all duration-200 ${
                   isCompleted
-                    ? 'border-[var(--action)] bg-[var(--action)]'
+                    ? 'task-check--done border-[var(--fill)] bg-[var(--fill)]'
                     : 'border-[var(--control-rule)] hover:border-[var(--action)] hover:bg-[var(--action-soft)]'
                 }`}
               >
-                {isCompleted && <Check size={13} className="text-[var(--action-ink)]" strokeWidth={3} />}
+                {isCompleted && <Check size={15} className="text-[var(--fill-ink)]" strokeWidth={4} />}
               </span>
             </button>
           )}
 
           {/* Title + inline indicators */}
-          <div className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-5">
+          <div className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-6">
             <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => selectionMode ? onSelectToggle?.(task.id) : onEdit(task)}
-                className={`line-clamp-2 text-left font-medium hover:text-[var(--action)] focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
+                className={`line-clamp-2 text-left text-[1.0625rem] font-semibold leading-snug hover:text-[var(--action)] focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
                   isCompleted
                     ? 'line-through text-[var(--ink-muted)]'
                     : 'text-[var(--ink)]'
@@ -367,8 +371,8 @@ export function TaskCard({
                 It stays muted; colour is spent only on what needs action: late,
                 and paused. */}
             {!isCompleted && (
-              <div className={`mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums empty:hidden sm:mt-0 sm:max-w-[60%] sm:justify-end ${metaCls}`}>
-                {isCarriedForward && !isInTodayView && (
+              <div className={`mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums empty:hidden sm:mt-0 sm:max-w-[60%] sm:justify-end ${metaCls}`}>
+                {isCarriedForward && !isInTodayView && !dayGroup && (
                   <span className="text-xs">
                     <RotateCcw size={11} className="inline -mt-1" /> {daysAgoText}
                   </span>
@@ -416,11 +420,9 @@ export function TaskCard({
                     </span>
                   );
                 })()}
-                {scheduledDate && (!isInTodayView || task.scheduledTime) && (
+                {scheduledDate && plannedLabel && (
                   <span className="text-[0.8125rem] whitespace-nowrap">
-                    {!isInTodayView && (isScheduledToday ? 'Today ' : 'Planned ')}
-                    {task.scheduledTime ? formatTimeOfDay(task.scheduledTime) : ''}
-                    {task.durationMinutes ? ` · ${task.durationMinutes} min` : ''}
+                    {plannedLabel}
                   </span>
                 )}
                 {task.dueDate && (() => {
@@ -437,7 +439,7 @@ export function TaskCard({
                   <span className="text-[0.8125rem]">{task.category}</span>
                 )}
                 {goalName && (
-                  <span className="whitespace-nowrap rounded bg-[var(--action-soft)] px-2 py-1 text-xs text-[var(--action)]">
+                  <span className="whitespace-nowrap text-[0.8125rem]">
                     {goalName}
                   </span>
                 )}
@@ -573,7 +575,7 @@ export function TaskCard({
       </div>
       {/* Description preview */}
       {task.description && task.description.trim() && (
-        <div className="mt-1 pl-[2.125rem] text-sm text-[var(--ink-muted)]">
+        <div className="mt-1 pl-[2.375rem] text-sm text-[var(--ink-muted)]">
           <TiptapViewer content={task.description} collapsible maxHeight={60} />
         </div>
       )}

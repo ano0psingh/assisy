@@ -76,7 +76,7 @@ export function SyncStatus() {
         Icon: TriangleAlert,
         text: 'Sync issue',
         title: `${stateSummary.error}. Your data remains saved on this device.`,
-        tone: 'text-red-600 dark:text-red-400',
+        tone: 'text-[var(--danger)] ',
       }
     : !online
     ? {
@@ -85,20 +85,20 @@ export function SyncStatus() {
         title: hasPending
           ? `Saved on this device. ${pendingCount} change set${pendingCount === 1 ? '' : 's'} will sync when you reconnect.`
           : 'Saved on this device. Will sync when you reconnect.',
-        tone: 'text-amber-600 dark:text-amber-400',
+        tone: 'text-[var(--warning)] ',
       }
     : hasPending
       ? {
           Icon: RefreshCw,
           text: 'Saving',
           title: `Saving ${pending.join(', ')} to the cloud. Already saved on this device.`,
-          tone: 'text-slate-500 dark:text-gray-400',
+          tone: 'text-[var(--ink-muted)] ',
         }
       : {
           Icon: Check,
           text: 'Saved',
           title: formatSyncedAt(getLastSyncedAt()),
-          tone: 'text-emerald-600 dark:text-emerald-400',
+          tone: 'text-[var(--success)] ',
         };
 
   const { Icon, text, title, tone } = state;
@@ -128,7 +128,7 @@ export function SyncStatusDetail() {
   const pendingCount = Math.max(stateSummary.pending.length, stateSummary.outbox);
   if (pendingCount === 0 && !stateSummary.error) {
     return (
-      <p className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
+      <p className="flex items-center gap-2 text-xs text-[var(--success)] ">
         <Check size={13} />
         Everything is saved to the cloud. {formatSyncedAt(getLastSyncedAt())}.
       </p>
@@ -137,7 +137,7 @@ export function SyncStatusDetail() {
 
   return (
     <div className={`flex items-start gap-2 text-xs ${
-      stateSummary.error ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'
+      stateSummary.error ? 'text-[var(--danger)] ' : 'text-[var(--warning)] '
     }`}>
       <TriangleAlert size={13} className="mt-1 flex-shrink-0" />
       <span>

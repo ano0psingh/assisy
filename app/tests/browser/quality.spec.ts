@@ -341,7 +341,7 @@ test('legacy grouped routes redirect to canonical tabs and preserve focus reques
 
 test('Inbox badge leads to capture, clarify, schedule, and complete with current labels', async ({ page, isMobile }) => {
   await seed(page);
-  await page.goto('/');
+  await page.goto('/tasks');
   const title = `Captured ${isMobile ? 'mobile' : 'desktop'} assignment`;
 
   await page.getByRole('button', { name: isMobile ? 'Quick add a task' : 'Add', exact: true }).click();
@@ -487,9 +487,72 @@ test('Plan and Progress tabs keep their active view in the URL', async ({ page }
   }
 });
 
-test('modal focus is contained and restored for keyboard users', async ({ page, isMobile }) => {
+test('Today adds a task, moves on when one is finished, and can undo it', async ({ page }) => {
   await seed(page);
   await page.goto('/');
+  const title = 'Water the balcony';
+  const field = page.getByLabel('Add a task for today', { exact: true });
+  await field.fill(title);
+  await field.press('Enter');
+  await expect(field).toHaveValue('');
+
+  const next = page.getByRole('region', { name: 'Next task' });
+  const rest = page.getByRole('region', { name: 'Still to do today' });
+  await expect(next.getByText(goalTask.title, { exact: true })).toBeVisible();
+  await expect(rest.getByText(title, { exact: true })).toBeVisible();
+
+  await next.getByRole('button', { name: 'Complete', exact: true }).click();
+  await expect(next.getByText(title, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(next.getByText(goalTask.title, { exact: true })).toBeVisible();
+
+  await next.getByRole('button', { name: 'Tomorrow', exact: true }).click();
+  await expect(next.getByText(title, { exact: true })).toBeVisible();
+  // It was created on an earlier day, and still has to leave Today.
+  await expect(page.getByRole('main').getByText(goalTask.title, { exact: true }).filter({ visible: true })).toHaveCount(0);
+  const tomorrow = await page.evaluate(() => {
+    const day = new Date();
+    day.setDate(day.getDate() + 1);
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  });
+  await expect.poll(() => page.evaluate(({ key, id }) => (
+    JSON.parse(localStorage.getItem(key) ?? '[]') as { id: string; scheduledDate?: string }[]
+  ).find(task => task.id === id)?.scheduledDate, { key: TASKS_KEY, id: goalTask.id })).toBe(tomorrow);
+});
+
+test('achievement rewards are paid exactly once', async ({ page }) => {
+  await seed(page);
+  await page.goto('/');
+  const before = seededSkillTrees.reduce((sum, skill) => sum + skill.currentXP, 0);
+  await page.getByRole('region', { name: 'Next task' }).getByRole('button', { name: 'Complete', exact: true }).click();
+  const xp = () => page.evaluate(() => {
+    const read = <T,>(key: string) => JSON.parse(localStorage.getItem(key) ?? '[]') as T[];
+    return {
+      rewards: read<{ isUnlocked: boolean; xpReward: number }>('assisy_achievements')
+        .filter(item => item.isUnlocked).reduce((sum, item) => sum + item.xpReward, 0),
+      total: read<{ currentXP: number }>('assisy_skill_trees').reduce((sum, skill) => sum + skill.currentXP, 0),
+    };
+  });
+  await expect.poll(async () => (await xp()).rewards).toBeGreaterThan(0);
+  await page.waitForTimeout(1_500);
+  const { rewards, total } = await xp();
+  // Besides rewards, only the finished task itself and today's visit pay out.
+  expect(total - before - rewards).toBeGreaterThanOrEqual(0);
+  expect(total - before - rewards).toBeLessThan(50);
+});
+
+test('the chosen colour applies straight away and is saved', async ({ page }) => {
+  await seed(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings', exact: true }).filter({ visible: true }).click();
+  await page.locator('.accent-swatch[data-accent="pink"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-accent', 'pink');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('assisy_accent'))).toBe('pink');
+});
+
+test('modal focus is contained and restored for keyboard users', async ({ page, isMobile }) => {
+  await seed(page);
+  await page.goto('/tasks');
   const trigger = page.getByRole('button', { name: isMobile ? 'Quick add a task' : 'Add', exact: true });
   await trigger.focus();
   await page.keyboard.press('Enter');

@@ -63,7 +63,7 @@ export function BulkEditMenu({ fields, onApply, className = '' }: BulkEditMenuPr
   };
 
   const optionClass = `px-2 py-1 rounded-lg text-xs font-medium transition-colors ${
-    'bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-700 dark:bg-white/[0.06] dark:text-gray-300 dark:hover:bg-violet-500/20 dark:hover:text-violet-300'
+    'bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--action-soft)] hover:text-[var(--action)]   '
   }`;
 
   return (
@@ -75,8 +75,8 @@ export function BulkEditMenu({ fields, onApply, className = '' }: BulkEditMenuPr
         aria-haspopup="true"
         className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
           open
-            ? 'bg-violet-50 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
-            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15'
+            ? 'bg-[var(--action-soft)] text-[var(--action)]  '
+            : 'bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-inset)] '
         } ${className}`}
       >
         <SlidersHorizontal size={13} />
@@ -90,14 +90,14 @@ export function BulkEditMenu({ fields, onApply, className = '' }: BulkEditMenuPr
           role="group"
           aria-label="Edit selected items"
           className={`absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-[70] w-60 max-h-[60vh] overflow-y-auto rounded-2xl p-3 shadow-2xl backdrop-blur-xl outline-none ${
-            'bg-white/95 border border-slate-200 dark:bg-gray-900/95 dark:border-white/10'
+            'bg-white/95 border border-[var(--rule)] '
           }`}
         >
           <div className="space-y-3">
             {fields.map(field => (
               <div key={field.key}>
-                <div className={`text-xs font-semibold uppercase tracking-wide mb-2 ${
-                  'text-slate-400 dark:text-gray-500'
+                <div className={`text-xs font-semibold mb-2 ${
+                  'text-[var(--ink-muted)] '
                 }`}>
                   {field.label}
                 </div>
@@ -124,7 +124,7 @@ export function BulkEditMenu({ fields, onApply, className = '' }: BulkEditMenuPr
                         if (e.target.value) apply(field.key, e.target.value);
                       }}
                       className={`flex-1 min-w-0 px-2 py-1 rounded-lg text-xs outline-none ${
-                        'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-white/[0.06] dark:text-gray-200 dark:border-white/10'
+                        'bg-[var(--surface-subtle)] text-[var(--ink-secondary)] border border-[var(--rule)] '
                       }`}
                     />
                     <button type="button" onClick={() => apply(field.key, null)} className={optionClass}>

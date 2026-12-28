@@ -6,17 +6,12 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  CartesianGrid,
 } from 'recharts';
-import { CheckSquare, Zap, Flame, Trophy, TrendingUp, Clock, AlertTriangle, Lightbulb, Target, Sparkles, Activity, BarChart3, Loader2 } from 'lucide-react';
+import { TrendingUp, Target, Sparkles, Activity, BarChart3, Loader2 } from 'lucide-react';
 import { useTaskContext } from '../context/TaskContext';
 import { useHabitContext } from '../context/HabitContext';
 import { useGoalContext } from '../context/GoalContext';
 import { useProjectContext } from '../context/ProjectContext';
-import { useTheme } from '../context/ThemeContext';
 import { useGamification } from '../context/GamificationContext';
 import { SkillTreeViz } from '../components/gamification/SkillTreeViz';
 import { askAIJson } from '../lib/ai';
@@ -24,12 +19,16 @@ import { isExtraAIEnabled } from '../lib/features';
 import { projectTasksToTasks } from '../lib/mergeProjectTasks';
 import { getLocalDateString } from '../lib/dateUtils';
 
+const TOOLTIP = {
+  cursor: { fill: 'var(--state-hover)' },
+  contentStyle: { background: 'var(--surface-raised)', border: 0, borderRadius: 16, color: 'var(--ink)' },
+  itemStyle: { color: 'var(--ink)' },
+};
+
 export function Stats() {
   const { tasks } = useTaskContext();
   const { habits, getHabitLogs } = useHabitContext();
   const { goals } = useGoalContext();
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   const { subProjects, projects, getTasksBySubProject } = useProjectContext();
   const { 
     userStats, 
@@ -48,9 +47,6 @@ export function Stats() {
   const financialTasks = completedTasks.filter(t => t.category === 'Financial');
   const professionalTasks = completedTasks.filter(t => t.category === 'Professional');
   
-  const highPriorityCompleted = completedTasks.filter(t => t.priority === 'High').length;
-  const highEffortCompleted = completedTasks.filter(t => t.effort === 'High').length;
-
   const unlockedAchievements = getUnlockedAchievements();
 
   // Weekly completion rate
@@ -112,19 +108,6 @@ export function Stats() {
     return days;
   }, [completedTasks]);
 
-  // Category pie data
-  const categoryPieData = useMemo(() => [
-    { name: 'Personal', value: personalTasks.length, color: '#3b82f6' },
-    { name: 'Financial', value: financialTasks.length, color: '#10b981' },
-    { name: 'Professional', value: professionalTasks.length, color: '#64748b' },
-  ].filter(d => d.value > 0), [personalTasks.length, financialTasks.length, professionalTasks.length]);
-
-  // Time of day bar data
-  const timeOfDayData = useMemo(() => {
-    if (!productiveTime?.breakdown?.length) return [];
-    return productiveTime.breakdown.map(([time, count]) => ({ time, count }));
-  }, [productiveTime]);
-
   // Habit completion count per day (how many habits done each day)
   const habitChartData = useMemo(() => {
     if (habits.length === 0) return [];
@@ -150,35 +133,6 @@ export function Stats() {
     }
     return points;
   }, [habits, getHabitLogs]);
-
-  // Personalized recommendations
-  const recommendations = useMemo(() => {
-    const tips: { icon: typeof Lightbulb; text: string; type: 'warning' | 'tip' | 'success' }[] = [];
-    if (weeklyStats.rate < 50 && weeklyStats.total > 0) {
-      tips.push({ icon: AlertTriangle, text: `Weekly completion at ${weeklyStats.rate}%. Consider reducing scope or breaking tasks smaller.`, type: 'warning' });
-    }
-    if (habitAlerts.length > 0) {
-      tips.push({ icon: Flame, text: `${habitAlerts.length} habit streak${habitAlerts.length > 1 ? 's' : ''} at risk today. Complete them to keep your momentum!`, type: 'warning' });
-    }
-    const overdue = allTasks.filter(t => t.status !== 'Completed' && t.dueDate && new Date(t.dueDate) < new Date());
-    if (overdue.length > 0) {
-      tips.push({ icon: AlertTriangle, text: `${overdue.length} overdue task${overdue.length > 1 ? 's' : ''}. Reschedule or complete them to reduce mental load.`, type: 'warning' });
-    }
-    const activeGoals = goals.filter(g => g.status === 'Active');
-    if (activeGoals.length === 0 && allTasks.length >= 5) {
-      tips.push({ icon: Target, text: `You have ${allTasks.length} tasks but no active goals. Create goals to give your tasks purpose.`, type: 'tip' });
-    }
-    if (weeklyStats.rate >= 80) {
-      tips.push({ icon: TrendingUp, text: `Great week! ${weeklyStats.rate}% completion rate. You're in the zone.`, type: 'success' });
-    }
-    if (userStats.currentStreak >= 7) {
-      tips.push({ icon: Flame, text: `${userStats.currentStreak} day streak! Consistency is your superpower.`, type: 'success' });
-    }
-    if (productiveTime) {
-      tips.push({ icon: Clock, text: `You're most productive in the ${productiveTime.time.split(' ')[0].toLowerCase()} (${productiveTime.count} tasks completed). Schedule important work then.`, type: 'tip' });
-    }
-    return tips;
-  }, [weeklyStats, habitAlerts, allTasks, goals, userStats, productiveTime]);
 
   // AI Deep Analysis
   interface AIAnalysis {
@@ -284,11 +238,11 @@ export function Stats() {
   const analysisSections = useMemo(() => {
     if (!aiAnalysis) return [];
     return [
-      { key: 'trends', title: 'Trends', items: aiAnalysis.trends, icon: TrendingUp, color: 'blue' },
-      { key: 'predictions', title: 'Predictions', items: aiAnalysis.predictions, icon: Sparkles, color: 'teal' },
-      { key: 'comparisons', title: 'Comparisons', items: aiAnalysis.comparisons, icon: BarChart3, color: 'amber' },
-      { key: 'patterns', title: 'Patterns', items: aiAnalysis.patterns, icon: Activity, color: 'emerald' },
-      { key: 'actionable', title: 'Actionable Items', items: aiAnalysis.actionable, icon: Target, color: 'red' },
+      { key: 'trends', title: 'Trends', items: aiAnalysis.trends, icon: TrendingUp },
+      { key: 'predictions', title: 'Predictions', items: aiAnalysis.predictions, icon: Sparkles },
+      { key: 'comparisons', title: 'Comparisons', items: aiAnalysis.comparisons, icon: BarChart3 },
+      { key: 'patterns', title: 'Patterns', items: aiAnalysis.patterns, icon: Activity },
+      { key: 'actionable', title: 'Actionable Items', items: aiAnalysis.actionable, icon: Target },
     ].filter(s => s.items && s.items.length > 0);
   }, [aiAnalysis]);
 
@@ -296,59 +250,9 @@ export function Stats() {
     <div className="space-y-8">
       <SkillTreeViz />
 
-      {/* Overview Stats */}
-      <section className="border-y border-[var(--rule-strong)] bg-[var(--surface-raised)]">
-        <h2 className="border-b border-[var(--rule)] px-4 py-3 text-lg font-bold tracking-[-0.015em] text-[var(--ink)]">
-          Record summary
-        </h2>
-        <div className="grid grid-cols-2 divide-x divide-y divide-[var(--rule)] md:grid-cols-4 md:divide-y-0">
-        {[
-          { icon: Zap, label: 'Total XP', value: userStats.totalXPEarned.toLocaleString(), color: 'amber' },
-          { icon: CheckSquare, label: 'Completed', value: userStats.totalTasksCompleted, color: 'emerald' },
-          { icon: Flame, label: 'Best Streak', value: `${userStats.longestLoginStreak}d`, color: 'orange' },
-          { icon: Trophy, label: 'Achievements', value: unlockedAchievements.length, color: 'teal' },
-        ].map(({ icon: Icon, label, value }) => (
-          <div key={label} className="flex items-center gap-3 p-4 sm:p-5">
-            <Icon className="h-5 w-5 text-[var(--action)]" />
-            <div>
-              <div className="text-2xl font-bold tabular-nums text-[var(--ink)]">{value}</div>
-              <p className="tabular-nums text-xs uppercase tracking-wide text-[var(--ink-muted)]">{label}</p>
-            </div>
-          </div>
-        ))}
-        </div>
-      </section>
-
-      {/* Insights & Recommendations */}
-      {recommendations.length > 0 && (
-        <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
-          <h2 className={`text-sm font-semibold mb-3 flex items-center gap-2 text-[var(--ink-secondary)]`}>
-            <Lightbulb size={14} /> Insights
-          </h2>
-          <div className="space-y-2">
-            {recommendations.map((rec, i) => (
-              <div key={i} className={`flex items-start gap-3 p-3 rounded-md ${
-                rec.type === 'warning'
-                  ? 'bg-[var(--warning-soft)] border border-[var(--warning)]'
-                  : rec.type === 'success'
-                    ? 'bg-[var(--success-soft)] border border-[var(--success)]'
-                    : 'bg-[var(--action-soft)] border border-[var(--action)]'
-              }`}>
-                <rec.icon size={16} className={`flex-shrink-0 mt-1 ${
-                  rec.type === 'warning' ? 'text-[var(--warning)]'
-                    : rec.type === 'success' ? 'text-[var(--success)]'
-                    : 'text-[var(--action)]'
-                }`} />
-                <p className={`text-sm text-[var(--ink-secondary)]`}>{rec.text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* AI Deep Analysis */}
       {isExtraAIEnabled() && (
-        <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
+        <div className="panel p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className={`text-sm font-semibold flex items-center gap-2 text-[var(--ink-secondary)]`}>
               <Sparkles size={14} className="text-[var(--action)]" /> AI analysis
@@ -374,18 +278,15 @@ export function Stats() {
 
           {analysisSections.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {analysisSections.map(({ key, title, items, icon: Icon, color }) => (
+              {analysisSections.map(({ key, title, items, icon: Icon }) => (
                 <div key={key} className={`p-4 rounded-md bg-[var(--surface)] border border-[var(--rule)]`}>
                   <div className="flex items-center gap-2 mb-3">
-                    <div className={`w-6 h-6 rounded-md flex items-center justify-center ${isDark ? `bg-${color}-500/20` : `bg-${color}-50`}`}>
-                      <Icon size={13} className={isDark ? `text-${color}-400` : `text-${color}-500`} />
-                    </div>
-                    <h3 className={`text-xs font-semibold uppercase tracking-wide ${isDark ? `text-${color}-400` : `text-${color}-600`}`}>{title}</h3>
+                    <Icon size={16} className="text-[var(--ink-muted)]" aria-hidden="true" />
+                    <h3 className="font-bold">{title}</h3>
                   </div>
                   <ul className="space-y-2">
                     {items.map((item, i) => (
                       <li key={i} className={`text-sm leading-relaxed flex gap-2 text-[var(--ink-secondary)]`}>
-                        <span className={`mt-2 w-1 h-1 rounded-full flex-shrink-0 ${isDark ? `bg-${color}-400` : `bg-${color}-500`}`} />
                         {item}
                       </li>
                     ))}
@@ -402,191 +303,82 @@ export function Stats() {
       )}
 
       {/* Weekly Performance */}
-      <section className="border-y border-[var(--rule-strong)] bg-[var(--surface-raised)]">
-        <h2 className="border-b border-[var(--rule)] px-4 py-3 text-lg font-bold tracking-[-0.015em] text-[var(--ink)]">Weekly metrics</h2>
-        <div className="grid grid-cols-1 divide-y divide-[var(--rule)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <div className="p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <TrendingUp size={16} className={'text-[var(--success)]'} />
-            <p className={`text-sm font-medium text-[var(--ink-secondary)]`}>This Week</p>
+      <section>
+        <h2 className="section-title mb-3">Weekly metrics</h2>
+        <div className="panel grid gap-8 p-6 sm:grid-cols-3 md:p-8">
+          <div>
+            <h3 className="font-semibold text-[var(--ink-muted)]">Done this week</h3>
+            <p className="big-number mt-2 text-4xl">{weeklyStats.rate}%</p>
+            <div className="meter mt-3"><span style={{ width: `${weeklyStats.rate}%` }} /></div>
+            <p className="mt-2 text-sm text-[var(--ink-muted)]">{weeklyStats.completed} of {weeklyStats.total} tasks</p>
           </div>
-          <div className={`text-2xl font-bold text-[var(--ink)]`}>{weeklyStats.rate}%</div>
-          <p className={`text-xs mt-1 text-[var(--ink-muted)]`}>
-            {weeklyStats.completed} of {weeklyStats.total} tasks completed
-          </p>
-          <div className={`h-1.5 rounded-full overflow-hidden mt-2 bg-[var(--surface-subtle)]`}>
-            <div className={`h-full rounded-full transition-all duration-500 ${weeklyStats.rate >= 70 ? 'bg-[var(--success)]' : weeklyStats.rate >= 40 ? 'bg-[var(--warning)]' : 'bg-[var(--danger)]'}`} style={{ width: `${weeklyStats.rate}%` }} />
+          <div>
+            <h3 className="font-semibold text-[var(--ink-muted)]">Best time of day</h3>
+            <p className="mt-2 text-2xl font-bold">{productiveTime ? productiveTime.time.split(' ')[0] : 'Not known yet'}</p>
+            <p className="mt-2 text-sm text-[var(--ink-muted)]">
+              {productiveTime ? `${productiveTime.count} tasks finished then` : 'Finish a few tasks to find out'}
+            </p>
           </div>
-        </div>
-        <div className="p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Clock size={16} className={'text-[var(--action)]'} />
-            <p className={`text-sm font-medium text-[var(--ink-secondary)]`}>Peak Productivity</p>
+          <div>
+            <h3 className="font-semibold text-[var(--ink-muted)]">Habit streaks</h3>
+            <p className="mt-2 text-2xl font-bold">
+              {habits.length === 0 ? 'No habits yet' : habitAlerts.length > 0 ? `${habitAlerts.length} to keep alive` : 'All safe today'}
+            </p>
+            {habitAlerts.length > 0 && <p className="mt-2 text-sm text-[var(--ink-muted)]">{habitAlerts.map(h => h.name).join(', ')}</p>}
           </div>
-          {productiveTime ? (
-            <>
-              <div className={`text-lg font-bold text-[var(--ink)]`}>{productiveTime.time.split(' ')[0]}</div>
-              <p className={`text-xs mt-1 text-[var(--ink-muted)]`}>{productiveTime.count} tasks completed in this window</p>
-            </>
-          ) : (
-            <p className={`text-sm text-[var(--ink-muted)]`}>Complete tasks to see patterns</p>
-          )}
-        </div>
-        <div className="p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Flame size={16} className={habitAlerts.length > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]'} />
-            <p className={`text-sm font-medium text-[var(--ink-secondary)]`}>Habit Health</p>
-          </div>
-          {habitAlerts.length > 0 ? (
-            <>
-              <div className="text-lg font-bold text-[var(--warning)]">{habitAlerts.length} at risk</div>
-              <p className={`text-xs mt-1 text-[var(--ink-muted)]`}>
-                {habitAlerts.map(h => h.name).join(', ')}
-              </p>
-            </>
-          ) : habits.length > 0 ? (
-            <>
-              <div className={`text-lg font-bold text-[var(--success)]`}>All good</div>
-              <p className={`text-xs mt-1 text-[var(--ink-muted)]`}>All habit streaks are safe today</p>
-            </>
-          ) : (
-            <p className={`text-sm text-[var(--ink-muted)]`}>Create habits to track</p>
-          )}
-        </div>
         </div>
       </section>
 
-      {/* Charts */}
-      <div className="space-y-6">
-        <h2 className={`text-sm font-semibold text-[var(--ink-secondary)]`}>Charts</h2>
-        <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
-          <p className={`text-sm font-medium mb-3 text-[var(--ink-secondary)]`}>Completions (last 14 days)</p>
-          <div className="h-48 w-full">
+      <section>
+        <h2 className="section-title mb-3">Last 14 days</h2>
+        <div className="panel h-64 p-6 md:p-8">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={weeklyTrendData} margin={{ top: 4, right: 0, left: -28, bottom: 0 }}>
+              <XAxis dataKey="label" tickFormatter={(label: string) => label.split(' ').at(-1) ?? label} tick={{ fontSize: 13, fill: 'var(--ink-muted)' }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 13, fill: 'var(--ink-muted)' }} axisLine={false} tickLine={false} />
+              <Tooltip {...TOOLTIP} formatter={(value) => [value ?? 0, 'Finished']} />
+              <Bar dataKey="completed" fill="var(--ring-fill)" radius={8} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      {habits.length > 0 && (
+        <section>
+          <h2 className="section-title mb-3">Habits this week</h2>
+          <div className="panel h-64 p-6 md:p-8">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weeklyTrendData} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
-                <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="var(--ink-muted)" />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} stroke="var(--ink-muted)" />
-                <Tooltip contentStyle={{ background: 'var(--surface-raised)', border: '1px solid var(--rule)', color: 'var(--ink)' }} formatter={(value) => [value ?? 0, 'Completed']} labelFormatter={(_, payload) => payload?.[0]?.payload?.label} />
-                <Bar dataKey="completed" fill="var(--action)" radius={[2, 2, 0, 0]} />
+              <BarChart data={habitChartData} margin={{ top: 4, right: 0, left: -28, bottom: 0 }}>
+                <XAxis dataKey="day" tick={{ fontSize: 13, fill: 'var(--ink-muted)' }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, habits.length]} allowDecimals={false} tick={{ fontSize: 13, fill: 'var(--ink-muted)' }} axisLine={false} tickLine={false} />
+                <Tooltip {...TOOLTIP} formatter={(value) => [`${value} of ${habits.length}`, 'Habits']} />
+                <Bar dataKey="done" fill="var(--ring-fill)" radius={8} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
-            <p className={`text-sm font-medium mb-3 text-[var(--ink-secondary)]`}>By category</p>
-            {categoryPieData.length > 0 ? (
-              <div className="h-48">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={categoryPieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={40} outerRadius={64} paddingAngle={2} label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}>
-                      {categoryPieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                    </Pie>
-                    <Tooltip formatter={(value) => [value ?? 0, 'Tasks']} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <p className={`text-sm py-8 text-center text-[var(--ink-muted)]`}>Complete tasks to see breakdown</p>
-            )}
-          </div>
-          <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
-            <p className={`text-sm font-medium mb-3 text-[var(--ink-secondary)]`}>Productive time of day</p>
-            {timeOfDayData.length > 0 ? (
-              <div className="h-48">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={timeOfDayData} layout="vertical" margin={{ top: 4, right: 4, left: 4, bottom: 4 }}>
-                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} stroke="var(--ink-muted)" />
-                    <YAxis type="category" dataKey="time" width={100} tick={{ fontSize: 12 }} stroke="var(--ink-muted)" />
-                    <Tooltip contentStyle={{ background: 'var(--surface-raised)', border: '1px solid var(--rule)', color: 'var(--ink)' }} />
-                    <Bar dataKey="count" fill="var(--info)" radius={[0, 4, 4, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <p className={`text-sm py-8 text-center text-[var(--ink-muted)]`}>Complete tasks to see patterns</p>
-            )}
-          </div>
-        </div>
-        {habits.length > 0 && (
-          <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
-            <p className={`text-sm font-medium mb-3 text-[var(--ink-secondary)]`}>Habits completed this week</p>
-            <div className="h-48">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={habitChartData} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--rule)" />
-                  <XAxis dataKey="day" tick={{ fontSize: 12 }} stroke="var(--ink-muted)" />
-                  <YAxis domain={[0, habits.length]} allowDecimals={false} tick={{ fontSize: 12 }} stroke="var(--ink-muted)" />
-                  <Tooltip contentStyle={{ background: 'var(--surface-raised)', border: '1px solid var(--rule)', color: 'var(--ink)' }} formatter={(value) => [`${value}/${habits.length}`, 'Habits done']} />
-                  <Bar dataKey="done" fill="var(--success)" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        )}
-      </div>
+        </section>
+      )}
 
-      {/* Activity Metrics */}
-      <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
-        <h2 className={`text-sm font-semibold mb-4 text-[var(--ink-secondary)]`}>Activity</h2>
-        <div className="grid grid-cols-2 divide-x divide-y divide-[var(--rule)] border-y border-[var(--rule)] md:grid-cols-4 md:divide-y-0">
+      <section>
+        <h2 className="section-title mb-3">All time</h2>
+        <dl className="panel grid grid-cols-2 gap-x-6 gap-y-6 p-6 md:grid-cols-4 md:p-8">
           {[
-            { label: 'Days Active', value: userStats.totalDaysActive },
-            { label: 'Productive Days', value: userStats.productiveDays },
-            { label: 'Perfect Days', value: userStats.perfectDays },
-            { label: 'Tasks Created', value: userStats.totalTasksCreated },
-            { label: 'Days Planned', value: userStats.totalDaysPlanned },
-            { label: 'Pending Tasks', value: pendingTasks.length },
-            { label: 'Early Bird', value: userStats.earlyBirdCount },
-            { label: 'Night Owl', value: userStats.nightOwlCount },
-          ].map(({ label, value }) => (
-            <div key={label} className="p-3">
-              <p className={`text-xs text-[var(--ink-muted)]`}>{label}</p>
-              <p className={`text-lg font-bold mt-1 text-[var(--ink)]`}>{value}</p>
+            ['Tasks finished', userStats.totalTasksCompleted],
+            ['Longest streak', `${userStats.longestStreak} ${userStats.longestStreak === 1 ? 'day' : 'days'}`],
+            ['Days active', userStats.totalDaysActive],
+            ['Achievements', unlockedAchievements.length],
+            ['Days planned', userStats.totalDaysPlanned],
+            ['Perfect days', userStats.perfectDays],
+            ['Early starts', userStats.earlyBirdCount],
+            ['Late nights', userStats.nightOwlCount],
+          ].map(([label, value]) => (
+            <div key={label} className="flex flex-col-reverse gap-2">
+              <dt className="text-sm text-[var(--ink-muted)]">{label}</dt>
+              <dd className="big-number text-3xl">{value}</dd>
             </div>
           ))}
-        </div>
-      </div>
-
-      {/* Category Breakdown */}
-      <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
-        <h2 className={`text-sm font-semibold mb-4 text-[var(--ink-secondary)]`}>Completed by Category</h2>
-        <div className="space-y-4">
-          {[
-            { label: 'Personal', count: personalTasks.length, color: 'text-[var(--action)]', bg: 'bg-[var(--action)]' },
-            { label: 'Financial', count: financialTasks.length, color: 'text-[var(--success)]', bg: 'bg-[var(--success)]' },
-            { label: 'Professional', count: professionalTasks.length, color: 'text-[var(--ink-secondary)]', bg: 'bg-[var(--rule-strong)]' },
-          ].map(cat => (
-            <div key={cat.label}>
-              <div className="flex justify-between text-sm mb-2">
-                <span className={`font-medium ${cat.color}`}>{cat.label}</span>
-                <span className={'text-[var(--ink-muted)]'}>{cat.count}</span>
-              </div>
-              <div className={`h-1.5 rounded-full overflow-hidden bg-[var(--surface-subtle)]`}>
-                <div className={`h-full ${cat.bg} rounded-full transition-all duration-500`} style={{ width: `${completedTasks.length > 0 ? (cat.count / completedTasks.length) * 100 : 0}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Priority & Effort — compact */}
-      <div className="grid grid-cols-1 divide-y divide-[var(--rule)] border-y border-[var(--rule-strong)] bg-[var(--surface)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-        <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
-          <p className={`text-sm text-[var(--ink-muted)]`}>High Priority Completed</p>
-          <div className="text-2xl font-bold text-[var(--danger)] mt-1">{highPriorityCompleted}</div>
-          <p className={`text-xs mt-1 text-[var(--ink-muted)]`}>
-            {completedTasks.length > 0 ? `${Math.round((highPriorityCompleted / completedTasks.length) * 100)}% of total` : 'No tasks yet'}
-          </p>
-        </div>
-        <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
-          <p className={`text-sm text-[var(--ink-muted)]`}>High Effort Completed</p>
-          <div className="text-2xl font-bold text-[var(--warning)] mt-1">{highEffortCompleted}</div>
-          <p className={`text-xs mt-1 text-[var(--ink-muted)]`}>
-            {completedTasks.length > 0 ? `${Math.round((highEffortCompleted / completedTasks.length) * 100)}% of total` : 'No tasks yet'}
-          </p>
-        </div>
-      </div>
+        </dl>
+      </section>
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useMemo, useState, type DragEvent } from 'react';
-import { CalendarPlus, Clock3, GripVertical } from 'lucide-react';
 import type { Goal, Project, Task, TaskCategory } from '../../types';
 import { isUnscheduledTask } from '../../lib/calendarScheduling';
 
@@ -9,6 +8,9 @@ interface UnscheduledTaskSidebarProps {
   projects: Project[];
   onOpenTask: (task: Task) => void;
 }
+
+/** Below this many tasks, reading the list is quicker than filtering it. */
+const FILTER_FROM = 6;
 
 type CategoryFilter = 'All' | TaskCategory;
 
@@ -45,6 +47,8 @@ export function UnscheduledTaskSidebar({
     ];
   }, [goals, projects, tasks]);
 
+  const showFilters = tasks.filter(isUnscheduledTask).length >= FILTER_FROM;
+
   const unscheduledTasks = useMemo(() => tasks
     .filter(isUnscheduledTask)
     .filter((task) => category === 'All' || task.category === category)
@@ -68,15 +72,10 @@ export function UnscheduledTaskSidebar({
   };
 
   return (
-    <aside className="border-y border-[var(--rule)] bg-[var(--surface)] p-4" aria-label="Backlog tasks">
-      <div className="mb-3">
-        <h2 className="text-sm font-semibold text-[var(--ink)]">Backlog</h2>
-        <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-          Tap Schedule. On desktop, you can also drag into the calendar.
-        </p>
-      </div>
-
-      <div className={`mb-3 grid gap-2 ${contextOptions.length > 0 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+    <aside aria-label="Backlog tasks">
+      <h2 className="section-title mb-2 hidden lg:block">Not scheduled</h2>
+      <div className="panel px-6 py-2">
+      {showFilters && <div className={`my-3 grid gap-2 ${contextOptions.length > 0 ? 'grid-cols-2' : 'grid-cols-1'}`}>
         <label className="text-xs font-medium text-[var(--ink-secondary)]">
           Category
           <select
@@ -104,13 +103,10 @@ export function UnscheduledTaskSidebar({
             </select>
           </label>
         )}
-      </div>
+      </div>}
 
       {unscheduledTasks.length === 0 ? (
-        <div className="border-t border-dashed border-[var(--rule)] px-3 py-6 text-center">
-          <CalendarPlus className="mx-auto mb-2 h-5 w-5 text-[var(--ink-muted)]" />
-          <p className="text-xs text-[var(--ink-muted)]">No matching Backlog tasks</p>
-        </div>
+        <p className="py-3 text-[var(--ink-muted)]">Everything has a time.</p>
       ) : (
         <ul className="max-h-72 divide-y divide-[var(--rule)] overflow-y-auto pr-1 lg:max-h-[36rem]">
           {unscheduledTasks.map((task) => (
@@ -118,46 +114,30 @@ export function UnscheduledTaskSidebar({
               <div
                 draggable
                 onDragStart={(event) => startDrag(event, task.id)}
-                className="group py-3 hover:bg-[var(--state-hover)]"
+                className="flex cursor-grab items-center gap-2 py-2"
               >
-                <div className="flex items-start gap-2">
-                  <GripVertical
-                    aria-hidden="true"
-                    className="mt-0.5 hidden h-4 w-4 shrink-0 cursor-grab text-[var(--ink-muted)] lg:block"
-                  />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium leading-5 text-[var(--ink)]">{task.title}</p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span className="border border-[var(--rule)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[var(--ink-secondary)]">
-                        {task.category}
-                      </span>
-                      {task.priority === 'High' && (
-                        <span className="border border-[var(--danger)] bg-[var(--danger-soft)] px-2 py-0.5 text-[var(--danger)]">
-                          High
-                        </span>
-                      )}
-                      {task.dueDate && (
-                        <span className="flex items-center gap-1 text-[var(--warning)]">
-                          <Clock3 className="h-3 w-3" />
-                          {new Date(task.dueDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                        </span>
-                      )}
-                    </div>
+                    <p className="font-semibold leading-snug">{task.title}</p>
+                    {task.dueDate && (
+                      <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                        Due {new Date(task.dueDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"
                     onClick={() => onOpenTask(task)}
-                    className="ui-control min-h-10 shrink-0 px-2 text-xs font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
+                    className="ui-control min-h-12 shrink-0 px-3 text-sm font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
                     aria-label={`Schedule ${task.title}`}
                   >
                     Schedule
                   </button>
-                </div>
               </div>
             </li>
           ))}
         </ul>
       )}
+      </div>
     </aside>
   );
 }

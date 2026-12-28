@@ -4,7 +4,8 @@ import { useGoalContext } from '../../context/GoalContext';
 import { Pencil, Heart, Sparkles, Loader2, Link2 } from 'lucide-react';
 import type { TrackingType, Habit } from '../../types';
 import { ExpandableModal } from '../common/ExpandableModal';
-import { GoalTreeThumbnail } from '../goals/GoalTree';
+import { LevelRing } from '../goals/LevelRing';
+import { getLevelShare } from '../../lib/goalUtils';
 import { askAIJson } from '../../lib/ai';
 import { isExtraAIEnabled } from '../../lib/features';
 import { Button, SelectField, Surface, TextField } from '../ui';
@@ -216,9 +217,7 @@ export function HabitForm({ isOpen, onSubmit, onCancel, editingHabit }: HabitFor
                 onChange={() => setGoalId(g.id)}
                 className="sr-only"
               />
-              <div className="flex-shrink-0 w-8 h-8">
-                <GoalTreeThumbnail level={g.level} theme={g.theme} />
-              </div>
+              <LevelRing level={g.level} value={getLevelShare(g)} size="sm" />
               <div className="flex-1 min-w-0">
                 <div className={`text-sm font-medium truncate text-[var(--ink)]`}>{g.title}</div>
                 <div className={`text-xs text-[var(--ink-muted)]`}>Lv.{g.level} · {g.category}</div>
@@ -350,7 +349,7 @@ export function HabitForm({ isOpen, onSubmit, onCancel, editingHabit }: HabitFor
               {trackingTypeField}
             </div>
             <div className={`w-80 flex-shrink-0 p-6 space-y-6 overflow-y-auto bg-[var(--surface)]`}>
-              <h3 className={`text-xs font-semibold uppercase tracking-wider mb-4 text-[var(--ink-muted)]`}>Settings</h3>
+              <h3 className={`text-xs font-semibold mb-4 text-[var(--ink-muted)]`}>Settings</h3>
               {goalField}
               {categoryField}
               {targetField}

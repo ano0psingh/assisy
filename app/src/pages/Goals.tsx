@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
-import { Target, Plus, Filter, LayoutGrid, List, Pencil, CheckCircle, Archive, RotateCcw, Trash2 } from 'lucide-react';
+import { Plus, ListFilter, LayoutGrid, List, Pencil, CheckCircle, Archive, RotateCcw, Trash2 } from 'lucide-react';
 import { useGoalContext } from '../context/GoalContext';
 import { useTaskContext } from '../context/TaskContext';
 import { useHabitContext } from '../context/HabitContext';
@@ -10,7 +10,7 @@ import { PullToRefreshIndicator } from '../components/common/PullToRefreshIndica
 import { GoalCard } from '../components/goals/GoalCard';
 import { GoalForm } from '../components/goals/GoalForm';
 import { GoalDetail } from '../components/goals/GoalDetail';
-import { GoalTree, GoalTreeThumbnail } from '../components/goals/GoalTree';
+import { LevelRing } from '../components/goals/LevelRing';
 import { useUndo } from '../components/common/UndoToast';
 import { useBulkSelection } from '../hooks/useBulkSelection';
 import { BulkActionBar } from '../components/common/BulkActionBar';
@@ -30,24 +30,12 @@ const GOAL_BULK_FIELDS: BulkEditField[] = [
       { label: 'Professional', value: 'Professional' },
     ],
   },
-  {
-    key: 'theme',
-    label: 'Tree theme',
-    kind: 'choice',
-    options: [
-      { label: 'Forest', value: 'forest' },
-      { label: 'Mountain', value: 'mountain' },
-      { label: 'Ocean', value: 'ocean' },
-      { label: 'Space', value: 'space' },
-      { label: 'Garden', value: 'garden' },
-    ],
-  },
 ];
 import { SelectButton, SelectionCheckbox, SelectionIndicator } from '../components/common/SelectionControls';
 import type { Goal, TaskCategory, GoalStatus } from '../types';
-import { IconButton } from '../components/ui';
+import { Button, IconButton } from '../components/ui';
 import { InlineGoalName } from '../components/goals/InlineGoalName';
-import { formatGoalTargetDate, isGoalOverdue } from '../lib/goalUtils';
+import { formatGoalTargetDate, getLevelShare, isGoalOverdue } from '../lib/goalUtils';
 
 type FilterStatus = 'all' | 'Active' | 'Completed' | 'Archived';
 
@@ -336,10 +324,7 @@ export function Goals() {
     updateTask(taskId, { goalId: undefined });
   };
 
-  const activeGoals = goals.filter(g => g.status === 'Active');
-  const activeGoalsCount = activeGoals.length;
-  const completedGoalsCount = goals.filter(g => g.status === 'Completed').length;
-  const totalLevels = activeGoals.reduce((sum, g) => sum + (g.level || 1), 0);
+  const filtersActive = statusFilter !== 'all' || categoryFilter !== 'all';
 
   const getMilestoneStats = (goal: Goal) => {
     const ms = goal.milestones || [];
@@ -347,96 +332,54 @@ export function Goals() {
   };
 
   return (
-    <div ref={containerRef} className="space-y-5">
+    <div ref={containerRef} className="space-y-6">
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={pullRefreshing} />
-      <div className="flex flex-col gap-3 border-b-2 border-[var(--ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-lg font-bold tracking-[-0.015em] text-[var(--ink)]">Goals</h2>
-          <p className="mt-1 text-xs tabular-nums text-[var(--ink-muted)]">
-            {activeGoalsCount} ACTIVE · {completedGoalsCount} COMPLETED · {totalLevels} LEVELS
+      <h2 className="sr-only">Goals</h2>
+      <Button variant="primary" icon={Plus} className="plan-create" onClick={() => setIsFormOpen(true)}>New goal</Button>
+      {/* A handful of goals needs no tools. */}
+      {(goals.length > 3 || filtersActive || viewMode === 'list' || selection.active) && <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(!filtersOpen)}
+          aria-expanded={filtersOpen}
+          className={`ui-control ui-button ui-button--secondary flex items-center gap-2 px-4 ${filtersActive ? '!text-[var(--action)]' : ''}`}
+        >
+          <ListFilter size={16} aria-hidden="true" /> <span className="sr-only sm:not-sr-only">Filters</span>
+        </button>
+        <div className="segmented" role="group" aria-label="Goal layout">
+          {([['garden', 'Cards', LayoutGrid], ['list', 'List', List]] as const).map(([mode, label, Icon]) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setViewMode(mode)}
+              aria-pressed={viewMode === mode}
+              aria-label={label}
+              title={label}
+              className={`flex items-center px-4 ${viewMode === mode ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}
+            >
+              <Icon size={17} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        <SelectButton
+          active={selection.active}
+          onClick={() => selection.active ? selection.clear() : selection.start()}
+          disabled={filteredGoals.length === 0}
+        />
+        {filtersActive && (
+          <p className="flex w-full items-center gap-3 text-sm text-[var(--ink-muted)]">
+            Showing {filteredGoals.length} of {goals.length}
+            <button type="button" onClick={() => { setStatusFilter('all'); setCategoryFilter('all'); }} className="font-semibold text-[var(--action)] hover:underline">
+              Clear filters
+            </button>
           </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex overflow-hidden rounded-md border border-[var(--rule-strong)] bg-[var(--surface)]">
-            <button
-              onClick={() => setViewMode('garden')}
-              aria-pressed={viewMode === 'garden'}
-              className={`flex items-center gap-2 px-3 py-2 text-sm font-medium transition-colors ${
-                viewMode === 'garden'
-                  ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                  : 'text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'
-              }`}
-              title="Garden View"
-            >
-              <LayoutGrid size={15} />
-              <span className="hidden sm:inline">Garden</span>
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              aria-pressed={viewMode === 'list'}
-              className={`flex items-center gap-2 px-3 py-2 text-sm font-medium transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                  : 'text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'
-              }`}
-              title="List View"
-            >
-              <List size={15} />
-              <span className="hidden sm:inline">List</span>
-            </button>
-          </div>
-          <button
-            onClick={() => setIsFormOpen(true)}
-            className="btn-primary flex items-center space-x-2 rounded-md px-4 py-2 sm:px-5"
-          >
-            <Plus size={18} />
-            <span>New Goal</span>
-          </button>
-          <SelectButton
-            active={selection.active}
-            onClick={() => selection.active ? selection.clear() : selection.start()}
-            disabled={filteredGoals.length === 0}
-          />
-        </div>
-      </div>
-
-      {/* Filter bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setFiltersOpen(!filtersOpen)}
-            className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors ${
-              filtersOpen || statusFilter !== 'all' || categoryFilter !== 'all'
-                ? 'border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]'
-                : 'border-[var(--rule)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]'
-            }`}
-          >
-            <Filter size={15} />
-            <span>Filters</span>
-            {(statusFilter !== 'all' || categoryFilter !== 'all') && (
-              <span className="flex h-4 w-4 items-center justify-center rounded-sm bg-[var(--action)] text-xs text-[var(--action-ink)]">
-                {(statusFilter !== 'all' ? 1 : 0) + (categoryFilter !== 'all' ? 1 : 0)}
-              </span>
-            )}
-          </button>
-          {(statusFilter !== 'all' || categoryFilter !== 'all') && (
-            <button
-              onClick={() => { setStatusFilter('all'); setCategoryFilter('all'); }}
-              className="rounded-sm px-2 py-1 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-        <span className="text-xs tabular-nums text-[var(--ink-muted)]">
-          {filteredGoals.length} goal{filteredGoals.length !== 1 ? 's' : ''}
-        </span>
-      </div>
+        )}
+      </div>}
       {filtersOpen && (
-        <div className="flex flex-wrap items-center gap-3 border-y border-[var(--rule)] bg-[var(--surface)] p-3">
+        <div className="flex flex-wrap items-center gap-3 panel p-4">
           <div className="flex items-center gap-2">
             <label className="text-xs text-[var(--ink-muted)]">Status</label>
-            <div className="flex overflow-hidden rounded-md border border-[var(--rule)]">
+            <div className="segmented">
               {(['all', 'Active', 'Completed', 'Archived'] as const).map((status) => (
                 <button key={status} onClick={() => setStatusFilter(status)} className={`px-3 py-1 text-xs font-medium capitalize transition-colors ${statusFilter === status ? 'bg-[var(--action-soft)] text-[var(--action)]' : 'text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'}`}>
                   {status}
@@ -446,7 +389,7 @@ export function Goals() {
           </div>
           <div className="flex items-center gap-2">
             <label className="text-xs text-[var(--ink-muted)]">Category</label>
-            <div className="flex overflow-hidden rounded-md border border-[var(--rule)]">
+            <div className="segmented">
               {(['all', 'Personal', 'Financial', 'Professional'] as const).map((cat) => (
                 <button key={cat} onClick={() => setCategoryFilter(cat)} className={`px-3 py-1 text-xs font-medium transition-colors ${categoryFilter === cat ? 'bg-[var(--action-soft)] text-[var(--action)]' : 'text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'}`}>
                   {cat === 'all' ? 'All' : cat}
@@ -459,38 +402,27 @@ export function Goals() {
 
       {/* Goals */}
       {filteredGoals.length === 0 ? (
-        <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-6 text-center sm:p-10">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-md bg-[var(--action-soft)]">
-            <Target className="h-7 w-7 text-[var(--action)]" />
+        <div className="panel flex flex-col items-start gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
+          <LevelRing level={goals.length === 0 ? 1 : 0} value={goals.length === 0 ? 0.25 : 0} />
+          <div>
+            <h3 className="text-2xl">{goals.length === 0 ? 'What do you want to get good at?' : 'No goals match these filters'}</h3>
+            <p className="mt-2 max-w-prose text-[var(--ink-muted)]">
+              {goals.length === 0
+                ? 'Set a goal, link tasks to it, and it levels up every time you finish one.'
+                : 'Clear the filters to see all your goals.'}
+            </p>
+            {goals.length === 0 && (
+              <Button variant="primary" icon={Plus} className="mt-6" onClick={() => setIsFormOpen(true)}>Create your first goal</Button>
+            )}
           </div>
-          <h3 className={`text-lg font-semibold mb-2 text-[var(--ink)]`}>
-            {goals.length === 0 ? 'No goals yet' : 'No goals match filters'}
-          </h3>
-          <p className={`mb-4 text-[var(--ink-muted)]`}>
-            {goals.length === 0 
-              ? 'Create your first goal to start tracking your progress!'
-              : 'Try adjusting your filters to see more goals.'
-            }
-          </p>
-          {goals.length === 0 && (
-            <button
-              onClick={() => setIsFormOpen(true)}
-              className="font-medium text-[var(--action)] hover:underline"
-            >
-              + Create your first goal
-            </button>
-          )}
         </div>
       ) : viewMode === 'garden' ? (
-        /* ── Garden View ── */
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid gap-3 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
           {filteredGoals.map((goal) => {
             const ms = getMilestoneStats(goal);
-            const xpPct = goal.xpToNextLevel > 0
-              ? Math.round((goal.currentLevelXP / goal.xpToNextLevel) * 100)
-              : 100;
-
             const isSelected = selection.isSelected(goal.id);
+            const overdue = isGoalOverdue(goal);
+            const health = goal.healthCheckIns.at(-1)?.status;
 
             return (
               <div
@@ -499,57 +431,32 @@ export function Goals() {
                 onClick={() => selection.active ? selection.toggle(goal.id) : setSelectedGoalId(goal.id)}
                 role={selection.active ? 'checkbox' : undefined}
                 aria-checked={selection.active ? isSelected : undefined}
-                className={`relative cursor-pointer rounded-md bg-[var(--surface)] p-4 text-left transition-colors
-                  ${isSelected
-                    ? 'border-2 border-[var(--action)] bg-[var(--selected)]'
-                    : 'border border-[var(--rule)] hover:border-[var(--rule-strong)] hover:bg-[var(--state-hover)]'}
-                  ${goal.status !== 'Active' && !isSelected ? 'opacity-60' : ''}
-                `}
+                className={`panel card-hover relative flex cursor-pointer items-center gap-6 p-6 text-left transition-[background-color,transform] duration-200 md:flex-col md:items-start md:p-8 ${
+                  isSelected ? 'outline outline-[3px] outline-[var(--action)]' : ''
+                }`}
               >
                 {selection.active && (
-                  <span className="absolute top-2 right-2 z-10">
+                  <span className="absolute right-4 top-4 z-10">
                     <SelectionIndicator selected={isSelected} />
                   </span>
                 )}
-
-                {/* Tree */}
-                <div className="flex justify-center mb-2">
-                  <GoalTree level={goal.level || 1} theme={goal.theme} size="md" animate={false} />
-                </div>
-
-                {/* Title */}
-                <h3 className={`font-semibold text-sm leading-tight mb-2 ${
-                  'text-[var(--ink)]'
-                }`}>
-                  <InlineGoalName name={goal.title} onSave={title => updateGoal(goal.id, { title })} onOpen={() => selection.active ? selection.toggle(goal.id) : setSelectedGoalId(goal.id)} />
-                </h3>
-
-                {goal.targetDate && <p role={isGoalOverdue(goal) ? 'alert' : undefined} className={`mb-2 text-xs ${isGoalOverdue(goal) ? 'font-semibold text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`}>{isGoalOverdue(goal) ? 'Overdue ' : 'Target '}{formatGoalTargetDate(goal.targetDate)}</p>}
-                {goal.nextAction && <p className="mb-2 line-clamp-2 text-xs text-[var(--ink-muted)]"><span className="font-medium">Next:</span> {goal.nextAction}</p>}
-                {goal.healthCheckIns.at(-1) && <p className="mb-2 text-xs capitalize text-[var(--ink-muted)]">Health: {goal.healthCheckIns.at(-1)!.status.replace('-', ' ')}</p>}
-
-                {/* Level badge */}
-                <span className="mb-2 inline-block rounded-sm border border-[var(--rule-strong)] bg-[var(--surface-subtle)] px-2 py-1 tabular-nums text-xs font-bold text-[var(--ink-secondary)]">
-                  Lv.&nbsp;{goal.level || 1}
-                </span>
-
-                {/* XP progress bar */}
-                <div className="mb-2 h-1.5 overflow-hidden bg-[var(--surface-inset)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--warning)] transition-[width]"
-                    style={{ width: `${xpPct}%` }}
-                  />
-                </div>
-                <p className={`text-xs text-[var(--ink-secondary)]`}>
-                  {goal.currentLevelXP}/{goal.xpToNextLevel} XP
-                </p>
-
-                {/* Milestones */}
-                {ms.total > 0 && (
-                  <p className={`text-xs mt-1 text-[var(--ink-secondary)]`}>
-                    {ms.completed}/{ms.total} milestones
+                <LevelRing level={goal.level || 1} value={getLevelShare(goal)} />
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-lg leading-snug md:text-[1.375rem]">
+                    <InlineGoalName name={goal.title} onSave={title => updateGoal(goal.id, { title })} onOpen={() => selection.active ? selection.toggle(goal.id) : setSelectedGoalId(goal.id)} />
+                  </h3>
+                  {goal.nextAction && <p className="mt-1 line-clamp-2 text-[var(--ink-secondary)]">Next: {goal.nextAction}</p>}
+                  <p className="mt-2 flex flex-wrap gap-x-3 text-sm tabular-nums text-[var(--ink-muted)]">
+                    <span>{goal.status === 'Active' ? `${goal.currentLevelXP} of ${goal.xpToNextLevel} XP` : goal.status}</span>
+                    {ms.total > 0 && <span>{ms.completed} of {ms.total} milestones</span>}
+                    {goal.targetDate && (
+                      <span role={overdue ? 'alert' : undefined} className={overdue ? 'font-semibold text-[var(--danger)]' : ''}>
+                        {overdue ? 'Overdue ' : 'By '}{formatGoalTargetDate(goal.targetDate)}
+                      </span>
+                    )}
+                    {health && health !== 'on-track' && <span className="capitalize">{health.replace('-', ' ')}</span>}
                   </p>
-                )}
+                </div>
               </div>
             );
           })}
@@ -569,15 +476,15 @@ export function Goals() {
               <div key={goal.id} data-focus-id={goal.id}>
                 {/* Augmented Goal Card wrapper */}
                 <div
-                  className={`group cursor-pointer rounded-md border p-5 transition-colors ${
+                  className={`panel group cursor-pointer p-6 transition-colors ${
                     selection.isSelected(goal.id)
-                      ? 'border-[var(--action)] bg-[var(--selected)]'
-                      : `border-[var(--rule)] bg-[var(--surface)] hover:border-[var(--rule-strong)] hover:bg-[var(--state-hover)] ${goal.status !== 'Active' ? 'opacity-60' : ''}`
+                      ? 'outline outline-[3px] outline-[var(--action)]'
+                      : 'hover:bg-[var(--state-hover)]'
                   }`}
                   onClick={() => selection.active ? selection.toggle(goal.id) : setSelectedGoalId(goal.id)}
                 >
                   <div className="flex items-start gap-4">
-                    {/* Tree thumbnail — replaced by a checkbox while selecting */}
+                    {/* Level ring — replaced by a checkbox while selecting */}
                     <div className="flex-shrink-0">
                       {selection.active ? (
                         <SelectionCheckbox
@@ -587,7 +494,7 @@ export function Goals() {
                           className="w-12 h-12 flex items-center justify-center"
                         />
                       ) : (
-                        <GoalTreeThumbnail level={goal.level || 1} theme={goal.theme} />
+                        <LevelRing level={goal.level || 1} value={getLevelShare(goal)} size="sm" />
                       )}
                     </div>
 
@@ -601,9 +508,6 @@ export function Goals() {
                         }`}>
                           <InlineGoalName name={goal.title} onSave={title => updateGoal(goal.id, { title })} onOpen={() => setSelectedGoalId(goal.id)} />
                         </h3>
-                        <span className="rounded-sm border border-[var(--rule-strong)] bg-[var(--surface-subtle)] px-2 py-1 tabular-nums text-xs font-bold text-[var(--ink-secondary)]">
-                          Lv.&nbsp;{goal.level || 1}
-                        </span>
                         {hasChildren && (
                           <button
                             onClick={(e) => { e.stopPropagation(); toggleGoalExpanded(goal.id); }}
@@ -626,19 +530,12 @@ export function Goals() {
                           <span className={'text-[var(--ink-muted)]'}>
                             {goal.currentLevelXP}/{goal.xpToNextLevel} XP
                           </span>
-                          <span className="font-medium text-[var(--warning)]">
+                          <span className="font-medium text-[var(--ink)]">
                             {getGoalProgress(goal)}%
                           </span>
                         </div>
-                        <div className="h-1.5 overflow-hidden bg-[var(--surface-inset)]">
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              getGoalProgress(goal) === 100
-                                ? 'bg-[var(--success)]'
-                                : 'bg-[var(--warning)]'
-                            }`}
-                            style={{ width: `${xpPct}%` }}
-                          />
+                        <div className="meter">
+                          <span style={{ width: `${xpPct}%` }} />
                         </div>
                       </div>
 

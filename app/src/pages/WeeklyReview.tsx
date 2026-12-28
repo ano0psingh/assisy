@@ -1,26 +1,5 @@
 import { useMemo, useState, useCallback } from 'react';
-import {
-  ClipboardList,
-  TrendingUp,
-  TrendingDown,
-  CheckCircle2,
-  Target,
-  Calendar,
-  Flame,
-  Zap,
-  ArrowUp,
-  ArrowDown,
-  Minus,
-  Sparkles,
-  Loader2,
-  FolderKanban,
-  Newspaper,
-  Lightbulb,
-  AlertTriangle,
-  Heart,
-  Activity,
-  BarChart3,
-} from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { askAIJson, isAIConfigured } from '../lib/ai';
 import { useTaskContext } from '../context/TaskContext';
 import { useProjectContext } from '../context/ProjectContext';
@@ -32,6 +11,11 @@ import { useGamification } from '../context/GamificationContext';
 import { projectTasksToTasks } from '../lib/mergeProjectTasks';
 import { formatAIText } from '../lib/formatAIText';
 import { FEATURES } from '../lib/features';
+import { addLocalDays, getLocalDateString } from '../lib/dateUtils';
+import { getLevelShare } from '../lib/goalUtils';
+import { getDayActivity, getWeekActivity } from '../lib/weekActivity';
+import { LevelRing } from '../components/goals/LevelRing';
+import { Button } from '../components/ui';
 import { WeeklyChallenges } from '../components/gamification/WeeklyChallenges';
 
 interface WeeklyInsight {
@@ -44,27 +28,34 @@ interface WeeklyInsight {
   motivational_note: string;
 }
 
-function getWeekRange(weeksAgo = 0): { start: Date; end: Date; label: string } {
-  const now = new Date();
-  const day = now.getDay();
-  const mondayOffset = day === 0 ? -6 : 1 - day;
-  const monday = new Date(now);
-  monday.setDate(now.getDate() + mondayOffset - weeksAgo * 7);
-  monday.setHours(0, 0, 0, 0);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  sunday.setHours(23, 59, 59, 999);
-  const label = `${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${sunday.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
-  return { start: monday, end: sunday, label };
+/** Seven days ending today, or the seven before those. */
+function getWeekRange(weeksAgo = 0): { start: Date; end: Date } {
+  const end = addLocalDays(new Date(), -7 * weeksAgo);
+  end.setHours(23, 59, 59, 999);
+  const start = addLocalDays(end, -6);
+  start.setHours(0, 0, 0, 0);
+  return { start, end };
 }
 
 function isInRange(date: Date | string | undefined, start: Date, end: Date): boolean {
   if (!date) return false;
-  const d = typeof date === 'string' ? new Date(date) : date;
+  // A bare date is a local day. Parsed as is, it would be midnight UTC.
+  const d = typeof date === 'string' ? new Date(date.length === 10 ? `${date}T12:00:00` : date) : date;
   return d >= start && d <= end;
 }
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const CATEGORIES = ['Personal', 'Professional', 'Financial'] as const;
+
+function Meter({ label, count, total }: { label: string; count: number; total: number }) {
+  return (
+    <div>
+      <p className="mb-2 flex justify-between gap-3 font-semibold">
+        {label} <span className="tabular-nums">{count}</span>
+      </p>
+      <div className="meter"><span style={{ width: `${total > 0 ? (count / total) * 100 : 0}%` }} /></div>
+    </div>
+  );
+}
 
 export function WeeklyReview() {
   const { tasks } = useTaskContext();
@@ -77,7 +68,7 @@ export function WeeklyReview() {
   );
   const { goals } = useGoalContext();
   const { habits, getHabitStreak, getHabitLogs } = useHabitContext();
-  const { getTotalXP, getTotalLevel, getTitle, userStats } = useGamification();
+  const { getTotalXP, getTotalLevel, userStats } = useGamification();
   const thisWeek = useMemo(() => getWeekRange(0), []);
   const lastWeek = useMemo(() => getWeekRange(1), []);
 
@@ -90,18 +81,29 @@ export function WeeklyReview() {
     [allTasks, lastWeek],
   );
 
-  const delta = completedThisWeek.length - completedLastWeek.length;
+  // Counted per day, so repeating tasks count each time and the total matches the bars.
+  const week = useMemo(() => getWeekActivity(tasks, projectTasks), [tasks, projectTasks]);
+  const weekBefore = useMemo(() => getDayActivity(
+    tasks,
+    projectTasks,
+    Array.from({ length: 7 }, (_, index) => getLocalDateString(addLocalDays(new Date(), index - 13))),
+  ), [tasks, projectTasks]);
+  const finished = week.reduce((sum, day) => sum + day.done, 0);
+  const finishedBefore = weekBefore.reduce((sum, day) => sum + day.done, 0);
+  const delta = finished - finishedBefore;
+  const busiest = Math.max(1, ...week.map(day => day.done));
 
-  const byCategory = useMemo(() => ({
-    Personal: completedThisWeek.filter(t => t.category === 'Personal').length,
-    Financial: completedThisWeek.filter(t => t.category === 'Financial').length,
-    Professional: completedThisWeek.filter(t => t.category === 'Professional').length,
-  }), [completedThisWeek]);
-
-  const byPriority = useMemo(() => ({
-    High: completedThisWeek.filter(t => t.priority === 'High').length,
-    Low: completedThisWeek.filter(t => t.priority === 'Low').length,
-  }), [completedThisWeek]);
+  const byCategory = useMemo(() => {
+    const dates = new Set(week.map(day => day.date));
+    const counts = { Personal: 0, Professional: 0, Financial: 0 };
+    for (const task of tasks) {
+      if (task.isRecurring) counts[task.category] += (task.completionLog ?? []).filter(date => dates.has(date)).length;
+    }
+    for (const task of completedThisWeek) {
+      if (!task.isRecurring) counts[task.category] += 1;
+    }
+    return counts;
+  }, [week, tasks, completedThisWeek]);
 
   const [aiInsight, setAiInsight] = useState<WeeklyInsight | string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -141,7 +143,7 @@ export function WeeklyReview() {
           const streak = getHabitStreak(h.id);
           if (streak !== 0) return false;
           const allLogs = getHabitLogs(h.id, 365);
-          return allLogs.some(l => new Date(l.date) < thisWeek.start);
+          return allLogs.some(l => l.date < getLocalDateString(thisWeek.start));
         })
         .map(h => h.name);
 
@@ -197,10 +199,8 @@ Respond ONLY with valid JSON matching this exact schema:
     }
   }, [aiLoading, completedThisWeek, completedLastWeek, tasks, allTasks, thisWeek, userStats, getTotalLevel, getTotalXP, goals, habits, getHabitStreak, getHabitLogs, getRecentLogs]);
 
-  const pendingCount = useMemo(
-    () => allTasks.filter(t => t.status === 'Pending' || t.status === 'Carried Forward').length,
-    [allTasks],
-  );
+  /** Same count as the Tasks page: Inbox items are not on the list yet. */
+  const pendingCount = tasks.filter(t => t.status !== 'Completed' && t.inbox !== true).length;
 
   const activeGoals = useMemo(() => goals.filter(g => g.status === 'Active'), [goals]);
 
@@ -241,7 +241,7 @@ Respond ONLY with valid JSON matching this exact schema:
   const ruleBasedInsights = useMemo(() => {
     const bullets: string[] = [];
     if (pendingCount > 8) {
-      bullets.push(`You have ${pendingCount} pending tasks – consider picking your top 3 for tomorrow.`);
+      bullets.push(`You have ${pendingCount} tasks to do. Pick your top 3 for tomorrow.`);
     }
     if (delta < 0 && completedThisWeek.length > 0) {
       bullets.push('Fewer tasks completed than last week – small steps still count. Focus on one win tomorrow.');
@@ -269,242 +269,112 @@ Respond ONLY with valid JSON matching this exact schema:
     return bullets;
   }, [pendingCount, delta, completedThisWeek, byCategory, tasks, habits, thisWeek, activeGoals]);
 
-  const cardClass = 'border-y border-[var(--rule)] bg-[var(--surface)]';
 
   return (
-    <div className="space-y-6">
-      {/* ── 1. WEEK AT A GLANCE ──────────────────────── */}
-      <section className="relative overflow-hidden border-y border-[var(--rule-strong)] bg-[var(--surface-raised)]">
-        <div className="relative px-4 py-4 sm:px-6 sm:py-6">
-          <div className="mb-4 flex items-center justify-between gap-3 border-b border-[var(--rule)] pb-3">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-[var(--action)]" />
-              <h2 className="text-lg font-bold tracking-[-0.015em] text-[var(--ink)]">Weekly record</h2>
-            </div>
-            <span className="text-xs font-medium tabular-nums text-[var(--ink-muted)]">{thisWeek.label}</span>
-          </div>
+    <div className="space-y-8">
+      <h2 className="sr-only">Review</h2>
+      <div className="grid items-start gap-3 md:gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section className="panel p-6 md:p-8">
+          <h3 className="text-2xl md:text-[2rem]">You finished {finished} {finished === 1 ? 'task' : 'tasks'}</h3>
+          <p className="mt-2 text-[var(--ink-muted)]">
+            {delta === 0
+              ? 'The same as the week before.'
+              : `That's ${Math.abs(delta)} ${delta > 0 ? 'more' : 'fewer'} than the week before.`}
+          </p>
+          <ol className="mt-8 flex gap-2 md:gap-6" aria-label="Tasks finished each day">
+            {week.map((day, index) => {
+              const isToday = index === week.length - 1;
+              const date = new Date(`${day.date}T12:00:00`);
+              return (
+                <li key={day.date} className="flex h-56 flex-1 flex-col items-center justify-end gap-2 md:h-72">
+                  <span className="font-bold tabular-nums">{day.done}</span>
+                  <span className="day-bar w-full max-w-16" data-today={isToday} style={{ height: `${(day.done / busiest) * 76}%` }} />
+                  <span className={`text-sm font-semibold ${isToday ? '' : 'text-[var(--ink-muted)]'}`}>
+                    {isToday ? 'Today' : date.toLocaleDateString(undefined, { weekday: 'short' })}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
 
-          <div className="grid grid-cols-2 divide-x divide-y divide-[var(--rule)] md:grid-cols-4 md:divide-y-0">
-            {/* Tasks completed */}
-            <div className="p-3 first:pl-0">
-              <p className={`text-xs mb-1 text-[var(--ink-muted)]`}>Completed</p>
-              <div className="flex items-end gap-2">
-                <span className={`text-2xl sm:text-3xl font-bold text-[var(--ink)]`}>{completedThisWeek.length}</span>
-                <span className={`flex items-center gap-1 text-xs font-medium pb-1 ${
-                  delta > 0
-                    ? 'text-[var(--success)]'
-                    : delta < 0
-                      ? 'text-[var(--danger)]'
-                      : 'text-[var(--ink-muted)]'
-                }`}>
-                  {delta > 0 ? <ArrowUp size={12} /> : delta < 0 ? <ArrowDown size={12} /> : <Minus size={12} />}
-                  {Math.abs(delta)} vs last week
-                </span>
-              </div>
-            </div>
-
-            {/* Last week */}
-            <div className="p-3">
-              <p className={`text-xs mb-1 text-[var(--ink-muted)]`}>Last Week</p>
-              <span className={`text-2xl sm:text-3xl font-bold text-[var(--ink-muted)]`}>{completedLastWeek.length}</span>
-            </div>
-
-            {/* Streak */}
-            <div className="p-3">
-              <p className={`text-xs mb-1 text-[var(--ink-muted)]`}>Streak</p>
-              <div className="flex items-center gap-2">
-                <Flame className={`w-5 h-5 text-[var(--warning)]`} />
-                <span className={`text-2xl sm:text-3xl font-bold text-[var(--warning)]`}>{userStats.currentStreak}</span>
-                <span className={`text-xs text-[var(--ink-muted)]`}>days</span>
-              </div>
-            </div>
-
-            {/* XP / Level */}
-            <div className="p-3 pr-0">
-              <p className={`text-xs mb-1 text-[var(--ink-muted)]`}>Level</p>
-              <div className="flex items-center gap-2">
-                <Zap className={`w-5 h-5 text-[var(--warning)]`} />
-                <span className={`text-2xl sm:text-3xl font-bold text-[var(--warning)]`}>{getTotalLevel()}</span>
-              </div>
-              <p className={`text-xs mt-1 text-[var(--ink-muted)]`}>{getTotalXP().toLocaleString()} XP · {getTitle()}</p>
-            </div>
-          </div>
+        <div className="grid gap-3 md:gap-6">
+          <section className="panel p-6 md:p-6">
+            <h3 className="flex justify-between gap-3 text-lg">
+              Streak <span className="tabular-nums text-[var(--action)]">{userStats.currentStreak} {userStats.currentStreak === 1 ? 'day' : 'days'}</span>
+            </h3>
+            <p className="mt-1 text-[var(--ink-muted)]">
+              {userStats.longestStreak > userStats.currentStreak
+                ? `Your longest is ${userStats.longestStreak} days.`
+                : userStats.currentStreak > 1 ? 'This is your longest yet.' : 'Finish something today to get going.'}
+            </p>
+          </section>
+          <section className="panel space-y-4 p-6 md:p-6">
+            <h3 className="text-lg">Where the work went</h3>
+            {CATEGORIES.map(label => <Meter key={label} label={label} count={byCategory[label]} total={finished} />)}
+          </section>
         </div>
-      </section>
+      </div>
 
       <WeeklyChallenges />
 
-      {/* ── 2. TASK BREAKDOWN ────────────────────────── */}
-      <div>
-        <h2 className={`text-sm font-semibold mb-3 flex items-center gap-2 text-[var(--ink-secondary)]`}>
-          <ClipboardList size={16} /> Task Breakdown
-        </h2>
-
-        <div className="grid grid-cols-1 divide-y divide-[var(--rule)] border-y border-[var(--rule-strong)] md:grid-cols-3 md:divide-x md:divide-y-0">
-          {/* By category */}
-          {([
-            { label: 'Personal', count: byCategory.Personal },
-            { label: 'Financial', count: byCategory.Financial },
-            { label: 'Professional', count: byCategory.Professional },
-          ] as const).map(({ label, count }) => (
-            <div key={label} className={cardClass + ' p-4'}>
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-medium text-[var(--action)]">{label}</span>
-                <CheckCircle2 size={14} className="text-[var(--action)]" />
-              </div>
-              <span className={`text-2xl font-bold text-[var(--ink)]`}>{count}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-3 grid grid-cols-1 divide-y divide-[var(--rule)] border-y border-[var(--rule-strong)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {/* By priority */}
-          <div className={cardClass + ' p-4'}>
-            <p className={`text-xs mb-1 text-[var(--ink-muted)]`}>High Priority</p>
-            <div className="flex items-center gap-2">
-              <TrendingUp size={16} className={'text-[var(--danger)]'} />
-              <span className={`text-2xl font-bold text-[var(--ink)]`}>{byPriority.High}</span>
-            </div>
-          </div>
-          <div className={cardClass + ' p-4'}>
-            <p className={`text-xs mb-1 text-[var(--ink-muted)]`}>Low Priority</p>
-            <div className="flex items-center gap-2">
-              <TrendingDown size={16} className={'text-[var(--action)]'} />
-              <span className={`text-2xl font-bold text-[var(--ink)]`}>{byPriority.Low}</span>
-            </div>
-          </div>
-          <div className={cardClass + ' p-4'}>
-            <p className={`text-xs mb-1 text-[var(--ink-muted)]`}>Still Pending</p>
-            <div className="flex items-center gap-2">
-              <ClipboardList size={16} className={'text-[var(--warning)]'} />
-              <span className={`text-2xl font-bold text-[var(--ink)]`}>{pendingCount}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 2b. PROJECT BREAKDOWN ───────────────────── */}
-      {byProject.length > 0 && (
-        <div>
-          <h2 className={`text-sm font-semibold mb-3 flex items-center gap-2 text-[var(--ink-secondary)]`}>
-            <FolderKanban size={16} /> Project progress this week
-          </h2>
-          <div className="grid grid-cols-1 divide-y divide-[var(--rule)] border-y border-[var(--rule-strong)] md:grid-cols-3 md:divide-x md:divide-y-0">
-            {byProject.map(({ projectId, title, count }) => (
-              <div key={projectId} className={cardClass + ' p-4'}>
-                <p className={`text-xs font-medium truncate mb-1 text-[var(--ink-muted)]`}>{title}</p>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={14} className={'text-[var(--success)]'} />
-                  <span className={`text-xl font-bold text-[var(--ink)]`}>{count}</span>
-                  <span className={`text-xs text-[var(--ink-muted)]`}>done</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── 3. HABIT SCORECARD ───────────────────────── */}
-      <div>
-        <h2 className={`text-sm font-semibold mb-3 flex items-center gap-2 text-[var(--ink-secondary)]`}>
-          <Flame size={16} /> Habit Scorecard
-        </h2>
-
-        {habits.length === 0 ? (
-          <div className={cardClass + ' p-6 text-center'}>
-            <p className={`text-sm text-[var(--ink-muted)]`}>No habits tracked yet.</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
+      <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-6">
+        <section>
+          <h2 className="section-title mb-3">Habits</h2>
+          <ul className="panel px-6 py-2 md:px-6">
+            {habits.length === 0 && <li className="py-4 text-[var(--ink-muted)]">No habits yet.</li>}
             {habits.map(habit => {
-              const logs = getHabitLogs(habit.id, 7);
-              const streak = getHabitStreak(habit.id);
-
-              const weekStart = getWeekRange(0).start;
-              const dayDone = new Map<number, boolean>();
-              logs.forEach(log => {
-                const d = new Date(log.date);
-                const dayIdx = Math.floor((d.getTime() - weekStart.getTime()) / (1000 * 60 * 60 * 24));
-                if (dayIdx >= 0 && dayIdx < 7 && log.value) dayDone.set(dayIdx, true);
-              });
-
+              const logs = new Map(getHabitLogs(habit.id, 7).map(log => [log.date, log.value]));
+              const days = week.map(day => ({ date: day.date, done: (logs.get(day.date) ?? 0) >= (habit.dailyTarget || 1) }));
               return (
-                <div key={habit.id} className={cardClass + ' px-4 py-3 flex items-center gap-4'}>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium truncate text-[var(--ink)]`}>{habit.name}</p>
-                    <div className="flex items-center gap-1 mt-1">
-                      <Flame size={12} className={'text-[var(--warning)]'} />
-                      <span className={`text-xs text-[var(--warning)]`}>{streak}d streak</span>
-                    </div>
+                <li key={habit.id} className="flex items-center justify-between gap-4 border-b border-[var(--rule)] py-4 last:border-b-0">
+                  <div className="min-w-0">
+                    <p className="font-semibold leading-snug">{habit.name}</p>
+                    <p className="mt-1 text-sm text-[var(--ink-muted)]">{days.filter(day => day.done).length} of 7 days</p>
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    {DAYS.map((dayLabel, idx) => {
-                      const done = dayDone.get(idx);
-                      return (
-                        <div key={dayLabel} className="flex flex-col items-center gap-1">
-                          <span className={`text-xs leading-none text-[var(--ink-muted)]`}>{dayLabel[0]}</span>
-                          <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
-                            done
-                              ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                              : 'bg-[var(--surface-subtle)] text-[var(--ink-disabled)]'
-                          }`}>
-                            {done ? <CheckCircle2 size={12} /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
-                          </div>
-                        </div>
-                      );
-                    })}
+                  <div className="flex shrink-0 gap-2" aria-hidden="true">
+                    {days.map(day => <span key={day.date} className="day-dot" data-done={day.done} />)}
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
-        )}
+          </ul>
+        </section>
+
+        <section>
+          <h2 className="section-title mb-3">Goals</h2>
+          <ul className="panel px-6 py-2 md:px-6">
+            {activeGoals.length === 0 && <li className="py-4 text-[var(--ink-muted)]">No active goals.</li>}
+            {activeGoals.map(goal => (
+              <li key={goal.id} className="flex items-center gap-4 border-b border-[var(--rule)] py-3 last:border-b-0">
+                <LevelRing level={goal.level} value={getLevelShare(goal)} size="sm" />
+                <div className="min-w-0">
+                  <p className="font-semibold leading-snug">{goal.title}</p>
+                  <p className="mt-1 text-sm tabular-nums text-[var(--ink-muted)]">{goal.currentLevelXP} of {goal.xpToNextLevel} XP</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
 
-      {/* ── 4. GOAL PROGRESS ─────────────────────────── */}
-      <div>
-        <h2 className={`text-sm font-semibold mb-3 flex items-center gap-2 text-[var(--ink-secondary)]`}>
-          <Target size={16} /> Goal Progress
-        </h2>
-
-        {activeGoals.length === 0 ? (
-          <div className={cardClass + ' p-6 text-center'}>
-            <p className={`text-sm text-[var(--ink-muted)]`}>No active goals.</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {activeGoals.map(goal => (
-              <div key={goal.id} className={cardClass + ' px-4 py-3'}>
-                <div className="flex items-center justify-between mb-2">
-                  <p className={`text-sm font-medium text-[var(--ink)]`}>{goal.title}</p>
-                  <span className="border border-[var(--rule)] px-2 py-1 tabular-nums text-xs text-[var(--ink-muted)]">
-                    {goal.category}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className={`flex-1 h-2 rounded-full overflow-hidden bg-[var(--surface-subtle)]`}>
-                    <div
-                      className="h-full rounded-full bg-[var(--action)] transition-all duration-500 motion-reduce:transition-none"
-                      style={{ width: `${goal.progress}%` }}
-                    />
-                  </div>
-                  <span className={`text-xs font-medium tabular-nums w-8 text-right text-[var(--ink-muted)]`}>
-                    {goal.progress}%
-                  </span>
-                </div>
-              </div>
+      {byProject.length > 0 && (
+        <section>
+          <h2 className="section-title mb-3">Projects</h2>
+          <div className="panel grid gap-6 p-6 md:grid-cols-2 md:p-6">
+            {byProject.map(({ projectId, title, count }) => (
+              <Meter key={projectId} label={title} count={count} total={projectCompletedThisWeek.length} />
             ))}
           </div>
-        )}
-      </div>
+        </section>
+      )}
 
       {/* ── 4b. FEED SUMMARY ────────────────────────── */}
       {FEATURES.feed && <div>
-        <h2 className={`text-sm font-semibold mb-3 flex items-center gap-2 text-[var(--ink-secondary)]`}>
-          <Newspaper size={16} /> Feed this week
+        <h2 className="section-title mb-3">
+          Feed this week
         </h2>
-        <div className={cardClass + ' p-4'}>
+        <div className={'panel p-6'}>
           <div className="flex flex-wrap items-center gap-3">
             <span className={`text-sm text-[var(--ink-secondary)]`}>
               Read <strong className={'text-[var(--ink)]'}>{feedSummary.readCount}</strong>
@@ -524,15 +394,13 @@ Respond ONLY with valid JSON matching this exact schema:
 
       {/* ── 4c. QUICK INSIGHTS (rule-based) ──────────── */}
       <div>
-        <h2 className={`text-sm font-semibold mb-3 flex items-center gap-2 text-[var(--ink-secondary)]`}>
-          <Lightbulb size={16} /> Quick insights
+        <h2 className="section-title mb-3">
+          Worth knowing
         </h2>
-        <div className={cardClass + ' p-4'}>
+        <div className={'panel p-6'}>
           <ul className="space-y-2">
             {ruleBasedInsights.map((text, i) => (
-              <li key={i} className={`text-sm flex items-start gap-2 text-[var(--ink-secondary)]`}>
-                <span className={'text-[var(--warning)]'} aria-hidden>•</span>
-                <span>{text}</span>
+              <li key={i} className="max-w-prose text-[var(--ink-secondary)]">{text}
               </li>
             ))}
           </ul>
@@ -541,157 +409,44 @@ Respond ONLY with valid JSON matching this exact schema:
 
       {/* ── 5. AI WEEKLY INSIGHT ────────────── */}
       <div>
-        <h2 className={`text-sm font-semibold mb-3 flex items-center gap-2 text-[var(--ink-secondary)]`}>
-          <Sparkles size={16} /> AI Coach
+        <h2 className="section-title mb-3">
+          AI Coach
         </h2>
 
-        {aiInsight && typeof aiInsight === 'object' ? (
-          <div className="space-y-3">
-            {/* Achievements */}
-            {aiInsight.achievements?.length > 0 && (
-              <div className={`rounded-md p-4 bg-[var(--success-soft)] border border-[var(--success)]`}>
-                <div className="flex items-center gap-2 mb-3">
-                  <CheckCircle2 size={15} className={'text-[var(--success)]'} />
-                  <h3 className={`text-xs font-semibold uppercase tracking-wide text-[var(--success)]`}>Achievements</h3>
-                </div>
-                <ul className="space-y-2">
-                  {aiInsight.achievements.map((item, i) => (
-                    <li key={i} className={`text-sm flex items-start gap-2 text-[var(--success)]`}>
-                      <span className={`mt-2 w-1.5 h-1.5 rounded-full flex-shrink-0 bg-[var(--success)]`} />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
+        <div className="panel p-6 md:p-8">
+          {aiInsight && typeof aiInsight === 'object' ? (
+            <div className="space-y-6">
+              {aiInsight.motivational_note && <p className="max-w-prose text-xl font-bold leading-snug">{aiInsight.motivational_note}</p>}
+              <div className="grid gap-6 md:grid-cols-2 md:gap-x-10">
+                {([
+                  ['What went well', aiInsight.achievements],
+                  ['Where it slipped', aiInsight.slacked_areas],
+                  ['Running late', aiInsight.delayed_items],
+                  ['Energy', aiInsight.energy_pattern],
+                  ['Habits', aiInsight.habit_analysis],
+                  ['Focus on next', aiInsight.actionable_focus],
+                ] as const).filter(([, content]) => content?.length > 0).map(([title, content]) => (
+                  <div key={title}>
+                    <h3 className="font-bold">{title}</h3>
+                    <ul className="mt-2 space-y-2 text-[var(--ink-secondary)]">
+                      {(typeof content === 'string' ? [content] : content).map((item, i) => <li key={i}>{item}</li>)}
+                    </ul>
+                  </div>
+                ))}
               </div>
-            )}
-
-            {/* Slacked Areas */}
-            {aiInsight.slacked_areas?.length > 0 && (
-              <div className={`rounded-md p-4 bg-[var(--warning-soft)] border border-[var(--warning)]`}>
-                <div className="flex items-center gap-2 mb-3">
-                  <AlertTriangle size={15} className={'text-[var(--warning)]'} />
-                  <h3 className={`text-xs font-semibold uppercase tracking-wide text-[var(--warning)]`}>Slacked Areas</h3>
-                </div>
-                <ul className="space-y-2">
-                  {aiInsight.slacked_areas.map((item, i) => (
-                    <li key={i} className={`text-sm flex items-start gap-2 text-[var(--warning)]`}>
-                      <span className={`mt-2 w-1.5 h-1.5 rounded-full flex-shrink-0 bg-[var(--warning)]`} />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Delayed Items */}
-            {aiInsight.delayed_items?.length > 0 && (
-              <div className={`rounded-md p-4 bg-[var(--danger-soft)] border border-[var(--danger)]`}>
-                <div className="flex items-center gap-2 mb-3">
-                  <TrendingDown size={15} className={'text-[var(--danger)]'} />
-                  <h3 className={`text-xs font-semibold uppercase tracking-wide text-[var(--danger)]`}>Delayed Items</h3>
-                </div>
-                <ul className="space-y-2">
-                  {aiInsight.delayed_items.map((item, i) => (
-                    <li key={i} className={`text-sm flex items-start gap-2 text-[var(--danger)]`}>
-                      <span className={`mt-2 w-1.5 h-1.5 rounded-full flex-shrink-0 bg-[var(--danger)] dark:bg-red-400`} />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Energy Pattern */}
-            {aiInsight.energy_pattern && (
-              <div className={`rounded-md p-4 bg-[var(--action-soft)] border border-[var(--action)]`}>
-                <div className="flex items-center gap-2 mb-2">
-                  <Activity size={15} className={'text-[var(--action)]'} />
-                  <h3 className={`text-xs font-semibold uppercase tracking-wide text-[var(--action)]`}>Energy Pattern</h3>
-                </div>
-                <p className={`text-sm text-blue-800 dark:text-blue-200/80`}>{aiInsight.energy_pattern}</p>
-              </div>
-            )}
-
-            {/* Habit Analysis */}
-            {aiInsight.habit_analysis && (
-              <div className={`rounded-md p-4 bg-[var(--warning-soft)] border border-[var(--warning)]`}>
-                <div className="flex items-center gap-2 mb-2">
-                  <BarChart3 size={15} className={'text-[var(--warning)]'} />
-                  <h3 className={`text-xs font-semibold uppercase tracking-wide text-[var(--warning)]`}>Habit Analysis</h3>
-                </div>
-                <p className={`text-sm text-[var(--warning)]`}>{aiInsight.habit_analysis}</p>
-              </div>
-            )}
-
-            {/* Actionable Focus */}
-            {aiInsight.actionable_focus?.length > 0 && (
-              <div className="border border-[var(--action)] bg-[var(--action-soft)] p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <Target size={15} className="text-[var(--action)]" />
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--action)]">Focus Next Week</h3>
-                </div>
-                <ul className="space-y-2">
-                  {aiInsight.actionable_focus.map((item, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-[var(--ink)]">
-                      <span className="mt-1 flex h-5 w-5 flex-shrink-0 items-center justify-center bg-[var(--action-soft)] text-xs font-bold text-[var(--action)]">{i + 1}</span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Motivational Note */}
-            {aiInsight.motivational_note && (
-              <div className={`rounded-md p-4 text-center bg-[var(--warning-soft)] border border-[var(--warning)]`}>
-                <Heart size={16} className={`mx-auto mb-2 text-[var(--warning)]`} />
-                <p className={`text-sm italic text-[var(--ink-secondary)]`}>{aiInsight.motivational_note}</p>
-              </div>
-            )}
-
-            <div className="pt-1">
-              <button
-                onClick={generateInsight}
-                disabled={aiLoading}
-                className="text-xs font-medium text-[var(--action)] hover:text-[var(--action-hover)]"
-              >
-                {aiLoading ? 'Regenerating...' : 'Regenerate'}
-              </button>
             </div>
-          </div>
-        ) : aiInsight && typeof aiInsight === 'string' ? (
-          <div className={cardClass + ' p-6'}>
-            <div className="space-y-3">
-              <div
-                className={`text-sm leading-relaxed space-y-1 text-[var(--ink-secondary)]`}
-                dangerouslySetInnerHTML={{ __html: formatAIText(aiInsight) }}
-              />
-              <button
-                onClick={generateInsight}
-                disabled={aiLoading}
-                className="text-xs font-medium text-[var(--action)] hover:text-[var(--action-hover)]"
-              >
-                Regenerate
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className={cardClass + ' p-6'}>
-            <div className="text-center py-2">
-              <p className={`text-sm mb-3 text-[var(--ink-muted)]`}>
-                Get an AI-powered analysis of your week
-              </p>
-              <button
-                onClick={generateInsight}
-                disabled={aiLoading}
-                className="inline-flex items-center gap-2 bg-[var(--action)] px-4 py-2 text-sm font-medium text-[var(--action-ink)] transition-colors hover:bg-[var(--action-hover)] disabled:opacity-50 motion-reduce:transition-none"
-              >
-                {aiLoading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-                {aiLoading ? 'Analyzing your week...' : 'Generate Weekly Insight'}
-              </button>
-            </div>
-          </div>
-        )}
+          ) : aiInsight ? (
+            <div
+              className="space-y-1 text-[var(--ink-secondary)]"
+              dangerouslySetInnerHTML={{ __html: formatAIText(aiInsight as string) }}
+            />
+          ) : (
+            <p className="text-[var(--ink-muted)]">Get a read on your week, and what to focus on next.</p>
+          )}
+          <Button icon={aiLoading ? Loader2 : Sparkles} onClick={generateInsight} disabled={aiLoading} className="mt-6">
+            {aiLoading ? 'Reading your week…' : aiInsight ? 'Run it again' : 'Review my week'}
+          </Button>
+        </div>
       </div>
     </div>
   );

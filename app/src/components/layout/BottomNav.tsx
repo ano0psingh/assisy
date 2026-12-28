@@ -12,15 +12,15 @@ export function BottomNav() {
 
   return (
     <nav
-      className="bottom-nav-bar safe-area-pb fixed inset-x-0 bottom-0 z-50 border-t border-[var(--rule)] bg-[var(--canvas)] md:hidden"
+      className="bottom-nav-bar dock-nav glass-chrome md:hidden"
       aria-label="Primary"
     >
       <div className="flex items-stretch">
         {PRIMARY_NAV_ITEMS.map(item => {
           const active = isPrimaryDestinationActive(pathname, item.to);
-          const linkClass = `flex min-h-[3.5rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium ${
+          const linkClass = `flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold ${
             active
-              ? 'font-semibold text-[var(--action)]'
+              ? 'nav-active font-bold text-[var(--action)]'
               : 'text-[var(--ink-muted)]'
           }`;
 
@@ -33,7 +33,7 @@ export function BottomNav() {
                 className={linkClass}
                 aria-current={active ? 'page' : undefined}
               >
-                <item.icon size={22} strokeWidth={1.9} aria-hidden="true" />
+                <item.icon size={24} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
                 <span className="truncate">{item.label}</span>
               </NavLink>
             );
@@ -47,7 +47,7 @@ export function BottomNav() {
                 className={linkClass}
                 aria-current={active ? 'page' : undefined}
               >
-                <item.icon size={22} strokeWidth={1.9} aria-hidden="true" />
+                <item.icon size={24} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
                 <span className="truncate">Tasks</span>
               </NavLink>
               {inboxCount > 0 && (

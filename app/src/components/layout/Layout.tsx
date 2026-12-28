@@ -1,4 +1,5 @@
 import { useState, useCallback, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { BottomNav } from './BottomNav';
 import { GlobalSearch } from '../common/GlobalSearch';
@@ -14,6 +15,7 @@ interface LayoutProps {
 }
 
 export function Layout({ children }: LayoutProps) {
+  const { pathname } = useLocation();
   const [focusTimerOpen, setFocusTimerOpen] = useState(false);
 
   const handleTimerToggle = useCallback(() => {
@@ -21,14 +23,17 @@ export function Layout({ children }: LayoutProps) {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
+    <div className="relative isolate flex min-h-screen flex-col md:flex-row">
+      {/* Today draws its own, brighter light. */}
+      {pathname !== '/' && <div className="stage-light" aria-hidden="true" />}
       <Header onOpenFocusTimer={FEATURES.focusTimer ? handleTimerToggle : undefined} />
-      <main className="min-w-0 flex-1 overflow-x-hidden px-5 pb-40 pt-3 md:px-8 md:pb-12 md:pt-10">
+      <main className="min-w-0 flex-1 overflow-x-hidden px-4 pb-40 pt-4 md:px-8 md:pb-12 md:pt-8">
         <div className="mx-auto max-w-6xl">
           {children}
         </div>
       </main>
 
+      <div className={`dock-fade md:hidden ${pathname === '/' ? 'dock-fade--tall' : ''}`} aria-hidden="true" />
       <QuickCaptureFAB />
       <BottomNav />
       <GlobalSearch />

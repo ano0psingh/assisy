@@ -1,9 +1,16 @@
 import { createElement, useMemo, useState, useEffect } from 'react';
-import { Trophy, Lock, Star, Flame, Zap, Target, Award, Crown, Medal, CheckCircle2, TrendingUp, Sparkles, Calendar, Clock, Sunrise, Moon, Brain, Gift, X, Gem, Shield, Swords, BookOpen, Heart, Rocket, User, Scroll, MapPin, Compass, ChevronDown, Volume2, VolumeX } from 'lucide-react';
+import { Ring } from '../components/ui/Ring';
+import { Trophy, Star, Flame, Zap, Target, Award, Crown, Medal, TrendingUp, Sparkles, Calendar, Clock, Sunrise, Moon, Brain, X, Gem, Shield, Swords, BookOpen, Heart, Rocket, ListFilter, Check } from 'lucide-react';
 import { useGamification } from '../context/GamificationContext';
 import { useAuth } from '../context/AuthContext';
+import { useTaskContext } from '../context/TaskContext';
+import { useProjectContext } from '../context/ProjectContext';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import { setOverlayEnvironment } from '../lib/overlayEnvironment';
+import { getLocalDateString } from '../lib/dateUtils';
+import { getDayActivity } from '../lib/weekActivity';
 import { saveSettings } from '../store/unifiedStore';
-import type { Achievement, AchievementType, UserStats } from '../types';
+import type { Achievement, UserStats } from '../types';
 
 // ============ TITLES SYSTEM ============
 const UNLOCKABLE_TITLES: { id: string; title: string; achievementId: string; rarity: 'common' | 'rare' | 'epic' | 'legendary' }[] = [
@@ -24,13 +31,6 @@ const UNLOCKABLE_TITLES: { id: string; title: string; achievementId: string; rar
   { id: 'grandmaster', title: 'Grandmaster', achievementId: 'level-50', rarity: 'legendary' },
   { id: 'legend', title: 'Living Legend', achievementId: 'legendary-dedication', rarity: 'legendary' },
 ];
-
-const TITLE_RARITY_STYLES = {
-  common: { bg: 'bg-[var(--surface-subtle)]', text: 'text-[var(--ink-disabled)]', border: 'border-[var(--rule-strong)]' },
-  rare: { bg: 'bg-[var(--action-soft)]', text: 'text-[var(--action)]', border: 'border-[var(--action)]' },
-  epic: { bg: 'bg-[var(--action-soft)]', text: 'text-[var(--action)]', border: 'border-[var(--action)]' },
-  legendary: { bg: 'bg-[var(--warning-soft)]', text: 'text-[var(--warning)]', border: 'border-[var(--warning)]' },
-};
 
 // ============ HIDDEN/SECRET ACHIEVEMENTS ============
 const SECRET_ACHIEVEMENTS = new Set([
@@ -63,15 +63,6 @@ const getTodaysChallenges = () => {
     return hashA - hashB;
   });
   return shuffled.slice(0, 3); // Return 3 daily challenges
-};
-
-// ============ STREAK MULTIPLIER SYSTEM ============
-const getStreakMultiplier = (streak: number): { multiplier: number; label: string; color: string } => {
-  if (streak >= 30) return { multiplier: 2.0, label: '2x', color: 'text-[var(--warning)]' };
-  if (streak >= 14) return { multiplier: 1.5, label: '1.5x', color: 'text-[var(--action)]' };
-  if (streak >= 7) return { multiplier: 1.25, label: '1.25x', color: 'text-[var(--action)]' };
-  if (streak >= 3) return { multiplier: 1.1, label: '1.1x', color: 'text-green-400' };
-  return { multiplier: 1.0, label: '1x', color: 'text-[var(--ink-muted)]' };
 };
 
 // ============ SOUND EFFECTS SYSTEM ============
@@ -144,7 +135,7 @@ function Confetti({ active }: { active: boolean }) {
     x: (i * 37) % 100,
     delay: (i % 6) * 0.08,
     duration: 1 + (i % 8) * 0.12,
-    color: ['#fbbf24', '#0f766e', '#44403c', '#10b981', '#dc2626'][i % 5],
+    color: ['var(--fill)', 'var(--fill-deep)', '#ffffff'][i % 3],
   }));
 
   return (
@@ -211,7 +202,6 @@ const getProgressPrediction = (achievement: Achievement, _userStats: UserStats, 
   }
 };
 
-type AchievementTier = ReturnType<typeof getTier>;
 type AchievementSetId = 'discipline' | 'momentum' | 'planning' | 'creation' | 'mastery' | 'timing';
 
 const ACHIEVEMENT_SETS: Record<AchievementSetId, { label: string; description: string; icon: typeof Star; ids: string[] }> = {
@@ -368,7 +358,6 @@ function getQuestObjective(
   achievement: Achievement,
   userStats: UserStats,
   getTotalLevel: () => number,
-  getTotalXP: () => number
 ): QuestObjective {
   const req = achievement.requirement;
   const target = req.value || 1;
@@ -388,7 +377,7 @@ function getQuestObjective(
       current = getTotalLevel();
       break;
     case 'xp_earned':
-      current = getTotalXP();
+      current = userStats.totalXPEarned;
       break;
     case 'login_streak':
       current = userStats.longestLoginStreak;
@@ -426,56 +415,6 @@ function getQuestObjective(
   return { label, current, target, percent };
 }
 // Tier colors and styles
-const getTierStyles = (tier: string) => {
-  switch (tier) {
-    case 'legendary':
-      return {
-        bg: 'bg-[var(--warning-soft)]',
-        border: 'border-[var(--warning)]',
-        icon: 'text-[var(--warning)]',
-        badge: 'bg-[var(--warning)] text-[var(--ink-inverse)]',
-        glow: '',
-        ring: 'ring-1 ring-[var(--warning)]',
-      };
-    case 'platinum':
-      return {
-        bg: 'bg-[var(--action-soft)]',
-        border: 'border-[var(--action)]',
-        icon: 'text-[var(--action)]',
-        badge: 'bg-[var(--action)] text-[var(--action-ink)]',
-        glow: '',
-        ring: 'ring-1 ring-[var(--action)]',
-      };
-    case 'gold':
-      return {
-        bg: 'bg-[var(--warning-soft)]',
-        border: 'border-[var(--warning)]',
-        icon: 'text-[var(--warning)]',
-        badge: 'bg-[var(--warning)] text-[var(--ink-inverse)]',
-        glow: '',
-        ring: '',
-      };
-    case 'silver':
-      return {
-        bg: 'bg-[var(--surface-subtle)]',
-        border: 'border-[var(--rule-strong)]',
-        icon: 'text-[var(--ink-secondary)]',
-        badge: 'bg-[var(--ink-secondary)] text-[var(--ink-inverse)]',
-        glow: '',
-        ring: '',
-      };
-    default: // bronze
-      return {
-        bg: 'bg-[var(--surface-subtle)]',
-        border: 'border-[var(--rule-strong)]',
-        icon: 'text-[var(--warning)]',
-        badge: 'bg-[var(--ink-secondary)] text-[var(--ink-inverse)]',
-        glow: '',
-        ring: '',
-      };
-  }
-};
-
 // Map achievement icons with better icons
 const getAchievementIcon = (achievement: Achievement) => {
   const iconMap: Record<string, typeof Star> = {
@@ -537,522 +476,154 @@ const getAchievementIcon = (achievement: Achievement) => {
   return iconMap[achievement.id] || Star;
 };
 
-// ============ HERO BANNER COMPONENT ============
+// ============ COLLECTION SUMMARY ============
 function HeroBanner({
-  level,
+  unlocked,
+  total,
   title,
-  currentXP,
-  xpToNextLevel,
-  xpProgress,
   equippedTitle,
   unlockedTitles,
   onTitleChange,
   nextReward,
-  userStats }: {
-  level: number;
+}: {
+  unlocked: number;
+  total: number;
   title: string;
-  currentXP: number;
-  /** Cumulative XP at which the next level is reached, not the amount remaining. */
-  xpToNextLevel: number;
-  /** Percentage through the current level, from the single source of truth. */
-  xpProgress: number;
   equippedTitle: string;
   unlockedTitles: typeof UNLOCKABLE_TITLES;
   onTitleChange: (titleId: string) => void;
   nextReward: { name: string; xpNeeded: number } | null;
-  userStats: UserStats;
 }) {
-  const [showTitleSelector, setShowTitleSelector] = useState(false);
-
-  // Get rank based on level
-  const getRank = (lvl: number) => {
-    if (lvl >= 50) return { name: 'Grandmaster', icon: Crown, color: 'text-[var(--warning)]' };
-    if (lvl >= 30) return { name: 'Master', icon: Gem, color: 'text-[var(--action)]' };
-    if (lvl >= 20) return { name: 'Expert', icon: Medal, color: 'text-[var(--action)]' };
-    if (lvl >= 10) return { name: 'Journeyman', icon: Shield, color: 'text-[var(--action)]' };
-    if (lvl >= 5) return { name: 'Apprentice', icon: Swords, color: 'text-green-400' };
-    return { name: 'Initiate', icon: User, color: 'text-[var(--ink-muted)]' };
-  };
-
-  const rank = getRank(level);
-  const RankIcon = rank.icon;
-
-  const currentTitle = unlockedTitles.find(t => t.id === equippedTitle) || { title: title, rarity: 'common' as const };
-  const titleStyle = TITLE_RARITY_STYLES[currentTitle.rarity];
+  const equipped = unlockedTitles.find(t => t.id === equippedTitle);
 
   return (
-    <div className="relative overflow-hidden border-y border-[var(--rule-strong)] bg-[var(--surface-raised)]">
-      <div className="relative p-6 md:p-8">
-        <div className="flex flex-col md:flex-row items-center gap-6">
-          {/* Avatar with prestige ring */}
-          <div className="relative">
-            <div className="flex h-28 w-28 items-center justify-center rounded-full bg-[var(--ink)] ring-4 ring-[var(--warning-soft)]">
-              <User className="h-12 w-12 text-[var(--ink-inverse)]" aria-hidden="true" />
-            </div>
-            {/* Level badge */}
-            <div className="absolute -bottom-1 -right-1 rounded-full bg-[var(--warning)] px-3 py-1 text-sm font-bold text-[var(--ink-inverse)] shadow-[0_8px_20px_rgba(0,0,0,0.14)]">
-              Lv.{level}
-            </div>
-            {/* Rank indicator */}
-            <div className="absolute -left-1 -top-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[var(--action)] bg-[var(--surface)] shadow">
-              <RankIcon size={16} className={rank.color} />
-            </div>
-          </div>
-
-          {/* Character info */}
-          <div className="flex-1 text-center md:text-left">
-            {/* Name plate with decorative elements */}
-            <div className="mb-3">
-              {/* Name and equipped title */}
-              <div className="flex flex-col md:flex-row md:items-center gap-3">
-                <div className="relative inline-block">
-                  <h2 className={`text-3xl md:text-4xl font-black tracking-tight text-[var(--ink)]`}>
-                    Kage
-                  </h2>
-                </div>
-
-                {/* Title badge - more prominent */}
-                <div className="relative">
-                  <button
-                    onClick={() => setShowTitleSelector(!showTitleSelector)}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold border-2 transition-all ${
-                      currentTitle.rarity === 'legendary'
-                        ? 'bg-[var(--warning-soft)] text-[var(--warning)] border-amber-500/50'
-                        : currentTitle.rarity === 'epic'
-                        ? 'bg-[var(--action-soft)] text-[var(--action)] border-[var(--action)]'
-                        : currentTitle.rarity === 'rare'
-                        ? 'bg-[var(--action-soft)] text-[var(--action)] border-blue-500/50'
-                        : `${titleStyle.bg} ${titleStyle.text} ${titleStyle.border}`
-                    } hover:scale-[1.02] motion-reduce:hover:scale-100`}
-                  >
-                    <Scroll size={16} className="opacity-80" />
-                    <span className="tracking-wide">{currentTitle.title}</span>
-                    <ChevronDown size={14} className={`transition-transform ${showTitleSelector ? 'rotate-180' : ''}`} />
-                  </button>
-
-                {/* Title selector dropdown */}
-                {showTitleSelector && (
-                  <div className={`absolute top-full left-0 mt-2 w-64 rounded-md overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.24)] z-50 bg-[var(--surface)] border border-[var(--rule)]`}>
-                    <div className={`p-2 text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)] bg-[var(--surface)]`}>
-                      Equip Title
-                    </div>
-                    <div className="max-h-48 overflow-y-auto p-1">
-                      {unlockedTitles.length === 0 ? (
-                        <p className={`p-3 text-sm text-[var(--ink-muted)]`}>
-                          Unlock achievements to earn titles!
-                        </p>
-                      ) : (
-                        unlockedTitles.map((t) => {
-                          const style = TITLE_RARITY_STYLES[t.rarity];
-                          return (
-                            <button
-                              key={t.id}
-                              onClick={() => { onTitleChange(t.id); setShowTitleSelector(false); }}
-                              className={`w-full text-left px-3 py-2 rounded-sm text-sm transition-all ${
-                                equippedTitle === t.id
-                                  ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                                  : 'hover:bg-[var(--surface)] text-[var(--ink-secondary)]'
-                              }`}
-                            >
-                              <span className={`inline-block w-2 h-2 rounded-full mr-2 ${style.bg.replace('/20', '')}`} />
-                              {t.title}
-                              <span className={`ml-2 text-xs capitalize ${style.text}`}>({t.rarity})</span>
-                            </button>
-                          );
-                        })
-                      )}
-                    </div>
-                  </div>
-                )}
-                </div>
-              </div>
-            </div>
-
-            {/* Rank & Streak row */}
-            <div className={`flex items-center justify-center md:justify-start gap-4 mb-3 text-[var(--ink-secondary)]`}>
-              <div className={`flex items-center gap-2 px-3 py-1 rounded-sm bg-[var(--surface-subtle)]`}>
-                <RankIcon size={16} className={rank.color} />
-                <span className={`text-sm font-medium ${rank.color}`}>{rank.name}</span>
-              </div>
-              <div className={`flex items-center gap-2 px-3 py-1 rounded-sm bg-[var(--warning-soft)]`}>
-                <Flame size={14} className="text-[var(--warning)]" />
-                <span className="text-sm font-medium text-[var(--warning)]">{userStats.currentStreak} day streak</span>
-              </div>
-            </div>
-
-            {/* XP Progress bar */}
-            <div className="mb-3">
-              <div className="flex items-center justify-between mb-1">
-                <span className={`text-xs font-medium text-[var(--ink-secondary)]`}>
-                  Experience Points
-                </span>
-                <span className="text-xs font-bold text-[var(--action)]">
-                  {currentXP} / {xpToNextLevel} XP
-                </span>
-              </div>
-              <div className={`h-3 rounded-full overflow-hidden bg-[var(--surface-inset)]`}>
-                <div
-                  className="h-full rounded-full bg-[var(--action)] transition-all duration-300 motion-reduce:transition-none"
-                  style={{ width: `${xpProgress}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Next reward preview */}
-            {nextReward && (
-              <div className={`inline-flex items-center gap-2 px-3 py-2 rounded-sm text-xs bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]`}>
-                <Gift size={14} />
-                <span>Next Reward: <strong>{nextReward.name}</strong></span>
-                <span className="opacity-70">({nextReward.xpNeeded} XP away)</span>
-              </div>
-            )}
-          </div>
-
-          {/* Stats summary - Enhanced */}
-          <div className={`hidden md:flex flex-col gap-2 p-6 rounded-md bg-[var(--surface)] border border-[var(--rule)]`}>
-            <div className="flex items-center gap-3 pb-2 border-b border-[var(--rule)]">
-              <div className={`w-10 h-10 rounded-md flex items-center justify-center bg-[var(--warning-soft)]`}>
-                <Zap size={20} className="text-[var(--warning)]" />
-              </div>
-              <div>
-                <p className={`text-2xl font-black text-[var(--warning)]`}>{currentXP.toLocaleString()}</p>
-                <p className={`text-xs text-[var(--ink-muted)]`}>Total XP</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 pt-1">
-              <div className={`w-10 h-10 rounded-md flex items-center justify-center bg-[var(--success-soft)]`}>
-                <Target size={20} className="text-[var(--success)]" />
-              </div>
-              <div>
-                <p className={`text-2xl font-black text-[var(--success)]`}>{userStats.totalTasksCompleted}</p>
-                <p className={`text-xs text-[var(--ink-muted)]`}>Quests Completed</p>
-              </div>
-            </div>
-          </div>
-        </div>
+    <section aria-label="Your collection" className="panel flex flex-wrap items-center gap-6 p-6 md:gap-8 md:p-8">
+      <div className="relative w-24 shrink-0 md:w-36">
+        <Ring value={total ? unlocked / total : 0} size={100} stroke={12} className="w-full" />
+        <p className="absolute inset-0 grid place-content-center text-center">
+          <span className="big-number text-4xl md:text-6xl">{unlocked}</span>
+          <span className="mt-1 text-xs font-semibold text-[var(--ink-muted)] md:text-sm">of {total}</span>
+        </p>
       </div>
-    </div>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-2xl md:text-4xl">{equipped?.title ?? title}</h2>
+        {nextReward && (
+          <p className="mt-2 text-[var(--ink-muted)]">
+            Next: {nextReward.name}, {nextReward.xpNeeded.toLocaleString()} XP away
+          </p>
+        )}
+      </div>
+      {unlockedTitles.length > 1 && (
+        <label className="block w-full text-sm font-semibold text-[var(--ink-muted)] sm:w-48">
+          Your title
+          <select
+            value={equipped ? equippedTitle : ''}
+            onChange={event => onTitleChange(event.target.value)}
+            className="ui-field-control mt-2 block w-full pl-4 text-base text-[var(--ink)]"
+          >
+            {!equipped && <option value="" disabled>{title}</option>}
+            {unlockedTitles.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+          </select>
+        </label>
+      )}
+    </section>
   );
 }
 
-// ============ QUEST LOG ROADMAP COMPONENT ============
-function QuestLogRoadmap({
-  userStats,
-  getTotalLevel }: {
-  userStats: UserStats;
-  getTotalLevel: () => number;
-}) {
-  // Define quest paths with milestones
-  const questPaths = [
-    {
-      id: 'tasks',
-      name: 'Task Mastery',
-      icon: Target,
-      color: 'teal',
-      current: userStats.totalTasksCompleted,
-      milestones: [
-        { value: 1, name: 'First Blood', achievementId: 'first-blood' },
-        { value: 10, name: 'Getting Started', achievementId: 'getting-started' },
-        { value: 50, name: 'Task Warrior', achievementId: 'task-warrior' },
-        { value: 100, name: 'Centurion', achievementId: 'centurion' },
-        { value: 500, name: 'Task Master', achievementId: 'task-master' },
-      ],
-    },
-    {
-      id: 'streaks',
-      name: 'Streak Legend',
-      icon: Flame,
-      color: 'orange',
-      current: userStats.longestStreak,
-      milestones: [
-        { value: 3, name: 'On Fire', achievementId: 'on-fire' },
-        { value: 7, name: 'Weekly Warrior', achievementId: 'weekly-warrior' },
-        { value: 14, name: 'Unstoppable', achievementId: 'unstoppable' },
-        { value: 30, name: 'Month Warrior', achievementId: 'month-warrior' },
-        { value: 100, name: 'Legendary', achievementId: 'legendary-dedication' },
-      ],
-    },
-    {
-      id: 'goals',
-      name: 'Goal Conquest',
-      icon: Trophy,
-      color: 'amber',
-      current: userStats.goalsCompleted,
-      milestones: [
-        { value: 1, name: 'Goal Setter', achievementId: 'goal-setter' },
-        { value: 5, name: 'Goal Crusher', achievementId: 'goal-crusher' },
-        { value: 25, name: 'Goal Master', achievementId: 'goal-master' },
-      ],
-    },
-    {
-      id: 'mastery',
-      name: 'Level Mastery',
-      icon: Crown,
-      color: 'blue',
-      current: getTotalLevel(),
-      milestones: [
-        { value: 5, name: 'Level 5', achievementId: 'level-5' },
-        { value: 10, name: 'Level 10', achievementId: 'level-10' },
-        { value: 25, name: 'Level 25', achievementId: 'level-25' },
-        { value: 50, name: 'Level 50', achievementId: 'level-50' },
-      ],
-    },
-  ];
-
-  const colorMap: Record<string, { bg: string; progress: string; text: string; icon: string }> = {
-    teal: { bg: 'bg-[var(--action-soft)]', progress: 'bg-[var(--action)]', text: 'text-[var(--action)]', icon: 'text-[var(--action)]' },
-    orange: { bg: 'bg-[var(--warning-soft)]', progress: 'bg-[var(--warning)]', text: 'text-[var(--warning)]', icon: 'text-[var(--warning)]' },
-    amber: { bg: 'bg-[var(--warning-soft)]', progress: 'bg-[var(--warning)]', text: 'text-[var(--warning)]', icon: 'text-[var(--warning)]' },
-    blue: { bg: 'bg-[var(--action-soft)]', progress: 'bg-[var(--action)]', text: 'text-[var(--action)]', icon: 'text-[var(--action)]' },
-  };
+// ============ MILESTONE PATHS ============
+function QuestLogRoadmap({ userStats, getTotalLevel }: { userStats: UserStats; getTotalLevel: () => number }) {
+  const paths = [
+    { id: 'tasks', name: 'Tasks finished', current: userStats.totalTasksCompleted, milestones: [[1, 'First Blood'], [10, 'Getting Started'], [50, 'Task Warrior'], [100, 'Centurion'], [500, 'Task Master']] },
+    { id: 'streaks', name: 'Longest streak', current: userStats.longestStreak, milestones: [[3, 'On Fire'], [7, 'Weekly Warrior'], [14, 'Unstoppable'], [30, 'Month Warrior'], [100, 'Legendary']] },
+    { id: 'goals', name: 'Goals reached', current: userStats.goalsCompleted, milestones: [[1, 'Goal Setter'], [5, 'Goal Crusher'], [25, 'Goal Master']] },
+    { id: 'level', name: 'Level', current: getTotalLevel(), milestones: [[5, 'Level 5'], [10, 'Level 10'], [25, 'Level 25'], [50, 'Level 50']] },
+  ] as { id: string; name: string; current: number; milestones: [number, string][] }[];
 
   return (
-    <div className={`p-6 rounded-md bg-[var(--surface)] border border-[var(--rule)]`}>
-      <div className="flex items-center gap-3 mb-6">
-        <div className="flex h-10 w-10 items-center justify-center bg-[var(--action-soft)]">
-          <Compass size={20} className="text-[var(--action)]" />
-        </div>
-        <div>
-          <h2 className={`text-lg font-bold text-[var(--ink)]`}>
-            Quest Log
-          </h2>
-          <p className={`text-xs text-[var(--ink-muted)]`}>
-            Your journey to mastery
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {questPaths.map((path) => {
-          const Icon = path.icon;
-          const colors = colorMap[path.color];
-
-          // Find current milestone and next milestone
-          const completedMilestones = path.milestones.filter(m => path.current >= m.value);
-          const nextMilestone = path.milestones.find(m => path.current < m.value);
-          const progress = nextMilestone
-            ? Math.min(100, (path.current / nextMilestone.value) * 100)
-            : 100;
-
+    <section className="panel p-6 md:p-8">
+      <h2 className="mb-6 text-xl">Milestones</h2>
+      <ul className="grid gap-x-12 gap-y-8 md:grid-cols-2">
+        {paths.map(path => {
+          const next = path.milestones.find(([value]) => path.current < value);
           return (
-            <div
-              key={path.id}
-              className={`p-4 rounded-md bg-[var(--surface)] border border-[var(--rule)]`}
-            >
-              <div className="flex items-center gap-3 mb-3">
-                <div className={`w-9 h-9 rounded-sm flex items-center justify-center ${colors.bg}`}>
-                  <Icon size={18} className={colors.icon} />
-                </div>
-                <div className="flex-1">
-                  <h3 className={`font-semibold text-sm text-[var(--ink)]`}>
-                    {path.name}
-                  </h3>
-                  <p className={`text-xs text-[var(--ink-muted)]`}>
-                    {completedMilestones.length}/{path.milestones.length} milestones
-                  </p>
-                </div>
-                <span className={`text-lg font-bold ${colors.text}`}>
-                  {path.current}
-                </span>
+            <li key={path.id}>
+              <div className="flex items-baseline justify-between gap-4">
+                <h3 className="text-base font-semibold">{path.name}</h3>
+                <span className="big-number text-3xl">{path.current}</span>
               </div>
-
-              {/* Progress bar */}
-              <div className={`h-2 rounded-full overflow-hidden mb-3 bg-[var(--surface-inset)]`}>
-                <div
-                  className={`h-full ${colors.progress} rounded-full transition-all duration-300 motion-reduce:transition-none`}
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-
-              {/* Milestones */}
-              <div className="flex items-center gap-1">
-                {path.milestones.map((milestone, idx) => {
-                  const isComplete = path.current >= milestone.value;
-                  const isCurrent = nextMilestone?.value === milestone.value;
-                  return (
-                    <div key={milestone.value} className="flex-1 flex items-center">
-                      <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                          isComplete
-                            ? `${colors.progress} text-[var(--ink-inverse)]`
-                            : isCurrent
-                              ? `${colors.bg} ${colors.text} ring-2 ring-current`
-                              : 'bg-[var(--surface-inset)] text-[var(--ink-muted)]'
-                        }`}
-                        title={milestone.name}
-                      >
-                        {isComplete ? '✓' : idx + 1}
-                      </div>
-                      {idx < path.milestones.length - 1 && (
-                        <div className={`flex-1 h-0.5 mx-1 ${isComplete ? `${colors.progress}` : 'bg-[var(--surface-inset)]'}`} />
-                      )}
-                    </div>
-                  );
+              <ol className="mt-3 flex gap-1" aria-hidden="true">
+                {path.milestones.map(([value], index) => {
+                  const from = index ? path.milestones[index - 1][0] : 0;
+                  const share = Math.max(0, Math.min(1, (path.current - from) / (value - from)));
+                  return <li key={value} className="meter flex-1"><span style={{ width: `${share * 100}%` }} /></li>;
                 })}
-              </div>
-
-              {/* Next milestone info */}
-              {nextMilestone && (
-                <p className={`mt-3 text-xs text-[var(--ink-secondary)]`}>
-                  <span className="font-medium">Next:</span> {nextMilestone.name}
-                  <span className={`ml-1 ${colors.text}`}>({nextMilestone.value - path.current} to go)</span>
-                </p>
-              )}
-              {!nextMilestone && (
-                <p className={`mt-3 text-xs font-medium ${colors.text}`}>
-                  All milestones complete.
-                </p>
-              )}
-            </div>
+              </ol>
+              <p className="mt-3 text-sm text-[var(--ink-muted)]">
+                {next ? `${next[0] - path.current} to go for ${next[1]}` : 'Every milestone reached'}
+              </p>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }
 
-// ============ STREAK BONUS VISUALIZATION ============
-function StreakBonusBanner({ streak }: { streak: number }) {
-  const bonus = getStreakMultiplier(streak);
-  const nextBonus = streak < 3 ? { days: 3, multiplier: '1.1x' }
-    : streak < 7 ? { days: 7, multiplier: '1.25x' }
-    : streak < 14 ? { days: 14, multiplier: '1.5x' }
-    : streak < 30 ? { days: 30, multiplier: '2x' }
-    : null;
-
-  if (streak === 0) return null;
-
-  return (
-    <div className={`relative overflow-hidden border-y border-[var(--warning)] bg-[var(--warning-soft)]`}>
-      <div className="relative p-4 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          {/* Fire icon with glow */}
-          <div className={`relative w-14 h-14 rounded-md flex items-center justify-center bg-[var(--warning-soft)]`}>
-            <Flame size={28} className="text-[var(--warning)] animate-pulse motion-reduce:animate-none" />
-            {bonus.multiplier > 1 && (
-              <div className="absolute inset-0 rounded-md animate-unlock-glow motion-reduce:animate-none" style={{ boxShadow: '0 0 20px rgba(251, 146, 60, 0.4)' }} />
-            )}
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <span className={`text-2xl font-black ${bonus.color}`}>{streak}</span>
-              <span className={`text-sm font-medium text-[var(--ink-secondary)]`}>Day Streak</span>
-            </div>
-            <p className={`text-xs text-[var(--ink-muted)]`}>
-              {nextBonus
-                ? `${nextBonus.days - streak} more days until ${nextBonus.multiplier} bonus!`
-                : 'Maximum streak bonus active!'
-              }
-            </p>
-          </div>
-        </div>
-
-        {/* Multiplier badge */}
-        <div className={`px-4 py-2 rounded-md bg-[var(--warning-soft)] border border-[var(--warning)]`}>
-          <p className={`text-xs font-medium text-[var(--warning)]`}>XP Multiplier</p>
-          <p className={`text-2xl font-black ${bonus.color}`}>{bonus.label}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ============ DAILY CHALLENGES COMPONENT ============
+// ============ DAILY CHALLENGES ============
 function DailyChallenges({ userStats }: { userStats: UserStats }) {
-  const challenges = getTodaysChallenges();
+  const { tasks } = useTaskContext();
+  const { projectTasks } = useProjectContext();
+  const today = getLocalDateString();
+  const doneToday = getDayActivity(tasks, projectTasks, [today])[0].done;
+  const hoursDone = [...tasks, ...projectTasks]
+    .filter(task => task.completedAt && getLocalDateString(new Date(task.completedAt)) === today)
+    .map(task => new Date(task.completedAt!).getHours());
 
-  // Simple progress check (in a real app, this would be more sophisticated)
-  const getProgress = (challenge: typeof DAILY_CHALLENGES[0]) => {
-    switch (challenge.requirement.type) {
-      case 'tasks_today':
-        return Math.min(100, (userStats.totalTasksCompleted % 10) / challenge.requirement.value * 100);
-      case 'maintain_streak':
-        return userStats.currentStreak > 0 ? 100 : 0;
-      default: {
-        const stableSeed = `${challenge.id}-${new Date().toDateString()}`
-          .split('')
-          .reduce((sum, char) => sum + char.charCodeAt(0), 0);
-        return stableSeed % 80;
-      }
+  /** Progress as [done, needed], or null when the app has no record of it. */
+  const getProgress = ({ requirement }: typeof DAILY_CHALLENGES[number]): [number, number] | null => {
+    switch (requirement.type) {
+      case 'tasks_today': return [Math.min(doneToday, requirement.value), requirement.value];
+      case 'maintain_streak': return [userStats.currentStreak > 0 ? 1 : 0, 1];
+      case 'early_task': return [hoursDone.some(hour => hour < 9) ? 1 : 0, 1];
+      case 'late_task': return [hoursDone.some(hour => hour >= 20) ? 1 : 0, 1];
+      default: return null;
     }
   };
 
   return (
-    <div className={`p-6 rounded-md bg-[var(--surface)] border border-[var(--rule)]`}>
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-md flex items-center justify-center bg-[var(--success-soft)]`}>
-            <Zap size={20} className="text-[var(--success)]" />
-          </div>
-          <div>
-            <h2 className={`font-bold text-[var(--ink)]`}>Daily Challenges</h2>
-            <p className={`text-xs text-[var(--ink-muted)]`}>Resets at midnight</p>
-          </div>
-        </div>
-        <div className={`px-3 py-1 rounded-full text-xs font-bold bg-[var(--success-soft)] text-[var(--success)]`}>
-          +{challenges.reduce((sum, c) => sum + c.xpReward, 0)} XP Available
-        </div>
+    <section className="panel p-6 md:p-8">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="text-xl">Today’s challenges</h2>
+        <p className="text-sm text-[var(--ink-muted)]">New ones at midnight</p>
       </div>
-
-      <div className="space-y-3">
-        {challenges.map((challenge) => {
+      <ul className="space-y-2">
+        {getTodaysChallenges().map(challenge => {
           const Icon = challenge.icon;
           const progress = getProgress(challenge);
-          const isComplete = progress >= 100;
-
+          const complete = progress !== null && progress[0] >= progress[1];
           return (
-            <div
-              key={challenge.id}
-              className={`p-3 rounded-md transition-all ${
-                isComplete
-                  ? 'bg-[var(--success-soft)] border border-[var(--success)]'
-                  : 'bg-[var(--surface)] border border-[var(--rule)] hover:bg-[var(--surface-subtle)]'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-sm flex items-center justify-center ${
-                  isComplete
-                    ? 'bg-[var(--success-soft)]'
-                    : 'bg-[var(--surface-subtle)]'
-                }`}>
-                  {isComplete ? (
-                    <CheckCircle2 size={20} className="text-[var(--success)]" />
-                  ) : (
-                    <Icon size={20} className={'text-[var(--ink-muted)]'} />
-                  )}
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <p className={`font-medium text-sm text-[var(--ink)]`}>
-                      {challenge.name}
-                    </p>
-                    <span className={`text-xs font-bold ${isComplete ? 'text-[var(--success)]' : 'text-[var(--warning)]'}`}>
-                      +{challenge.xpReward} XP
-                    </span>
-                  </div>
-                  <p className={`text-xs text-[var(--ink-muted)]`}>
-                    {challenge.description}
-                  </p>
-                  {!isComplete && (
-                    <div className={`mt-2 h-1.5 rounded-full overflow-hidden bg-[var(--surface-inset)]`}>
-                      <div
-                        className="h-full bg-[var(--success)] rounded-full transition-all duration-500"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+            <li key={challenge.id} className="flex min-h-14 items-center gap-4">
+              <span className={`grid h-10 w-10 shrink-0 place-content-center rounded-full ${complete ? 'bg-[var(--fill)] text-[var(--fill-ink)]' : 'bg-[var(--surface-inset)] text-[var(--ink-muted)]'}`}>
+                {complete ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : <Icon size={20} aria-hidden="true" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-[var(--ink)]">{challenge.name}</span>
+                <span className="block text-sm text-[var(--ink-muted)]">{challenge.description}</span>
+              </span>
+              {progress && (
+                <span className="font-bold tabular-nums text-[var(--ink)]">
+                  {complete ? 'Done' : `${progress[0]} of ${progress[1]}`}
+                </span>
+              )}
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }
 
-// Enhanced Achievement Card
+// ============ ACHIEVEMENT TILE ============
 function AchievementCard({
   achievement,
   progress,
@@ -1066,108 +637,49 @@ function AchievementCard({
   isNew?: boolean;
   prediction?: string | null;
 }) {
-  const isSecret = SECRET_ACHIEVEMENTS.has(achievement.id);
   const isUnlocked = achievement.isUnlocked;
-  const showAsSecret = isSecret && !isUnlocked;
-
-  const tier = getTier(achievement.xpReward) as AchievementTier;
-  const tierStyles = getTierStyles(tier);
+  const secret = SECRET_ACHIEVEMENTS.has(achievement.id) && !isUnlocked;
 
   return (
-    <div
+    <button
+      type="button"
       onClick={() => { onClick(); playSound('click'); }}
-      className={`rarity-card rarity-${tier} ${isUnlocked ? 'rarity-unlocked' : 'rarity-locked'} relative w-4/5 mx-auto rounded-md overflow-hidden cursor-pointer transition-all duration-300 motion-reduce:transition-none aspect-square ${
-        'bg-[var(--surface)] border border-[var(--rule)]'
-      } ${isUnlocked ? '' : 'opacity-80'} hover:-translate-y-1 ${isNew ? 'animate-unlock-glow motion-reduce:animate-none' : ''}`}
+      className="panel flex min-h-56 w-full flex-col items-start p-6 text-left transition-transform duration-200 hover:-translate-y-1 active:scale-[0.98] motion-reduce:transform-none"
     >
-      {isUnlocked && <div className={`absolute inset-0 opacity-60 ${tierStyles.bg}`} />}
-
-      <div className="relative z-10 h-full p-2 flex flex-col">
-        {/* Top meta row */}
-        <div className="flex items-center justify-between gap-2">
-          <span className={`text-xs px-2 py-1 rounded-full uppercase tracking-[0.14em] font-semibold ${
-            isUnlocked ? tierStyles.badge : ('bg-[var(--surface-inset)] text-[var(--ink-secondary)]')
-          }`}>
-            {tier}
+      <span className="relative block h-16 w-16">
+        {isUnlocked ? (
+          <span className="grid h-16 w-16 place-content-center rounded-full bg-[var(--fill)] text-[var(--fill-ink)]">
+            {createElement(getAchievementIcon(achievement), { size: 28, 'aria-hidden': true })}
           </span>
-          <span className={`text-xs px-2 py-1 rounded-full uppercase tracking-[0.14em] font-semibold ${
-            'bg-[var(--surface-subtle)] text-[var(--ink-muted)]'
-          }`}>
-            {achievement.type}
-          </span>
-        </div>
-
-        {/* Center badge */}
-        <div className="flex-1 flex items-center justify-center">
-          <div className={`relative w-[80px] h-[80px] rounded-[1.35rem] flex items-center justify-center border ${
-            'bg-[var(--surface)] border-[var(--rule)]'
-          } ${showAsSecret ? 'animate-pulse motion-reduce:animate-none' : ''}`}>
-            {showAsSecret ? (
-              <span className="text-3xl font-bold text-[var(--action)]">?</span>
-            ) : isUnlocked ? createElement(showAsSecret ? Sparkles : getAchievementIcon(achievement), {
-                size: 46,
-                className: tierStyles.icon,
-              }) : (
-              <Lock size={38} className={'text-[var(--ink-muted)]'} />
-            )}
-          </div>
-        </div>
-
-        {/* Bottom info */}
-        <div>
-          <h3 className={`font-bold text-sm leading-tight line-clamp-2 text-[var(--ink)]`}>
-            {showAsSecret ? '???' : achievement.name}
-          </h3>
-
-          <div className="mt-1 flex items-center justify-between">
-            {isUnlocked ? (
-              <div className={`flex items-center gap-2 text-xs font-bold ${tierStyles.icon}`}>
-                <Zap size={11} className="opacity-90" />
-                +{achievement.xpReward}
-              </div>
-            ) : showAsSecret ? (
-              <div className="text-xs font-bold text-[var(--action)]">
-                ???
-              </div>
-            ) : (
-              <div className={`text-xs font-bold text-[var(--ink-secondary)]`}>
-                {progress}%
-              </div>
-            )}
-            <div className={`text-xs text-[var(--ink-muted)]`}>
-              {isUnlocked ? 'Earned' : showAsSecret ? 'Hidden' : 'Locked'}
-            </div>
-          </div>
-
-          {!isUnlocked && !showAsSecret && (
-            <div className="mt-2">
-              <div className={`h-1 rounded-full overflow-hidden bg-[var(--surface-inset)]`}>
-                <div
-                  className="h-full bg-[var(--action)] transition-all duration-300 motion-reduce:transition-none"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-              {prediction && (
-                <p className={`mt-1 text-xs truncate text-[var(--ink-muted)]`}>
-                  {prediction}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-
-      </div>
-    </div>
+        ) : (
+          <>
+            <Ring value={secret ? 0 : progress / 100} size={64} stroke={7} className="h-16 w-16" />
+            <span className="absolute inset-0 grid place-content-center text-[var(--ink-muted)]">
+              {secret
+                ? <span className="text-xl font-extrabold">?</span>
+                : createElement(getAchievementIcon(achievement), { size: 22, 'aria-hidden': true })}
+            </span>
+          </>
+        )}
+      </span>
+      <span className="mt-auto block pt-6 font-bold leading-tight text-[var(--ink)]">
+        {secret ? 'Secret' : achievement.name}
+        {isNew && isUnlocked && <span className="ml-2 text-sm text-[var(--action)]">New</span>}
+      </span>
+      <span className="mt-1 block text-sm text-[var(--ink-muted)]">
+        {isUnlocked ? `+${achievement.xpReward} XP` : secret ? 'Keep going to find out' : prediction ?? `${progress}%`}
+      </span>
+    </button>
   );
 }
 
-// Achievement Detail Modal
+// ============ ACHIEVEMENT DETAILS ============
 function AchievementModal({
   achievement,
   progress,
   lore,
   objective,
-  onClose
+  onClose,
 }: {
   achievement: Achievement;
   progress: number;
@@ -1175,137 +687,59 @@ function AchievementModal({
   objective: QuestObjective;
   onClose: () => void;
 }) {
-  const tier = getTier(achievement.xpReward);
-  const tierStyles = getTierStyles(tier);
   const isUnlocked = achievement.isUnlocked;
+  const dialogRef = useDialogFocus<HTMLDivElement>(true);
+
+  useEffect(() => {
+    setOverlayEnvironment(true);
+    return () => setOverlayEnvironment(false);
+  }, []);
+
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] !m-0 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-[var(--surface-overlay)]" onClick={onClose} />
       <div
-        className={`absolute inset-0 bg-[var(--surface-overlay)]`}
-        onClick={onClose}
-      />
-      <div className={`relative w-full max-w-md rounded-md overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.24)] ${
-        'bg-[var(--surface)] dark:bg-[#12121a]'
-      }`}>
-        <div className={`relative border-b border-[var(--rule)] p-4 sm:p-8 ${isUnlocked ? tierStyles.bg : 'bg-[var(--surface)]'}`}>
-          {/* Close button */}
-          <button
-            aria-label="Close"
-            onClick={onClose}
-            className={`absolute top-4 right-4 p-2 rounded-full transition-colors ${
-              'hover:bg-[var(--surface-subtle)] text-[var(--ink-muted)]'
-            }`}
-          >
-            <X size={20} />
-          </button>
-
-          {/* Icon */}
-          <div className={`w-24 h-24 mx-auto rounded-md flex items-center justify-center mb-4 ${
-            isUnlocked
-              ? `bg-[var(--surface)] ${tierStyles.ring}`
-              : 'bg-[var(--surface-subtle)]'
-          }`}>
-            {isUnlocked ? createElement(
-              getAchievementIcon(achievement),
-              { size: 48, className: tierStyles.icon },
-            ) : (
-              <Lock size={40} className={'text-[var(--ink-muted)]'} />
-            )}
-          </div>
-
-          {/* Badge */}
-          <div className="text-center">
-            <h2 className={`text-2xl font-bold mb-2 text-[var(--ink)]`}>
-              {achievement.name}
-            </h2>
-            <p className={`text-sm italic text-[var(--ink-secondary)]`}>
-              {lore}
-            </p>
-            {isUnlocked && (
-              <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold ${tierStyles.badge}`}>
-                <CheckCircle2 size={16} />
-                {tier.toUpperCase()} TIER
-              </span>
-            )}
-          </div>
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="achievement-title"
+        tabIndex={-1}
+        className="relative w-full max-w-md rounded-[2rem] bg-[var(--surface-raised)] p-6 text-center shadow-[var(--shadow-elevated)] outline-none md:p-8"
+      >
+        <button type="button" aria-label="Close" onClick={onClose} className="absolute right-3 top-3 grid h-12 w-12 place-content-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-inset)] hover:text-[var(--ink)]">
+          <X size={20} aria-hidden="true" />
+        </button>
+        <div className="relative mx-auto w-32">
+          <Ring value={isUnlocked ? 1 : progress / 100} size={100} stroke={11} className="w-full" />
+          <span className="absolute inset-0 grid place-content-center text-[var(--ink)]">
+            {createElement(getAchievementIcon(achievement), { size: 40, 'aria-hidden': true })}
+          </span>
         </div>
-
-        {/* Content */}
-        <div className="p-6 space-y-6">
-          {/* Description */}
-          <div>
-            <h3 className={`text-sm font-semibold uppercase tracking-wide mb-2 text-[var(--ink-muted)]`}>
-              Quest
-            </h3>
-            <p className={`text-lg text-[var(--ink)]`}>
-              {achievement.description}
-            </p>
-            <p className={`mt-2 text-sm text-[var(--ink-secondary)]`}>
-              Objective: <span className="font-semibold">{objective.current}</span>/<span className="font-semibold">{objective.target}</span>
-            </p>
-          </div>
-
-          {/* Progress */}
-          {!isUnlocked && (
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className={`text-sm font-semibold uppercase tracking-wide text-[var(--ink-muted)]`}>
-                  Progress
-                </h3>
-                <span className={`text-sm font-bold text-[var(--ink)]`}>
-                  {progress}%
-                </span>
-              </div>
-              <div className={`h-4 rounded-full overflow-hidden bg-[var(--surface-inset)]`}>
-                <div
-                  className={`h-full rounded-full transition-all duration-300 motion-reduce:transition-none ${
-                    progress >= 80 ? 'bg-[var(--success)]' :
-                    progress >= 50 ? 'bg-[var(--warning)]' :
-                    'bg-[var(--action)]'
-                  }`}
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Stats */}
-          <div className={`grid grid-cols-2 gap-4 p-4 rounded-md bg-[var(--surface)]`}>
-            <div className="text-center">
-              <p className={`text-2xl font-bold ${tierStyles.icon}`}>
-                +{achievement.xpReward}
-              </p>
-              <p className={`text-xs text-[var(--ink-muted)]`}>XP Reward</p>
-            </div>
-            <div className="text-center">
-              <p className={`text-2xl font-bold capitalize text-[var(--ink)]`}>
-                {achievement.type}
-              </p>
-              <p className={`text-xs text-[var(--ink-muted)]`}>Category</p>
-            </div>
-          </div>
-
-          {/* Unlock info */}
-          {isUnlocked && achievement.unlockedAt && (
-            <div className={`flex items-center justify-center gap-2 text-sm text-[var(--ink-muted)]`}>
-              <Gift size={16} />
-              <span>
-                Unlocked on {new Date(achievement.unlockedAt).toLocaleDateString('en-US', {
-                  weekday: 'long',
-                  month: 'long',
-                  day: 'numeric',
-                  year: 'numeric'
-                })}
-              </span>
-            </div>
-          )}
-        </div>
+        <h2 id="achievement-title" className="mt-6 text-3xl">{achievement.name}</h2>
+        <p className="mt-2 text-lg text-[var(--ink)]">{achievement.description}</p>
+        <p className="mt-2 text-[var(--ink-muted)]">{lore}</p>
+        <p className="mt-6 font-semibold tabular-nums text-[var(--ink)]">
+          {isUnlocked
+            ? achievement.unlockedAt
+              ? `Unlocked ${new Date(achievement.unlockedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`
+              : 'Unlocked'
+            : `${objective.current} of ${objective.target}`}
+        </p>
+        <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          {isUnlocked ? 'Earned' : 'Worth'} {achievement.xpReward} XP
+        </p>
       </div>
     </div>
   );
 }
 
+// ============ MAIN ACHIEVEMENTS PAGE ============
 export function Achievements() {
   const {
     achievements,
@@ -1315,34 +749,16 @@ export function Achievements() {
     getAchievementProgress,
     getTotalLevel,
     getTitle,
-    getTotalXP,
     getLevelProgress,
   } = useGamification();
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
-  const [typeFilter, setTypeFilter] = useState<AchievementType | 'all'>('all');
   const [setFilter, setSetFilter] = useState<AchievementSetId | 'all'>('all');
   const [selectedAchievement, setSelectedAchievement] = useState<Achievement | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const [recentCutoff] = useState(() => Date.now() - 24 * 60 * 60 * 1000);
 
-  // Sound enabled state
-  const [soundEnabled, setSoundEnabled] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem(SOUND_ENABLED_KEY) !== 'false';
-    }
-    return true;
-  });
-
   const { user } = useAuth();
-  // Toggle sound
-  const toggleSound = () => {
-    const newValue = !soundEnabled;
-    setSoundEnabled(newValue);
-    localStorage.setItem(SOUND_ENABLED_KEY, String(newValue));
-    saveSettings({ achievement_sounds_enabled: String(newValue) }, user?.id ?? null);
-    if (newValue) playSound('click');
-  };
   // Equipped title state (persisted to localStorage / cloud)
   const [equippedTitle, setEquippedTitle] = useState<string>(() => {
     if (typeof window !== 'undefined') {
@@ -1377,7 +793,7 @@ export function Achievements() {
 
   // Calculate next reward
   const nextReward = useMemo(() => {
-    const currentXP = getTotalXP();
+    const currentXP = userStats.totalXPEarned;
     const nextAchievement = lockedAchievements
       .filter(a => {
         if (a.requirement.type === 'xp_earned') {
@@ -1395,13 +811,11 @@ export function Achievements() {
     }
 
     // Fallback to next level
-    const currentLevel = getTotalLevel();
-    const xpForNextLevel = currentLevel * 100;
     return {
-      name: `Level ${currentLevel + 1}`,
-      xpNeeded: xpForNextLevel - currentXP,
+      name: `Level ${getTotalLevel() + 1}`,
+      xpNeeded: getLevelProgress().xpToNextLevel,
     };
-  }, [getTotalXP, getTotalLevel, lockedAchievements]);
+  }, [userStats.totalXPEarned, getLevelProgress, getTotalLevel, lockedAchievements]);
 
   const setIdByAchievementId = useMemo(() => {
     const map = new Map<string, AchievementSetId>();
@@ -1416,9 +830,8 @@ export function Achievements() {
     const statusMatch = statusFilter === 'all' ||
       (statusFilter === 'unlocked' && a.isUnlocked) ||
       (statusFilter === 'locked' && !a.isUnlocked);
-    const typeMatch = typeFilter === 'all' || a.type === typeFilter;
     const setMatch = setFilter === 'all' || setIdByAchievementId.get(a.id) === setFilter;
-    return statusMatch && typeMatch && setMatch;
+    return statusMatch && setMatch;
   });
 
   // Sort: unlocked first, then by XP reward (highest first), then by progress
@@ -1432,22 +845,11 @@ export function Achievements() {
   });
 
   // Calculate XP stats
-  const totalXPFromAchievements = unlockedAchievements.reduce((sum, a) => sum + a.xpReward, 0);
-  const potentialXP = lockedAchievements.reduce((sum, a) => sum + a.xpReward, 0);
-
-  // Count by tier
-  const tierCounts = {
-    legendary: unlockedAchievements.filter(a => getTier(a.xpReward) === 'legendary').length,
-    platinum: unlockedAchievements.filter(a => getTier(a.xpReward) === 'platinum').length,
-    gold: unlockedAchievements.filter(a => getTier(a.xpReward) === 'gold').length,
-    silver: unlockedAchievements.filter(a => getTier(a.xpReward) === 'silver').length,
-    bronze: unlockedAchievements.filter(a => getTier(a.xpReward) === 'bronze').length,
-  };
 
   // Get closest to unlock
   const closestToUnlock = lockedAchievements
     .map(a => ({ achievement: a, progress: getAchievementProgress(a) }))
-    .filter(a => a.progress > 0)
+    .filter(a => a.progress > 0 && a.progress < 100)
     .sort((a, b) => b.progress - a.progress)
     .slice(0, 3);
 
@@ -1463,59 +865,59 @@ export function Achievements() {
   }, [unlockedAchievements]);
 
   const [activeTab, setActiveTab] = useState<'overview' | 'all' | 'quests'>('overview');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtered = statusFilter !== 'all' || setFilter !== 'all';
+  /** An active filter always stays in view, so a short list explains itself. */
+  const filtersShown = filtersOpen || filtered;
 
   return (
   <>
-    <div className="space-y-6 achievements-ambient">
+    <div className="space-y-6">
       {/* Hero Banner - RPG Profile */}
       <HeroBanner
-        level={getTotalLevel()}
+        unlocked={unlockedAchievements.length}
+        total={achievements.length}
         title={getTitle()}
-        currentXP={getTotalXP()}
-        xpToNextLevel={getTotalLevel() * 100}
-        xpProgress={getLevelProgress().percent}
         equippedTitle={equippedTitle}
         unlockedTitles={unlockedTitles}
         onTitleChange={setEquippedTitle}
         nextReward={nextReward}
-        userStats={userStats}
       />
 
       {/* Confetti Effect */}
       <Confetti active={showConfetti} />
 
       {/* Tab navigation */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex max-w-full overflow-x-auto rounded-md border border-[var(--rule)] max-sm:mr-16">
+      <div className="flex items-center gap-2">
+        <div className="segmented max-w-full overflow-x-auto" role="group" aria-label="Achievement view">
           {([
             { id: 'overview' as const, label: 'Overview' },
-            { id: 'all' as const, label: 'All Achievements' },
-            { id: 'quests' as const, label: 'Quests & Missions' },
+            { id: 'all' as const, label: 'All' },
+            { id: 'quests' as const, label: 'Quests' },
           ]).map(({ id, label }) => (
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`min-h-11 shrink-0 px-3 py-2 text-sm font-medium transition-colors sm:px-4 ${
-                activeTab === id
-                  ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                  : 'text-[var(--ink-muted)] hover:bg-[var(--surface)]'
-              }`}
+              aria-pressed={activeTab === id}
+              className={`shrink-0 px-4 text-sm ${activeTab === id ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}
             >
               {label}
             </button>
           ))}
         </div>
-        <button
-          onClick={toggleSound}
-          className={`flex min-h-11 items-center gap-2 self-start rounded-sm px-3 py-2 text-xs transition-colors ${
-            soundEnabled
-              ? 'bg-[var(--action)] text-[var(--action-ink)]'
-              : 'border border-[var(--danger)] text-[var(--danger)]'
-          }`}
-        >
-          {soundEnabled ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
-          <span>{soundEnabled ? 'Sound on' : 'Sound off'}</span>
-        </button>
+        {activeTab === 'all' && (
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(open => !open)}
+            aria-label="Filter achievements"
+            title="Filter"
+            aria-expanded={filtersShown}
+            disabled={filtered}
+            className="grid h-12 w-12 shrink-0 place-content-center rounded-full bg-[var(--surface)] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+          >
+            <ListFilter size={20} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {/* ── OVERVIEW TAB ──────────────────────────────── */}
@@ -1525,99 +927,56 @@ export function Achievements() {
 
         {/* Active Missions */}
         {closestToUnlock.length > 0 && (
-          <div className={`p-6 rounded-md bg-[var(--success-soft)] border border-[var(--success)]`}>
-            <h2 className={`text-sm font-bold mb-3 flex items-center gap-2 text-[var(--success)]`}>
-              <MapPin className="w-4 h-4" /> Active Missions
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {closestToUnlock.map(({ achievement, progress }) => {
-                const Icon = getAchievementIcon(achievement);
-                return (
-                  <div key={achievement.id} onClick={() => setSelectedAchievement(achievement)} className={`p-3 rounded-md cursor-pointer transition-all hover:scale-[1.02] motion-reduce:hover:scale-100 bg-[var(--surface)] hover:bg-[var(--surface)]`}>
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-sm flex items-center justify-center bg-[var(--surface)]`}>
-                        <Icon size={16} className={'text-[var(--success)]'} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-medium truncate text-[var(--ink)]`}>{achievement.name}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <div className={`flex-1 h-1.5 rounded-full bg-[var(--surface-inset)]`}>
-                            <div className="h-full bg-[var(--success)] rounded-full" style={{ width: `${progress}%` }} />
-                          </div>
-                          <span className={`text-xs font-bold text-[var(--success)]`}>{progress}%</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <section className="panel p-6 md:p-8">
+            <h2 className="mb-4 text-xl">Almost there</h2>
+            <ul className="space-y-2">
+              {closestToUnlock.map(({ achievement, progress }) => (
+                <li key={achievement.id}>
+                  <button type="button" onClick={() => setSelectedAchievement(achievement)} className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-4 rounded-2xl px-2 text-left transition-colors hover:bg-[var(--surface-subtle)]">
+                    <Ring value={progress / 100} size={40} stroke={6} className="h-10 w-10 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate font-semibold text-[var(--ink)]">{achievement.name}</span>
+                    <span className="font-bold tabular-nums text-[var(--ink)]">{progress}%</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {/* Hall of Glory */}
         {unlockedAchievements.length > 0 && (
-          <div className={`p-6 rounded-md bg-[var(--warning-soft)] border border-[var(--warning)]`}>
-            <h2 className={`text-sm font-bold mb-4 flex items-center gap-2 text-[var(--warning)]`}>
-              <Crown className="w-4 h-4" /> Hall of Glory
-            </h2>
-            <div className="flex items-center justify-center gap-8">
-              {unlockedAchievements.sort((a, b) => b.xpReward - a.xpReward).slice(0, 3).map((achievement, index) => {
+          <section className="panel p-6 md:p-8">
+            <h2 className="mb-6 text-xl">Your best</h2>
+            <div className="grid grid-cols-3 gap-4">
+              {[...unlockedAchievements].sort((a, b) => b.xpReward - a.xpReward).slice(0, 3).map(achievement => {
                 const Icon = getAchievementIcon(achievement);
-                const tier = getTier(achievement.xpReward);
-                const tierStyles = getTierStyles(tier);
                 return (
-                  <div key={achievement.id} className={`text-center ${index === 0 ? 'scale-110 -mt-2' : ''}`} onClick={() => setSelectedAchievement(achievement)}>
-                    <div className={`w-16 h-16 mx-auto rounded-md flex items-center justify-center cursor-pointer transition-transform hover:scale-[1.03] motion-reduce:hover:scale-100 bg-[var(--surface)] ${tierStyles.ring} ${tierStyles.glow}`}>
-                      <Icon size={28} className={tierStyles.icon} />
-                    </div>
-                    <p className={`mt-2 text-xs font-medium text-[var(--ink)]`}>{achievement.name}</p>
-                  </div>
+                  <button type="button" key={achievement.id} className="rounded-2xl text-center" onClick={() => setSelectedAchievement(achievement)}>
+                    <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fill)] text-[var(--fill-ink)]">
+                      <Icon size={28} aria-hidden="true" />
+                    </span>
+                    <span className="mt-3 block text-sm font-semibold text-[var(--ink)]">{achievement.name}</span>
+                  </button>
                 );
               })}
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Compact archive summary */}
-        <section className="border-y border-[var(--rule-strong)] bg-[var(--surface-raised)]">
-          <h2 className="border-b border-[var(--rule)] px-4 py-3 text-lg font-bold tracking-[-0.015em] text-[var(--ink)]">Achievement archive</h2>
-          <div className="grid grid-cols-2 divide-x divide-y divide-[var(--rule)] md:grid-cols-4 md:divide-y-0">
-          <div className="p-4">
-            <div className="text-2xl font-bold text-[var(--action)]">{unlockedAchievements.length}/{achievements.length}</div>
-            <p className="text-xs text-[var(--action)]">Discovered</p>
-          </div>
-          <div className="p-4">
-            <div className={`text-2xl font-bold text-[var(--warning)]`}>{totalXPFromAchievements.toLocaleString()}</div>
-            <p className={`text-xs text-[var(--ink-muted)]`}>XP Claimed</p>
-          </div>
-          <div className="p-4">
-            <div className={`text-2xl font-bold text-[var(--success)]`}>{potentialXP.toLocaleString()}</div>
-            <p className={`text-xs text-[var(--ink-muted)]`}>XP Unclaimed</p>
-          </div>
-          <div className="p-4">
-            <div className={`text-2xl font-bold text-[var(--warning)]`}>{userStats.currentStreak}</div>
-            <p className={`text-xs text-[var(--ink-muted)]`}>Day Streak</p>
-          </div>
-          </div>
-        </section>
-
-        {/* Streak Bonus */}
-        <StreakBonusBanner streak={userStats.currentStreak} />
       </>}
 
       {/* ── QUESTS TAB ──────────────────────────────── */}
       {activeTab === 'quests' && <>
         <QuestLogRoadmap userStats={userStats} getTotalLevel={getTotalLevel} />
         {/* Guild Collections */}
-        <div className={`p-4 rounded-md bg-[var(--surface)] border border-[var(--rule)]`}>
-          <h2 className={`text-sm font-bold uppercase tracking-widest mb-3 text-[var(--ink-secondary)]`}>Guild Collections</h2>
+        <div className="panel p-6 md:p-8">
+          <h2 className="mb-4 text-xl">Collections</h2>
           <div className="flex gap-3 overflow-x-auto pb-1">
             {setStats.map((set) => {
               const SetIcon = set.icon;
               const isActive = setFilter === set.setId;
               return (
-                <button key={set.setId} onClick={() => setSetFilter(isActive ? 'all' : set.setId)} className={`min-w-[200px] border p-3 text-left transition-colors ${isActive ? 'border-[var(--action)] bg-[var(--action-soft)]' : 'border-[var(--rule)] bg-[var(--surface-raised)] hover:bg-[var(--surface-subtle)]'}`}>
+                <button key={set.setId} type="button" onClick={() => { setSetFilter(set.setId); setStatusFilter('all'); setActiveTab('all'); }} className={`min-w-52 rounded-2xl p-4 text-left transition-colors ${isActive ? 'bg-[var(--action-soft)]' : 'bg-[var(--surface-subtle)] hover:bg-[var(--surface-inset)]'}`}>
                   <div className="flex items-center gap-2 mb-2">
                     <SetIcon size={16} className={'text-[var(--ink-secondary)]'} />
                     <span className={`text-sm font-semibold text-[var(--ink)]`}>{set.label}</span>
@@ -1635,55 +994,30 @@ export function Achievements() {
 
       {/* ── ALL ACHIEVEMENTS TAB ────────────────────── */}
       {activeTab === 'all' && <>
-        {/* Artifact Vault by Rarity */}
-        <div className={`p-6 rounded-md bg-[var(--surface)] border border-[var(--rule)]`}>
-          <h2 className={`text-sm font-bold mb-3 text-[var(--ink)]`}>By Rarity</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-            {(['legendary', 'platinum', 'gold', 'silver', 'bronze'] as const).map(tier => {
-              const tierStyles = getTierStyles(tier);
-              const total = achievements.filter(a => getTier(a.xpReward) === tier).length;
-              const unlocked = tierCounts[tier];
-              return (
-                <div key={tier} className="text-center">
-                  <div className={`w-12 h-12 mx-auto rounded-sm flex items-center justify-center mb-1 ${unlocked > 0 ? `${tierStyles.bg} ${tierStyles.ring}` : 'bg-[var(--surface-subtle)]'}`}>
-                    {tier === 'legendary' && <Gem size={20} className={unlocked > 0 ? tierStyles.icon : 'text-[var(--ink-muted)]'} />}
-                    {tier === 'platinum' && <Star size={20} className={unlocked > 0 ? tierStyles.icon : 'text-[var(--ink-muted)]'} />}
-                    {tier === 'gold' && <Medal size={20} className={unlocked > 0 ? tierStyles.icon : 'text-[var(--ink-muted)]'} />}
-                    {tier === 'silver' && <Award size={20} className={unlocked > 0 ? tierStyles.icon : 'text-[var(--ink-muted)]'} />}
-                    {tier === 'bronze' && <Shield size={20} className={unlocked > 0 ? tierStyles.icon : 'text-[var(--ink-muted)]'} />}
-                  </div>
-                  <p className={`text-xs font-bold text-[var(--ink)]`}>{unlocked}/{total}</p>
-                  <p className={`text-xs capitalize text-[var(--ink-muted)]`}>{tier}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Filters — compact */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className={`flex rounded-sm overflow-hidden border border-[var(--rule)]`}>
-            {(['all', 'unlocked', 'locked'] as const).map((status) => (
-              <button key={status} onClick={() => setStatusFilter(status)} className={`px-3 py-2 text-xs font-medium capitalize transition-all ${statusFilter === status ? 'bg-[var(--action-soft)] text-[var(--action)]' : 'text-[var(--ink-muted)] hover:bg-[var(--surface)]'}`}>
-                {status}
+        {filtersShown && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="segmented max-w-full" role="group" aria-label="Show">
+              {(['all', 'unlocked', 'locked'] as const).map((status) => (
+                <button key={status} type="button" aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)} className={`px-4 text-sm capitalize ${statusFilter === status ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                  {status}
+                </button>
+              ))}
+            </div>
+            {setFilter !== 'all' && (
+              <button type="button" onClick={() => setSetFilter('all')} aria-label={`Stop showing only ${ACHIEVEMENT_SETS[setFilter].label}`} className="flex min-h-12 items-center gap-2 rounded-full bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink)]">
+                {ACHIEVEMENT_SETS[setFilter].label}
+                <X size={16} aria-hidden="true" />
               </button>
-            ))}
+            )}
+            <span className="ml-auto text-sm text-[var(--ink-muted)]">{sortedAchievements.length} shown</span>
           </div>
-          <div className={`flex rounded-sm overflow-hidden border border-[var(--rule)]`}>
-            {(['all', 'milestone', 'streak', 'mastery', 'special'] as const).map((type) => (
-              <button key={type} onClick={() => setTypeFilter(type)} className={`px-3 py-2 text-xs font-medium capitalize transition-all ${typeFilter === type ? 'bg-[var(--action-soft)] text-[var(--action)]' : 'text-[var(--ink-muted)] hover:bg-[var(--surface)]'}`}>
-                {type}
-              </button>
-            ))}
-          </div>
-          <span className={`text-xs ml-auto text-[var(--ink-muted)]`}>{sortedAchievements.length} achievements</span>
-        </div>
+        )}
 
         {/* Achievement Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {sortedAchievements.map((achievement) => {
           const isNew = recentlyUnlocked.has(achievement.id);
-          const prediction = getProgressPrediction(achievement, userStats, getTotalXP(), getTotalLevel());
+          const prediction = getProgressPrediction(achievement, userStats, userStats.totalXPEarned, getTotalLevel());
           return (
             <AchievementCard
               key={achievement.id}
@@ -1707,8 +1041,7 @@ export function Achievements() {
         })}
       </div>
       {sortedAchievements.length === 0 && (
-        <div className={`rounded-md p-12 text-center bg-[var(--surface)] border border-[var(--rule)]`}>
-          <Trophy className="mx-auto mb-3 h-10 w-10 text-[var(--warning)]" />
+        <div className={`panel p-6 md:p-8`}>
           <h3 className={`text-lg font-bold mb-1 text-[var(--ink)]`}>No achievements match</h3>
           <p className={`text-sm text-[var(--ink-muted)]`}>Try adjusting filters.</p>
         </div>
@@ -1722,7 +1055,7 @@ export function Achievements() {
       <AchievementModal
         achievement={selectedAchievement}
         progress={getAchievementProgress(selectedAchievement)}
-        objective={getQuestObjective(selectedAchievement, userStats, getTotalLevel, getTotalXP)}
+        objective={getQuestObjective(selectedAchievement, userStats, getTotalLevel)}
         lore={ACHIEVEMENT_LORE[selectedAchievement.id] || 'A mystery yet to be uncovered.'}
         onClose={() => setSelectedAchievement(null)}
       />

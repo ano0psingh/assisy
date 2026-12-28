@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef, type DragEvent, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, CheckCircle2, Circle, Clock, Flame, Plus, BookOpen, Sparkles, X, Check, Loader2, Download, Trophy, TriangleAlert, Lightbulb, Crosshair } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Sparkles, X, Check, Loader2, Download } from 'lucide-react';
 import { useTaskContext } from '../context/TaskContext';
 import { useProjectContext } from '../context/ProjectContext';
 import { useGoalContext } from '../context/GoalContext';
@@ -10,13 +10,16 @@ import { askAIJson } from '../lib/ai';
 import { isExtraAIEnabled } from '../lib/features';
 import type { Task } from '../types';
 import { projectTasksToTasks } from '../lib/mergeProjectTasks';
-import { getLocalDateString, getScheduledDate, normalizeDurationMinutes, normalizeLocalTime } from '../lib/dateUtils';
+import { formatTimeOfDay, getLocalDateString, getScheduledDate, normalizeDurationMinutes, normalizeLocalTime } from '../lib/dateUtils';
 import { useUnifiedTaskActions } from '../hooks/useUnifiedTaskActions';
 import { CalendarTimeGrid } from '../components/calendar/CalendarTimeGrid';
 import { UnscheduledTaskSidebar } from '../components/calendar/UnscheduledTaskSidebar';
 import { isUnscheduledTask } from '../lib/calendarScheduling';
 import { ScheduleTaskSheet } from '../components/calendar/ScheduleTaskSheet';
 import { downloadIcs } from '../lib/ics';
+import { getDayActivity } from '../lib/weekActivity';
+import { Ring } from '../components/ui/Ring';
+import { Button } from '../components/ui';
 
 type ViewMode = 'month' | 'week' | 'day';
 
@@ -60,12 +63,6 @@ function getWeekDays(anchorDate: Date): Date[] {
   return days;
 }
 
-const CATEGORY_DOT_COLOR: Record<string, string> = {
-  Personal: 'bg-[var(--action)]',
-  Professional: 'bg-[var(--info)]',
-  Financial: 'bg-[var(--warning)]',
-};
-
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -78,7 +75,7 @@ function getInitialViewMode(): ViewMode {
 export function Calendar() {
   const [searchParams] = useSearchParams();
   const { tasks, createTask, skipOccurrence, rescheduleOccurrence, endRecurringFrom, deleteTask } = useTaskContext();
-  const { getTasksBySubProject, subProjects, projects } = useProjectContext();
+  const { getTasksBySubProject, subProjects, projects, projectTasks } = useProjectContext();
   const { goals } = useGoalContext();
   const { schedule, unschedule } = useUnifiedTaskActions();
   const { habits, getHabitLogs } = useHabitContext();
@@ -277,9 +274,8 @@ export function Calendar() {
   const totalCells = prevMonthDays.length + daysInMonth.length;
   const nextMonthDays = useMemo(() => {
     const remaining = (7 - (totalCells % 7)) % 7;
-    const extra = totalCells + remaining < 42 ? 42 - totalCells : remaining;
     const days: Date[] = [];
-    for (let i = 1; i <= extra; i++) {
+    for (let i = 1; i <= remaining; i++) {
       days.push(new Date(currentYear, currentMonth + 1, i));
     }
     return days;
@@ -289,6 +285,10 @@ export function Calendar() {
     () => [...prevMonthDays, ...daysInMonth, ...nextMonthDays],
     [prevMonthDays, daysInMonth, nextMonthDays],
   );
+
+  const activityByDate = useMemo(() => new Map(
+    getDayActivity(tasks, projectTasks, allDays.map(day => getLocalDateString(day))).map(day => [day.date, day]),
+  ), [tasks, projectTasks, allDays]);
 
   // ── Week view data ──
 
@@ -348,25 +348,13 @@ export function Calendar() {
     return map;
   }, [allTasks]);
 
-  const tasksByCreatedDate = useMemo(() => {
-    const map = new Map<string, Task[]>();
-    for (const t of allTasks) {
-      if (t.createdAt) {
-        const key = getLocalDateString(new Date(t.createdAt));
-        const arr = map.get(key) ?? [];
-        arr.push(t);
-        map.set(key, arr);
-      }
-    }
-    return map;
-  }, [allTasks]);
-
   const habitLogsByDate = useMemo(() => {
     const map = new Map<string, { habitName: string; value: number }[]>();
     for (const habit of habits) {
       const logs = getHabitLogs(habit.id, 365);
       for (const log of logs) {
-        if (log.value > 0) {
+        // A half-finished habit is not a finished one.
+        if (log.value >= (habit.dailyTarget || 1)) {
           const arr = map.get(log.date) ?? [];
           arr.push({ habitName: habit.name, value: log.value });
           map.set(log.date, arr);
@@ -392,31 +380,32 @@ export function Calendar() {
 
   const monthStats = useMemo(() => {
     let completed = 0;
-    let habitsLogged = 0;
     let due = 0;
     let planned = 0;
 
     for (const day of daysInMonth) {
       const key = getLocalDateString(day);
       completed += tasksByCompletedDate.get(key)?.length ?? 0;
-      habitsLogged += habitLogsByDate.get(key)?.length ?? 0;
       due += tasksByDueDate.get(key)?.length ?? 0;
       planned += tasksByFocusedDate.get(key)?.length ?? 0;
     }
 
-    return { completed, habitsLogged, due, planned };
-  }, [daysInMonth, tasksByCompletedDate, tasksByDueDate, tasksByFocusedDate, habitLogsByDate]);
+    return { completed, due, planned };
+  }, [daysInMonth, tasksByCompletedDate, tasksByDueDate, tasksByFocusedDate]);
 
   // ── Selected day details ──
 
   const selectedDateStr = getLocalDateString(selectedDate);
   const selectedCompleted = tasksByCompletedDate.get(selectedDateStr) ?? [];
-  const selectedDue = (tasksByDueDate.get(selectedDateStr) ?? []).filter(t => t.status !== 'Completed');
-  const selectedFocused = (tasksByFocusedDate.get(selectedDateStr) ?? []).filter(t => t.status !== 'Completed');
-  const selectedCreated = (tasksByCreatedDate.get(selectedDateStr) ?? []).filter(t => t.status !== 'Completed' && !getScheduledDate(t));
+  // Planned first, in time order, then anything else due that day.
+  const selectedOpen = [...new Map(
+    [...(tasksByFocusedDate.get(selectedDateStr) ?? []), ...(tasksByDueDate.get(selectedDateStr) ?? [])]
+      .filter(t => t.status !== 'Completed')
+      .map(t => [t.id, t]),
+  ).values()].sort((a, b) => (a.scheduledTime ?? '99').localeCompare(b.scheduledTime ?? '99'));
   const selectedHabits = habitLogsByDate.get(selectedDateStr) ?? [];
   const selectedCheckIn = checkInByDate.get(selectedDateStr);
-  const hasActivity = selectedCompleted.length > 0 || selectedDue.length > 0 || selectedFocused.length > 0 || selectedCreated.length > 0 || selectedHabits.length > 0 || !!selectedCheckIn;
+  const hasActivity = selectedCompleted.length > 0 || selectedOpen.length > 0 || selectedHabits.length > 0 || !!selectedCheckIn;
 
   // ── Navigation ──
 
@@ -455,11 +444,7 @@ export function Calendar() {
     setSelectedDate(now);
   };
 
-  const selectedDateLabel = selectedDate.toLocaleDateString('default', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const selectedDateLabel = `${selectedDate.toLocaleDateString('default', { weekday: 'long' })} ${selectedDate.getDate()}`;
 
   // ── Drag & Drop handlers ──
 
@@ -525,6 +510,13 @@ export function Calendar() {
     setTimeout(() => inlineInputRef.current?.focus(), 50);
   };
 
+  const dayName = (day: Date) => {
+    const { done, missed } = activityByDate.get(getLocalDateString(day)) ?? { done: 0, missed: 0 };
+    const name = day.toLocaleDateString('default', { weekday: 'long', month: 'long', day: 'numeric' });
+    if (getLocalDateString(day) > getLocalDateString(today)) return missed > 0 ? `${name}, ${missed} planned` : name;
+    return `${name}, ${done} of ${done + missed} done`;
+  };
+
   const openScheduleTask = (task: Task, defaultDate = selectedDateStr) => {
     setScheduleTask(task);
     setScheduleDefaultDate(defaultDate);
@@ -540,7 +532,7 @@ export function Calendar() {
           ref={inlineInputRef}
           type="text"
           placeholder={inlineCreateTime ? `Task at ${inlineCreateTime}…` : 'Task title…'}
-          className="ui-field-control w-full px-2 py-2 text-xs"
+          className="ui-field-control w-full px-4 py-2"
           onKeyDown={(e) => handleInlineKeyDown(e, dateStr)}
           onBlur={(e) => {
             if (e.target.value.trim()) {
@@ -561,202 +553,130 @@ export function Calendar() {
 
   return (
     <div
-      className="flex gap-6"
+      className="space-y-6"
       onTouchStart={(event) => event.stopPropagation()}
       onTouchEnd={(event) => event.stopPropagation()}
     >
-      {/* Main content */}
-      <div className="flex-1 min-w-0 space-y-6">
-        {/* Page header */}
-        <header className="flex items-start justify-between gap-4 border-b border-[var(--rule)] pb-4">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Calendar</h1>
-              <p className="text-sm tabular-nums text-[var(--ink-muted)]">
-                {monthStats.planned} planned · {monthStats.due} due · {monthStats.completed} completed
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={upcomingBlocks.length === 0}
-            onClick={() => downloadIcs(upcomingBlocks, 'assisy-upcoming-blocks', 'Assisy upcoming blocks')}
-            className="ui-control ui-button ui-button--secondary min-h-10 px-3 text-xs font-medium disabled:opacity-40"
-            title="Export all upcoming timed blocks"
-          >
-            <Download className="mr-1 inline h-4 w-4" /> Export
-          </button>
-        </header>
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="page-title">Calendar</h1>
+          <p className="page-note tabular-nums">
+            {monthStats.completed} finished in {new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' })}
+          </p>
+        </div>
+        <Button
+          icon={Download}
+          disabled={upcomingBlocks.length === 0}
+          onClick={() => downloadIcs(upcomingBlocks, 'assisy-upcoming-blocks', 'Assisy upcoming blocks')}
+          className="disabled:opacity-40"
+          title="Export all upcoming timed blocks"
+        >
+          Export
+        </Button>
+      </header>
 
-        {/* Navigation + view toggle */}
-        <section className="border-y border-[var(--rule)] bg-[var(--surface)] py-4" aria-label="Calendar controls and schedule">
-          <div className="mb-4 flex flex-col gap-3 px-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-1">
-              <button
-                aria-label="Previous period"
-                onClick={() => navigatePeriod(-1)}
-                className="ui-control flex min-h-11 min-w-11 items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <span className="min-w-0 flex-1 text-center text-base font-semibold text-[var(--ink)] sm:flex-none sm:text-lg" aria-live="polite">
-                {periodLabel}
-              </span>
-              <button
-                aria-label="Next period"
-                onClick={() => navigatePeriod(1)}
-                className="ui-control flex min-h-11 min-w-11 items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-              <button
-                onClick={goToToday}
-                className="ui-control ml-1 min-h-11 border border-[var(--rule)] bg-[var(--surface-raised)] px-3 py-1 text-xs font-medium text-[var(--action)] hover:bg-[var(--state-hover)]"
-              >
-                Today
-              </button>
-            </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="segmented" role="group" aria-label="Calendar view">
+          {(['day', 'week', 'month'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setViewMode(mode)}
+              aria-pressed={viewMode === mode}
+              className={`px-6 text-sm capitalize transition-colors ${
+                viewMode === mode ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {mode}
+            </button>
+          ))}
+        </div>
+        {isExtraAIEnabled() && (
+          <Button icon={aiLoading ? Loader2 : Sparkles} onClick={handleAISchedule} disabled={aiLoading}>AI Schedule</Button>
+        )}
+      </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {/* View mode toggle */}
-              <div className="flex overflow-hidden rounded-[var(--radius-md)] border border-[var(--rule)]" role="group" aria-label="Calendar view">
-                <button
-                  onClick={() => setViewMode('day')}
-                  className={`min-h-11 px-3 py-1 text-xs font-medium transition-colors ${
-                    viewMode === 'day'
-                      ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                      : 'text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]'
-                  }`}
-                >
-                  Day
-                </button>
-                <button
-                  onClick={() => setViewMode('month')}
-                  className={`min-h-11 px-3 py-1 text-xs font-medium transition-colors ${
-                    viewMode === 'month'
-                      ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                      : 'text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]'
-                  }`}
-                >
-                  Month
-                </button>
-                <button
-                  onClick={() => setViewMode('week')}
-                  className={`min-h-11 px-3 py-1 text-xs font-medium transition-colors ${
-                    viewMode === 'week'
-                      ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                      : 'text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]'
-                  }`}
-                >
-                  Week
-                </button>
-              </div>
-              {isExtraAIEnabled() && (
-                <button
-                  onClick={handleAISchedule}
-                  disabled={aiLoading}
-                  className="ui-control flex items-center gap-2 border border-[var(--warning)] bg-[var(--warning-soft)] px-3 py-2 text-xs font-medium text-[var(--warning)] transition-colors hover:bg-[var(--state-hover)] disabled:opacity-50"
-                >
-                  {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  AI Schedule
-                </button>
-              )}
-            </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0 space-y-6">
+        <section className="panel p-3 md:p-6" aria-label="Calendar controls and schedule">
+          <div className="mb-3 flex items-center gap-1 px-2 md:mb-6">
+            <h2 className="min-w-0 flex-1 text-xl md:text-2xl" aria-live="polite">{periodLabel}</h2>
+            <button
+              type="button"
+              onClick={goToToday}
+              className="ui-control min-h-12 px-3 text-sm font-semibold text-[var(--action)] hover:bg-[var(--state-hover)]"
+            >
+              Today
+            </button>
+            {([['Previous period', -1, ChevronLeft], ['Next period', 1, ChevronRight]] as const).map(([label, direction, Icon]) => (
+              <button
+                key={label}
+                type="button"
+                aria-label={label}
+                onClick={() => navigatePeriod(direction)}
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-subtle)] hover:bg-[var(--surface-inset)]"
+              >
+                <Icon size={20} aria-hidden="true" />
+              </button>
+            ))}
           </div>
 
           {/* ── MONTH VIEW ── */}
           {viewMode === 'month' && (
             <>
-              {/* Weekday header */}
-              <div className="grid grid-cols-7 mb-1">
+              <div className="grid grid-cols-7">
                 {WEEKDAYS.map((day) => (
-                  <div
-                    key={day}
-                    className="py-2 text-center text-xs font-medium text-[var(--ink-muted)]"
-                  >
-                    {day}
+                  <div key={day} className="py-2 text-center text-sm font-semibold text-[var(--ink-muted)]">
+                    <span aria-hidden="true" className="sm:hidden">{day[0]}</span>
+                    <span className="sr-only sm:not-sr-only">{day}</span>
                   </div>
                 ))}
               </div>
 
-              {/* Calendar grid */}
-              <div className="grid grid-cols-7">
-                {allDays.map((day, idx) => {
+              {/* Past days show how much got done, coming days show how much is planned. */}
+              <div className="grid grid-cols-7 gap-y-1">
+                {allDays.map((day) => {
                   const dateStr = getLocalDateString(day);
                   const isCurrentMonth = day.getMonth() === currentMonth;
                   const isToday = isSameDay(day, today);
                   const isSelected = isSameDay(day, selectedDate);
-                  const isDragTarget = dragOverDate === dateStr;
-
-                  const completed = tasksByCompletedDate.get(dateStr) ?? [];
-                  const dueTasks = tasksByDueDate.get(dateStr) ?? [];
-                  const focused = tasksByFocusedDate.get(dateStr) ?? [];
-                  const created = tasksByCreatedDate.get(dateStr) ?? [];
-                  const habitEntries = habitLogsByDate.get(dateStr) ?? [];
-
-                  const allTasksForDay = [...new Map([...completed, ...focused, ...created].map(t => [t.id, t])).values()];
-                  const categoryDots = [...new Set(allTasksForDay.map((t) => t.category))].slice(0, 3);
-                  const hasDue = dueTasks.length > 0;
-                  const hasFocused = focused.length > 0;
-                  const hasHabit = habitEntries.length > 0;
-                  const hasCheckIn = checkInByDate.has(dateStr);
+                  const isFuture = dateStr > getLocalDateString(today);
+                  const { done, missed } = activityByDate.get(dateStr) ?? { done: 0, missed: 0 };
 
                   return (
                     <button
-                      key={idx}
+                      key={dateStr}
+                      type="button"
                       onClick={() => setSelectedDate(day)}
                       onDragOver={(e) => handleDragOver(e, dateStr)}
                       onDragLeave={handleDragLeave}
                       onDrop={(e) => handleDrop(e, dateStr)}
-                      className={`
-                        relative flex h-12 flex-col items-center border-r border-t border-[var(--rule)] py-2 transition-colors md:h-16 md:py-2
-                        ${!isCurrentMonth ? 'bg-[var(--surface-subtle)] text-[var(--ink-disabled)]' : ''}
-                        ${isCurrentMonth && !isToday && !isSelected ? 'text-[var(--ink)] hover:bg-[var(--state-hover)]' : ''}
-                        ${isSelected && !isToday ? 'bg-[var(--action-soft)] text-[var(--action)]' : ''}
-                        ${isDragTarget ? 'bg-[var(--action-soft)] ring-2 ring-inset ring-[var(--action)]' : ''}
-                      `}
+                      aria-label={dayName(day)}
+                      aria-pressed={isSelected}
+                      aria-current={isToday ? 'date' : undefined}
+                      className={`grid place-items-center rounded-2xl py-1 transition-colors md:rounded-3xl md:py-2 ${
+                        dragOverDate === dateStr
+                          ? 'bg-[var(--action-soft)]'
+                          : isSelected ? 'bg-[var(--surface-inset)]' : 'hover:bg-[var(--state-hover)]'
+                      }`}
                     >
-                      <span
-                        className={`
-                          flex h-7 w-7 shrink-0 items-center justify-center text-xs font-medium md:h-8 md:w-8 md:text-sm
-                          ${isToday ? 'bg-[var(--action)] text-[var(--action-ink)]' : ''}
-                          ${isSelected && !isToday ? 'border-b-2 border-[var(--action)]' : ''}
-                        `}
-                      >
-                        {day.getDate()}
-                      </span>
-
-                      {/* Mobile: dot indicators */}
-                      {isCurrentMonth && (
-                        <div className="flex items-center gap-1 mt-1 h-2.5 md:hidden">
-                          {categoryDots.map((cat) => (
-                            <span
-                              key={cat}
-                              className={`h-1.5 w-1.5 rounded-full ${CATEGORY_DOT_COLOR[cat]}`}
-                            />
-                          ))}
-                          {hasFocused && !categoryDots.length && <span className="h-1.5 w-1.5 rounded-full bg-[var(--action)]" />}
-                          {hasHabit && <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" />}
-                          {hasCheckIn && <span className="h-1.5 w-1.5 rounded-full bg-[var(--info)]" />}
-                          {hasDue && <span className="h-1.5 w-1.5 rounded-full bg-[var(--danger)]" />}
-                        </div>
-                      )}
-
-                      {/* Desktop: category dots + count */}
-                      {isCurrentMonth && allTasksForDay.length > 0 && (
-                        <div className="hidden md:flex items-center gap-1 mt-1">
-                          {[...new Set(allTasksForDay.map(t => t.category))].slice(0, 3).map(cat => (
-                            <span key={cat} className={`h-2 w-2 rounded-full ${CATEGORY_DOT_COLOR[cat]}`} />
-                          ))}
-                          <span className={`text-xs font-medium ${
-                            allTasksForDay.some(t => t.status === 'Completed')
-                              ? 'text-[var(--success)]'
-                              : 'text-[var(--ink-muted)]'
-                          }`}>
-                            {allTasksForDay.filter(t => t.status === 'Completed').length}/{allTasksForDay.length}
+                      <span className="relative grid h-10 w-10 place-items-center md:h-14 md:w-14">
+                        {isCurrentMonth && !isFuture && (isToday || done + missed > 0) && (
+                          <Ring value={done + missed > 0 ? done / (done + missed) : 0} size={56} stroke={6.5} className="calendar-ring absolute inset-0 h-full w-full" />
+                        )}
+                        <span className={`relative text-sm font-bold tabular-nums md:text-base ${
+                          isToday ? 'text-[var(--action)]' : isCurrentMonth ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'
+                        }`}>
+                          {day.getDate()}
+                        </span>
+                        {isCurrentMonth && isFuture && missed > 0 && (
+                          <span className="absolute bottom-0.5 flex gap-1 md:bottom-1.5" aria-hidden="true">
+                            {Array.from({ length: Math.min(3, missed) }, (_, dot) => (
+                              <span key={dot} className="h-1.5 w-1.5 rounded-full bg-[var(--ink-muted)]" />
+                            ))}
                           </span>
-                        </div>
-                      )}
+                        )}
+                      </span>
                     </button>
                   );
                 })}
@@ -768,7 +688,7 @@ export function Calendar() {
           {viewMode !== 'month' && (
             <div className="space-y-4">
               {/* Collapsed so the schedule stays on the first screen. */}
-              <details className="group border-y border-[var(--rule)] lg:hidden">
+              <details className="group rounded-2xl bg-[var(--surface-subtle)] lg:hidden">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-[var(--action)]">
                   <span>Tasks to schedule ({allTasks.filter(isUnscheduledTask).length})</span>
                   <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
@@ -790,8 +710,8 @@ export function Calendar() {
                 onInlineCreate={openInlineCreate}
               />
               {inlineCreateDate && visibleScheduleDays.some((day) => getLocalDateString(day) === inlineCreateDate) && (
-                <div className="border-y border-[var(--action)] bg-[var(--action-soft)] p-3">
-                  <p className="mb-2 text-xs font-medium text-[var(--action)]">
+                <div className="rounded-2xl bg-[var(--surface-subtle)] p-4">
+                  <p className="mb-2 text-sm font-semibold">
                     New task · {inlineCreateDate}{inlineCreateTime ? ` at ${inlineCreateTime}` : ''}
                   </p>
                   <InlineCreateInput dateStr={inlineCreateDate} />
@@ -803,7 +723,7 @@ export function Calendar() {
 
         {/* ── AI SUGGESTIONS PANEL ── */}
         {aiPanelOpen && (
-          <section className="border-y border-[var(--warning)] bg-[var(--surface)] p-5">
+          <section className="panel p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[var(--warning)]" />
@@ -814,7 +734,7 @@ export function Calendar() {
               <button
                 aria-label="Close"
                 onClick={() => setAiPanelOpen(false)}
-                className="ui-control flex h-9 w-9 items-center justify-center text-[var(--ink-muted)] transition-colors hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
+                className="ui-control flex h-10 w-10 items-center justify-center text-[var(--ink-muted)] transition-colors hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -863,7 +783,7 @@ export function Calendar() {
                       {suggestion.taskId && (
                         <button
                           onClick={() => acceptSuggestion(suggestion)}
-                          className="ui-control flex h-9 w-9 items-center justify-center border border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)] transition-colors hover:bg-[var(--state-hover)]"
+                          className="ui-control flex h-10 w-10 items-center justify-center border border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)] transition-colors hover:bg-[var(--state-hover)]"
                           title="Accept suggestion"
                           aria-label="Accept suggestion"
                         >
@@ -872,7 +792,7 @@ export function Calendar() {
                       )}
                       <button
                         onClick={() => dismissSuggestion(suggestion.taskTitle)}
-                        className="ui-control flex h-9 w-9 items-center justify-center border border-[var(--rule)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
+                        className="ui-control flex h-10 w-10 items-center justify-center border border-[var(--rule)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
                         title="Dismiss suggestion"
                         aria-label="Dismiss suggestion"
                       >
@@ -886,151 +806,76 @@ export function Calendar() {
           </section>
         )}
 
-        {/* Selected day detail panel */}
-        <section className="border-t border-[var(--rule)] py-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold tracking-[-0.015em] text-[var(--ink)]">
-              {selectedDateLabel}
-            </h2>
+      </div>
+
+      <div className="min-w-0 space-y-6">
+        <section aria-label={selectedDateLabel}>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="section-title">{selectedDateLabel}</h2>
             <button
+              type="button"
               onClick={() => openInlineCreate(selectedDateStr)}
-              className="ui-control flex h-10 w-10 items-center justify-center text-[var(--action)] transition-colors hover:bg-[var(--action-soft)]"
+              className="flex h-12 w-12 items-center justify-center rounded-full text-[var(--action)] hover:bg-[var(--action-soft)]"
               title="Add calendar block"
               aria-label={`Add calendar block on ${selectedDateLabel}`}
             >
-              <Plus className="w-4 h-4" />
+              <Plus size={20} aria-hidden="true" />
             </button>
           </div>
 
           {viewMode === 'month' && <InlineCreateInput dateStr={selectedDateStr} />}
 
-          {!hasActivity && inlineCreateDate !== selectedDateStr ? (
-            <div className="py-4 text-sm text-[var(--ink-muted)]">
-              <p>No calendar blocks or activity.</p>
-              <button type="button" onClick={() => openInlineCreate(selectedDateStr)} className="mt-2 font-medium text-[var(--action)] hover:underline">
-                Add a calendar block
-              </button>
-            </div>
+          {!hasActivity ? (
+            inlineCreateDate !== selectedDateStr && (
+              <div className="panel p-6">
+                <p className="font-semibold">Nothing here yet</p>
+                <button type="button" onClick={() => openInlineCreate(selectedDateStr)} className="mt-1 min-h-12 font-semibold text-[var(--action)] hover:underline">
+                  Add something
+                </button>
+              </div>
+            )
           ) : (
-            <div className="space-y-4">
-              {/* Completed tasks */}
-              {selectedCompleted.length > 0 && (
-                <div>
-                  <div className="mb-2 flex items-center gap-2 border-b border-[var(--rule)] pb-1 text-xs font-medium uppercase tracking-wide text-[var(--ink-muted)]">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Completed ({selectedCompleted.length})
-                  </div>
-                  <ul className="space-y-2">
-                    {selectedCompleted.map((t) => (
-                      <li key={t.id} className="flex items-center gap-2">
-                        <span className={`h-2 w-2 rounded-full ${CATEGORY_DOT_COLOR[t.category]}`} />
-                        <span className="text-sm text-[var(--ink-secondary)]">{t.title}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Focused/planned tasks */}
-              {selectedFocused.length > 0 && (
-                <div>
-                  <div className="mb-2 flex items-center gap-2 border-b border-[var(--rule)] pb-1 text-xs font-medium uppercase tracking-wide text-[var(--ink-muted)]">
-                    <CalendarDays className="w-3.5 h-3.5" />
-                    Calendar blocks ({selectedFocused.length})
-                  </div>
-                  <ul className="space-y-2">
-                    {selectedFocused.map((t) => (
-                      <li key={t.id} className="flex items-center gap-2">
-                        <span className={`h-2 w-2 rounded-full ${CATEGORY_DOT_COLOR[t.category]}`} />
-                        <span className="text-sm text-[var(--ink-secondary)]">{t.title}</span>
-                        <span className="ml-auto text-xs text-[var(--ink-muted)]">{t.status}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Created tasks (pending, not focused) */}
-              {selectedCreated.length > 0 && (
-                <div>
-                  <div className="mb-2 flex items-center gap-2 border-b border-[var(--rule)] pb-1 text-xs font-medium uppercase tracking-wide text-[var(--ink-muted)]">
-                    <Circle className="w-3.5 h-3.5" />
-                    Created ({selectedCreated.length})
-                  </div>
-                  <ul className="space-y-2">
-                    {selectedCreated.map((t) => (
-                      <li key={t.id} className="flex items-center gap-2">
-                        <span className={`h-2 w-2 rounded-full ${CATEGORY_DOT_COLOR[t.category]}`} />
-                        <span className="text-sm text-[var(--ink-secondary)]">{t.title}</span>
-                        <span className="ml-auto text-xs text-[var(--ink-muted)]">{t.status}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Due tasks */}
-              {selectedDue.length > 0 && (
-                <div>
-                  <div className="mb-2 flex items-center gap-2 border-b border-[var(--rule)] pb-1 text-xs font-medium uppercase tracking-wide text-[var(--ink-muted)]">
-                    <Clock className="w-3.5 h-3.5" />
-                    Due ({selectedDue.length})
-                  </div>
-                  <ul className="space-y-2">
-                    {selectedDue.map((t) => (
-                      <li key={t.id} className="flex items-center gap-2">
-                        <Circle className={`h-3 w-3 ${t.status === 'Completed' ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`} />
-                        <span className="text-sm text-[var(--ink-secondary)]">{t.title}</span>
-                        <span className={`ml-auto text-xs ${t.status === 'Completed' ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
-                          {t.status}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Habits */}
-              {selectedHabits.length > 0 && (
-                <div>
-                  <div className="mb-2 flex items-center gap-2 border-b border-[var(--rule)] pb-1 text-xs font-medium uppercase tracking-wide text-[var(--ink-muted)]">
-                    <Flame className="w-3.5 h-3.5" />
-                    Habits ({selectedHabits.length})
-                  </div>
-                  <ul className="space-y-2">
-                    {selectedHabits.map((h, i) => (
-                      <li key={i} className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" />
-                        <span className="text-sm text-[var(--ink-secondary)]">{h.habitName}</span>
-                        <span className="ml-auto text-xs text-[var(--ink-muted)]">×{h.value}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+            <div className="panel mt-2 px-6 py-2">
+              <ul>
+                {selectedOpen.map((t) => (
+                  <li key={t.id} className="border-b border-[var(--rule)] last:border-b-0">
+                    <button type="button" onClick={() => openScheduleTask(t, selectedDateStr)} className="flex min-h-12 w-full items-center gap-3 py-2 text-left font-semibold">
+                      <span className="h-[1.375rem] w-[1.375rem] shrink-0 rounded-full border-2 border-[var(--control-rule)]" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">{t.title}</span>
+                      {t.scheduledTime && getScheduledDate(t) === selectedDateStr
+                        ? <span className="shrink-0 text-sm font-medium tabular-nums text-[var(--ink-muted)]">{formatTimeOfDay(t.scheduledTime)}</span>
+                        : getScheduledDate(t) !== selectedDateStr && <span className="shrink-0 text-sm font-medium text-[var(--ink-muted)]">Due</span>}
+                    </button>
+                  </li>
+                ))}
+                {[
+                  ...selectedCompleted.map(t => ({ key: t.id, name: t.title })),
+                  ...selectedHabits.map(h => ({ key: `habit-${h.habitName}`, name: h.habitName })),
+                ].map(({ key, name }) => (
+                  <li key={key} className="flex min-h-12 items-center gap-3 border-b border-[var(--rule)] py-2 last:border-b-0">
+                    <span className="flex h-[1.375rem] w-[1.375rem] shrink-0 items-center justify-center rounded-full bg-[var(--fill)] text-[var(--fill-ink)]">
+                      <Check size={13} strokeWidth={4} aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1 text-[var(--ink-muted)]">{name}<span className="sr-only"> done</span></span>
+                  </li>
+                ))}
+              </ul>
 
               {/* Daily Check-In */}
               {selectedCheckIn && (
-                <div>
-                  <div className="mb-2 flex items-center gap-2 border-b border-[var(--rule)] pb-1 text-xs font-medium uppercase tracking-wide text-[var(--ink-muted)]">
-                    <BookOpen className="w-3.5 h-3.5" />
-                    Check-In
+                <div className="py-3">
+                  <h3 className="flex justify-between font-bold">
+                    Check-in
                     {selectedCheckIn.energyLevel && (
-                      <span className={`ml-auto border px-2 py-1 normal-case tracking-normal ${
-                        selectedCheckIn.energyLevel <= 3 ? 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]'
-                        : selectedCheckIn.energyLevel <= 6 ? 'border-[var(--warning)] bg-[var(--warning-soft)] text-[var(--warning)]'
-                        : 'border-[var(--success)] bg-[var(--success-soft)] text-[var(--success)]'
-                      }`}>
-                        Energy {selectedCheckIn.energyLevel}/10
-                      </span>
+                      <span className="font-medium tabular-nums text-[var(--ink-muted)]">Energy {selectedCheckIn.energyLevel} of 10</span>
                     )}
-                  </div>
-                  <div className="space-y-2">
+                  </h3>
+                  <div className="mt-2 space-y-3">
                     {[
-                      { html: selectedCheckIn.wins, Icon: Trophy, color: 'text-[var(--success)]', label: 'Wins' },
-                      { html: selectedCheckIn.challenges, Icon: TriangleAlert, color: 'text-[var(--danger)]', label: 'Challenges' },
-                      { html: selectedCheckIn.learnings, Icon: Lightbulb, color: 'text-[var(--warning)]', label: 'Learnings' },
-                      { html: selectedCheckIn.tomorrowFocus, Icon: Crosshair, color: 'text-[var(--action)]', label: 'Focus' },
+                      { html: selectedCheckIn.wins, label: 'Wins' },
+                      { html: selectedCheckIn.challenges, label: 'Challenges' },
+                      { html: selectedCheckIn.learnings, label: 'Learnings' },
+                      { html: selectedCheckIn.tomorrowFocus, label: 'Focus' },
                     ].filter(s => s.html).map((section) => {
                       const el = document.createElement('div');
                       el.innerHTML = section.html!;
@@ -1040,13 +885,10 @@ export function Calendar() {
                         : (el.textContent || '').split('\n').map(s => s.trim()).filter(Boolean);
                       if (lines.length === 0) return null;
                       return (
-                        <div key={section.label} className="border-b border-[var(--rule)] pb-2 last:border-0">
-                          <p className={`mb-1 flex items-center gap-1 text-xs font-medium ${section.color}`}>
-                            <section.Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                            {section.label}
-                          </p>
+                        <div key={section.label}>
+                          <p className="text-sm font-semibold">{section.label}</p>
                           {lines.map((line, i) => (
-                            <p key={i} className="pl-5 text-xs text-[var(--ink-secondary)]">
+                            <p key={i} className="text-sm text-[var(--ink-muted)]">
                               {line}
                             </p>
                           ))}
@@ -1059,11 +901,8 @@ export function Calendar() {
             </div>
           )}
         </section>
-      </div>
 
-      {/* ── UNSCHEDULED TASK SIDEBAR (desktop only) ── */}
-      <div className="hidden w-80 shrink-0 lg:block">
-        <div className="sticky top-6">
+        <div className="hidden lg:block">
           <UnscheduledTaskSidebar
             tasks={allTasks}
             goals={goals}
@@ -1071,6 +910,7 @@ export function Calendar() {
             onOpenTask={(task) => openScheduleTask(task)}
           />
         </div>
+      </div>
       </div>
 
       <ScheduleTaskSheet

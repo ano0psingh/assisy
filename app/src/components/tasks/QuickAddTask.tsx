@@ -13,11 +13,11 @@ export function QuickAddTask() {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="btn-primary flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] text-[0.9375rem] font-semibold"
+        className="flex min-h-12 w-full items-center justify-center gap-4 rounded-[var(--radius-md)] glass px-3 font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-inset)] lg:justify-start"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
       >
-        <Plus size={18} aria-hidden="true" />
+        <Plus size={21} strokeWidth={2.6} aria-hidden="true" />
         <span className="sr-only lg:not-sr-only">Add</span>
       </button>
     </QuickCapture>

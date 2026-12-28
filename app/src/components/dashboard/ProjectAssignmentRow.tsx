@@ -44,14 +44,14 @@ export function ProjectAssignmentRow({
           title={`${task.status} — next: ${nextStatus}`}
           className="-m-3 flex items-center p-3 justify-center text-[var(--ink-muted)]"
         >
-          <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 ${
+          <span className={`flex task-check h-[26px] w-[26px] items-center justify-center rounded-full border-[2.5px] ${
             isDone
-              ? 'border-[var(--action)] bg-[var(--action)] text-[var(--action-ink)]'
+              ? 'task-check--done border-[var(--fill)] bg-[var(--fill)] text-[var(--fill-ink)]'
               : task.status === 'In Progress'
                 ? 'border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]'
                 : 'border-[var(--control-rule)]'
           }`}>
-            {isDone ? <Check size={12} strokeWidth={3} /> : task.status === 'In Progress' ? <Play size={9} fill="currentColor" /> : null}
+            {isDone ? <Check size={15} strokeWidth={4} /> : task.status === 'In Progress' ? <Play size={9} fill="currentColor" /> : null}
           </span>
         </button>
 
@@ -59,7 +59,7 @@ export function ProjectAssignmentRow({
           <button
             type="button"
             onClick={onEdit}
-            className={`line-clamp-2 text-left font-medium hover:text-[var(--action)] ${isDone ? 'text-[var(--ink-muted)] line-through' : 'text-[var(--ink)]'}`}
+            className={`line-clamp-2 text-left text-[1.0625rem] font-semibold leading-snug hover:text-[var(--action)] ${isDone ? 'text-[var(--ink-muted)] line-through' : 'text-[var(--ink)]'}`}
           >
             {task.title}
           </button>
@@ -84,7 +84,7 @@ export function ProjectAssignmentRow({
             onClick={onEdit}
             aria-label={`Edit "${task.title}"`}
             title="Edit task"
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--action)]"
+            className="flex min-h-12 min-w-12 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--action)]"
           >
             <Pencil size={15} />
           </button>
@@ -93,7 +93,7 @@ export function ProjectAssignmentRow({
             onClick={onRemoveFromToday}
             aria-label={`Remove "${task.title}" from Today`}
             title="Remove from Today"
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
+            className="flex min-h-12 min-w-12 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
           >
             <CalendarMinus size={16} />
           </button>

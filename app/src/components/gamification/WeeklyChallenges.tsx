@@ -35,8 +35,8 @@ function getWeekKey(): string {
 const CHALLENGE_ICONS = [Swords, Shield, Crown];
 const CHALLENGE_COLORS = [
   { bg: 'bg-[var(--danger-soft)]', border: 'border-[var(--danger)]', text: 'text-[var(--danger)]', badgeBg: 'bg-[var(--danger-soft)]', badgeText: 'text-[var(--danger)]', light: { bg: 'bg-[var(--danger-soft)]', border: 'border-[var(--danger)]', text: 'text-[var(--danger)]', badgeBg: 'bg-[var(--danger-soft)]', badgeText: 'text-[var(--danger)]' } },
-  { bg: 'bg-[var(--action)]/15', border: 'border-blue-500/25', text: 'text-[var(--action)]', badgeBg: 'bg-[var(--action-soft)]', badgeText: 'text-[var(--action)]', light: { bg: 'bg-[var(--action-soft)]', border: 'border-[var(--action)]', text: 'text-[var(--action)]', badgeBg: 'bg-[var(--action-soft)]', badgeText: 'text-[var(--action)]' } },
-  { bg: 'bg-[var(--warning-soft)]', border: 'border-amber-500/25', text: 'text-[var(--warning)]', badgeBg: 'bg-[var(--warning-soft)]', badgeText: 'text-[var(--warning)]', light: { bg: 'bg-[var(--warning-soft)]', border: 'border-[var(--warning)]', text: 'text-[var(--warning)]', badgeBg: 'bg-[var(--warning-soft)]', badgeText: 'text-[var(--warning)]' } },
+  { bg: 'bg-[var(--action)]/15', border: 'border-[var(--action)]', text: 'text-[var(--action)]', badgeBg: 'bg-[var(--action-soft)]', badgeText: 'text-[var(--action)]', light: { bg: 'bg-[var(--action-soft)]', border: 'border-[var(--action)]', text: 'text-[var(--action)]', badgeBg: 'bg-[var(--action-soft)]', badgeText: 'text-[var(--action)]' } },
+  { bg: 'bg-[var(--warning-soft)]', border: 'border-[var(--warning)]', text: 'text-[var(--warning)]', badgeBg: 'bg-[var(--warning-soft)]', badgeText: 'text-[var(--warning)]', light: { bg: 'bg-[var(--warning-soft)]', border: 'border-[var(--warning)]', text: 'text-[var(--warning)]', badgeBg: 'bg-[var(--warning-soft)]', badgeText: 'text-[var(--warning)]' } },
 ];
 
 export function WeeklyChallenges() {
@@ -111,7 +111,7 @@ export function WeeklyChallenges() {
 
   if (challenges.length === 0) {
     return (
-      <div className="border-y border-[var(--rule-strong)] bg-[var(--surface-raised)] p-4">
+      <div className="panel p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Swords size={18} className={'text-[var(--warning)]'} />
@@ -138,7 +138,7 @@ export function WeeklyChallenges() {
   const completedCount = completed.filter(Boolean).length;
 
   return (
-    <div className="overflow-hidden border-y border-[var(--rule-strong)] bg-[var(--surface-raised)]">
+    <div className="overflow-hidden panel">
       <div className={`flex items-center justify-between px-4 py-3 border-b border-[var(--rule)]`}>
         <div className="flex items-center gap-2">
           <Swords size={18} className={'text-[var(--warning)]'} />
@@ -148,7 +148,7 @@ export function WeeklyChallenges() {
         <button
           onClick={generateChallenges}
           disabled={loading}
-          className={`p-2 rounded-sm transition-colors hover:bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-secondary)] dark:hover:text-white`}
+          className={`p-2 rounded-sm transition-colors hover:bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]`}
           title="Regenerate challenges"
         >
           {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
@@ -175,7 +175,7 @@ export function WeeklyChallenges() {
                   : `${c.bg} ${c.border}`
               }`}
             >
-              <div className={`w-9 h-9 rounded-sm flex items-center justify-center flex-shrink-0 ${
+              <div className={`w-10 h-10 rounded-sm flex items-center justify-center flex-shrink-0 ${
                 done
                   ? 'bg-[var(--success-soft)]'
                   : c.badgeBg

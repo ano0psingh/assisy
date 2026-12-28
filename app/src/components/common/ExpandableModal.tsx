@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useId, type ReactNode } from 'react';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { setOverlayEnvironment } from '../../lib/overlayEnvironment';
 import { X, Maximize2, Minimize2 } from 'lucide-react';
 
 interface ExpandableModalProps {
@@ -16,50 +17,6 @@ interface ExpandableModalProps {
 
 const DISMISS_THRESHOLD = 100;
 const VELOCITY_THRESHOLD = 0.5;
-const FLOATING_NAV_SELECTOR = '.bottom-nav-bar, [data-floating-navigation]';
-let openOverlayCount = 0;
-const hiddenNavigation = new Map<HTMLElement, {
-  ariaHidden: string | null;
-  inert: boolean;
-  visibility: string;
-  pointerEvents: string;
-}>();
-
-function setOverlayEnvironment(open: boolean) {
-  if (open) {
-    openOverlayCount += 1;
-    if (openOverlayCount > 1) return;
-    document.documentElement.setAttribute('data-modal-open', 'true');
-    document.body.setAttribute('data-overlay-open', 'true');
-    document.querySelectorAll<HTMLElement>(FLOATING_NAV_SELECTOR).forEach((element) => {
-      hiddenNavigation.set(element, {
-        ariaHidden: element.getAttribute('aria-hidden'),
-        inert: element.inert,
-        visibility: element.style.visibility,
-        pointerEvents: element.style.pointerEvents,
-      });
-      element.setAttribute('aria-hidden', 'true');
-      element.inert = true;
-      element.style.visibility = 'hidden';
-      element.style.pointerEvents = 'none';
-    });
-    return;
-  }
-
-  openOverlayCount = Math.max(0, openOverlayCount - 1);
-  if (openOverlayCount > 0) return;
-  document.documentElement.removeAttribute('data-modal-open');
-  document.body.removeAttribute('data-overlay-open');
-  hiddenNavigation.forEach((previous, element) => {
-    if (previous.ariaHidden === null) element.removeAttribute('aria-hidden');
-    else element.setAttribute('aria-hidden', previous.ariaHidden);
-    element.inert = previous.inert;
-    element.style.visibility = previous.visibility;
-    element.style.pointerEvents = previous.pointerEvents;
-  });
-  hiddenNavigation.clear();
-}
-
 export function ExpandableModal(props: ExpandableModalProps) {
   if (!props.isOpen) return null;
   return <OpenExpandableModal {...props} />;
@@ -149,17 +106,15 @@ function OpenExpandableModal({
       onTouchMove={handleDragMove}
       onTouchEnd={handleDragEnd}
     >
-      <div className="h-1 w-9 rounded-full bg-[var(--rule-strong)]" />
+      <div className="h-1 w-10 rounded-full bg-[var(--rule-strong)]" />
     </div>
   );
 
   const header = (
-    <div className="flex flex-shrink-0 items-center justify-between border-b border-[var(--rule)] px-5 py-4 sm:px-6">
+    <div className="flex flex-shrink-0 items-center justify-between px-6 pb-2 pt-4">
       <div className="flex min-w-0 items-center gap-3">
         {icon && (
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]">
-            {icon}
-          </div>
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center text-[var(--action)]" aria-hidden="true">{icon}</span>
         )}
         <h2 id={titleId} className="truncate text-xl font-bold tracking-[-0.015em] text-[var(--ink)]">
           {title}
@@ -172,7 +127,7 @@ function OpenExpandableModal({
             onClick={() => setIsFullScreen(!isFullScreen)}
             title={isFullScreen ? 'Exit full screen (Esc)' : 'Full screen'}
             aria-label={isFullScreen ? 'Exit full screen' : 'Expand to full screen'}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
+            className="flex min-h-12 min-w-12 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
           >
             {isFullScreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
@@ -182,7 +137,7 @@ function OpenExpandableModal({
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--ink-muted)] transition-colors hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
+            className="flex min-h-12 min-w-12 items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
           >
             <X size={20} />
           </button>
@@ -192,14 +147,14 @@ function OpenExpandableModal({
   );
 
   const footerEl = footer ? (
-    <div className="safe-area-pb flex-shrink-0 border-t border-[var(--rule)] bg-[var(--surface)] px-5 py-4 sm:px-6">
+    <div className="safe-area-pb flex-shrink-0 border-t border-[var(--rule)] px-6 py-4">
       {footer}
     </div>
   ) : null;
 
   if (isFullScreen) {
     return (
-      <div className="fixed inset-0 z-[60] flex flex-col">
+      <div className="fixed inset-0 z-[60] !m-0 flex flex-col">
         <div className="absolute inset-0 bg-[var(--canvas)]" />
         <div
           ref={dialogRef}
@@ -222,7 +177,7 @@ function OpenExpandableModal({
   const backdropOpacity = Math.max(0, 1 - dragY / 400);
 
   return (
-    <div className="fixed inset-0 z-[60] flex animate-fade-in items-end justify-center sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-[60] !m-0 flex animate-fade-in items-end justify-center sm:items-center sm:p-4">
       <div
         className="ui-overlay absolute inset-0"
         style={{ opacity: backdropOpacity }}
@@ -234,7 +189,7 @@ function OpenExpandableModal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative flex max-h-[92vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-[var(--radius-xl)] border border-[var(--rule-strong)] bg-[var(--surface-raised)] shadow-[var(--shadow-elevated)] outline-none sm:max-h-[90vh] sm:rounded-[var(--radius-lg)] ${
+        className={`relative flex max-h-[92vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-[2rem] bg-[var(--surface-raised)] shadow-[var(--shadow-elevated)] outline-none sm:max-h-[90vh] sm:rounded-[2rem] ${
           dismissing ? '' : 'animate-slide-up'
         }`}
         style={{

@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { useTheme } from '../../context/ThemeContext';
-import { LogIn, Mail, Lock, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { setOverlayEnvironment } from '../../lib/overlayEnvironment';
 import { IconButton } from '../ui';
 
 interface LoginModalProps {
@@ -10,8 +11,6 @@ interface LoginModalProps {
 }
 
 export function LoginModal({ isOpen, onClose }: LoginModalProps) {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   const { signInWithEmail, signUpWithEmail, signInWithGoogle, isConfigured } = useAuth();
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
@@ -20,6 +19,19 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState('');
+
+  const dialogRef = useDialogFocus<HTMLDivElement>(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    setOverlayEnvironment(true);
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      setOverlayEnvironment(false);
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [isOpen, onClose]);
 
   const reset = () => {
     setEmail('');
@@ -69,31 +81,26 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   if (!isOpen) return null;
   if (!isConfigured) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className={`absolute inset-0 bg-slate-900/50 dark:bg-black/70`} onClick={onClose} />
-        <div className={`relative rounded-2xl p-6 max-w-sm w-full bg-white border border-slate-200 dark:bg-slate-900 dark:border-white/10`}>
-          <p className={`text-sm text-slate-500 dark:text-gray-400`}>
+      <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div className="absolute inset-0 bg-[var(--surface-overlay)]" onClick={onClose} />
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Sign in" tabIndex={-1} className="relative max-h-full w-full max-w-sm p-6 overflow-y-auto rounded-[2rem] bg-[var(--surface-raised)] text-[var(--ink)] shadow-[var(--shadow-elevated)] outline-none">
+          <p className={`text-sm text-[var(--ink-muted)] `}>
             Sign-in is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local. See SUPABASE_SETUP.md.
           </p>
-          <button onClick={onClose} className="mt-4 btn-primary px-4 py-2 rounded-lg text-sm">Close</button>
+          <button onClick={onClose} className="mt-4 btn-primary px-4 py-2 rounded-full text-sm">Close</button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className={`absolute inset-0 bg-slate-900/50 dark:bg-black/70`} onClick={onClose} />
-      <div className={`relative rounded-2xl max-w-sm w-full overflow-hidden bg-white border border-slate-200 dark:bg-slate-900 dark:border-white/10`}>
-        <div className={`flex items-center justify-between p-6 border-b border-slate-100 dark:border-white/10`}>
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center bg-violet-100 dark:bg-violet-500/20`}>
-              <LogIn className={`w-5 h-5 text-violet-600 dark:text-violet-400`} />
-            </div>
-            <div>
-              <h2 className={`font-semibold text-slate-800 dark:text-white`}>Sign in</h2>
-              <p className={`text-xs text-slate-500 dark:text-gray-500`}>Sync your data across devices</p>
-            </div>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-[var(--surface-overlay)]" onClick={onClose} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Sign in" tabIndex={-1} className="relative max-h-full w-full max-w-sm overflow-y-auto rounded-[2rem] bg-[var(--surface-raised)] text-[var(--ink)] shadow-[var(--shadow-elevated)] outline-none">
+        <div className="flex items-start justify-between gap-4 px-6 pt-6">
+          <div>
+            <h2 className="text-3xl">{mode === 'signin' ? 'Sign in' : 'Sign up'}</h2>
+            <p className="mt-2 text-[var(--ink-muted)]">Keep everything in sync on all your devices.</p>
           </div>
           <IconButton
             icon={X}
@@ -104,83 +111,64 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => { setMode('signin'); setError(''); setSuccess(''); }}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium ${mode === 'signin' ? ('bg-violet-50 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400') : ('text-slate-500 hover:bg-slate-50 dark:text-gray-500 dark:hover:bg-white/5')}`}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMode('signup'); setError(''); setSuccess(''); }}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium ${mode === 'signup' ? ('bg-violet-50 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400') : ('text-slate-500 hover:bg-slate-50 dark:text-gray-500 dark:hover:bg-white/5')}`}
-            >
-              Sign up
-            </button>
+          <div className="segmented option-pills !bg-[var(--surface-subtle)]" role="group" aria-label="Account">
+            {([['signin', 'Sign in'], ['signup', 'Sign up']] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={mode === value}
+                onClick={() => { setMode(value); setError(''); setSuccess(''); }}
+                className={`px-3 text-sm ${mode === value ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
           <div>
-            <label className={`block text-xs font-medium mb-2 text-slate-500 dark:text-gray-400`}>Email</label>
-            <div className="relative">
-              <Mail className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-gray-500`} />
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className={`w-full pl-8 pr-3 py-3 rounded-lg text-sm outline-none border ${
-                  'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400 dark:bg-white/5 dark:border-white/10 dark:text-white dark:placeholder-gray-600'
-                }`}
-              />
-            </div>
+            <label htmlFor="auth-email" className="mb-2 block text-sm font-semibold text-[var(--ink-secondary)]">Email</label>
+            <input
+              id="auth-email"
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              className="ui-field-control block w-full px-4 text-base text-[var(--ink)]"
+            />
           </div>
 
           <div>
-            <label className={`block text-xs font-medium mb-2 text-slate-500 dark:text-gray-400`}>Password</label>
-            <div className="relative">
-              <Lock className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-gray-500`} />
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className={`w-full pl-8 pr-3 py-3 rounded-lg text-sm outline-none border ${
-                  'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400 dark:bg-white/5 dark:border-white/10 dark:text-white dark:placeholder-gray-600'
-                }`}
-              />
-            </div>
+            <label htmlFor="auth-password" className="mb-2 block text-sm font-semibold text-[var(--ink-secondary)]">Password</label>
+            <input
+              id="auth-password"
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="••••••••"
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              className="ui-field-control block w-full px-4 text-base text-[var(--ink)]"
+            />
           </div>
 
-          {error && <p className="text-sm text-red-500">{error}</p>}
-          {success && <p className="text-sm text-emerald-500">{success}</p>}
+          {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
+          {success && <p role="status" className="text-sm text-[var(--success)]">{success}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-3 rounded-lg text-sm font-medium disabled:opacity-50"
+            className="btn-primary min-h-12 w-full rounded-full font-semibold disabled:opacity-50"
           >
             {loading ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Create account'}
           </button>
-
-          <div className="relative">
-            <div className={`absolute inset-0 flex items-center ${isDark ? '' : ''}`}>
-              <span className={`flex-1 border-t border-slate-200 dark:border-white/10`} />
-              <span className={`px-2 text-xs text-slate-400 dark:text-gray-500`}>or</span>
-              <span className={`flex-1 border-t border-slate-200 dark:border-white/10`} />
-            </div>
-          </div>
 
           <button
             type="button"
             onClick={handleGoogle}
             disabled={loading}
-            className={`w-full flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-medium border ${
-              'border-slate-200 hover:bg-slate-50 text-slate-700 dark:border-white/10 dark:hover:bg-white/5 dark:text-gray-300'
-            } disabled:opacity-50`}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--surface-inset)] font-semibold text-[var(--ink)] disabled:opacity-50"
           >
-            <svg className="w-5 h-5" viewBox="0 0 24 24">
+            <svg className="w-5 h-5" aria-hidden="true" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>

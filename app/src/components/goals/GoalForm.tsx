@@ -121,7 +121,7 @@ function OpenGoalForm({ onSubmit, onCancel, isOpen, editingGoal, availableParent
                 ? cat === 'Personal'
                   ? 'bg-[var(--action-soft)] text-[var(--action)] border-[var(--action)]'
                   : cat === 'Financial'
-                  ? 'bg-[var(--success-soft)] text-[var(--success)] border-[var(--success)]'
+                  ? 'bg-[var(--action-soft)] text-[var(--action)] border-[var(--action)]'
                   : 'bg-[var(--surface-subtle)] text-[var(--ink-secondary)] border-[var(--rule-strong)]'
                 : 'bg-[var(--surface)] text-[var(--ink-muted)] border-[var(--rule)] hover:bg-[var(--surface)]'
             }`}
@@ -209,7 +209,7 @@ function OpenGoalForm({ onSubmit, onCancel, isOpen, editingGoal, availableParent
               {notesField(true)}
             </div>
             <div className={`w-80 flex-shrink-0 p-6 space-y-6 bg-[var(--surface)]`}>
-              <h3 className={`text-xs font-semibold uppercase tracking-wider mb-4 text-[var(--ink-muted)]`}>Goal details</h3>
+              <h3 className={`text-xs font-semibold mb-4 text-[var(--ink-muted)]`}>Goal details</h3>
               {categoryField}
               {planningFields}
               {parentGoalField}

@@ -44,23 +44,18 @@ export function Plan() {
       : <Goals />;
 
   return (
-    <main className="space-y-0">
-      <header className="border-y border-[var(--rule-strong)] py-4">
-        <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Plan</h1>
-        <p className="mt-1 max-w-2xl text-sm text-[var(--ink-secondary)]">
-          Set the direction, organize the work, and build the routines that keep it moving.
-        </p>
+    <div className="relative space-y-6">
+      <header>
+        <h1 className="page-title">Plan</h1>
+        <p className="page-note">Goals, projects and the habits behind them</p>
       </header>
-      <div className="border-b border-[var(--rule)] bg-[var(--surface-subtle)]">
-        <PageTabs tabs={TABS} active={active} onChange={handleChange} label="Plan views" />
-      </div>
+      <PageTabs tabs={TABS} active={active} onChange={handleChange} label="Plan views" />
       <section
         role="tabpanel"
         aria-label={`${TABS.find(tab => tab.id === active)?.label} plan`}
-        className="bg-[var(--surface-raised)] px-3 py-5 sm:px-5"
       >
         {activePanel}
       </section>
-    </main>
+    </div>
   );
 }

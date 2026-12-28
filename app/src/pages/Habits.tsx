@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
-import { Flame, Plus, BookOpen, Zap, Sparkles, Loader2, AlertTriangle, ChevronDown, CheckCircle2, Layers, TrendingUp, Calendar, Trophy } from 'lucide-react';
+import { Plus, BookOpen, Zap, Sparkles, Loader2, AlertTriangle } from 'lucide-react';
 import { useHabitContext } from '../context/HabitContext';
 import { useGoalContext } from '../context/GoalContext';
 import { useGamification } from '../context/GamificationContext';
@@ -12,7 +12,7 @@ import { HabitForm } from '../components/habits/HabitForm';
 import { DailyCheckIn } from '../components/habits/DailyCheckIn';
 import { ContributionGraph } from '../components/habits/ContributionGraph';
 import { BodyMetrics } from '../components/habits/BodyMetrics';
-import { GoalTreeThumbnail } from '../components/goals/GoalTree';
+import { Ring } from '../components/ui/Ring';
 import { useUndo } from '../components/common/UndoToast';
 import { useBulkSelection } from '../hooks/useBulkSelection';
 import { BulkActionBar } from '../components/common/BulkActionBar';
@@ -20,12 +20,13 @@ import { BulkEditMenu, type BulkEditField } from '../components/common/BulkEditM
 import { SelectButton } from '../components/common/SelectionControls';
 import { Button } from '../components/ui';
 import { useFocusHighlight } from '../hooks/useFocusHighlight';
-import { usePersistentSet, usePersistentState } from '../hooks/usePersistentState';
+import { usePersistentState } from '../hooks/usePersistentState';
 import { pluralise } from '../lib/bulkUpdate';
+import { addLocalDays, getLocalDateString } from '../lib/dateUtils';
 import { askAI } from '../lib/ai';
 import { FEATURES, isExtraAIEnabled } from '../lib/features';
 import { formatAIText } from '../lib/formatAIText';
-import type { TrackingType, Habit, Goal } from '../types';
+import type { TrackingType, Habit } from '../types';
 
 const HABIT_BULK_FIELDS: BulkEditField[] = [
   {
@@ -74,8 +75,6 @@ export function Habits() {
   const [editingHabit, setEditingHabit] = useState<HabitWithLogs | null>(null);
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
   const [activityFilter, setActivityFilter] = usePersistentState<string>('assisy_habits_activity', '');
-  const [collapsedGroups, setCollapsedGroups] = usePersistentSet('assisy_habits_collapsed');
-  const [showCompleted, setShowCompleted] = usePersistentState('assisy_habits_show_completed', false);
 
   const [aiInsights, setAiInsights] = useState<string | null>(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
@@ -89,13 +88,8 @@ export function Habits() {
   const recentLogs = getRecentLogs(7);
   const recentLogs30 = getRecentLogs(30);
 
-  // Arriving from global search: drop the activity filter and reveal completed
-  // habits so the target is on screen.
-  const handleSearchFocus = useCallback(() => {
-    setActivityFilter('');
-    setShowCompleted(true);
-    setCollapsedGroups(new Set());
-  }, [setActivityFilter, setShowCompleted, setCollapsedGroups]);
+  // Every habit is always listed, so search only has to clear the graph filter.
+  const handleSearchFocus = useCallback(() => setActivityFilter(''), [setActivityFilter]);
   useFocusHighlight(handleSearchFocus);
 
   const isHabitCompleted = useCallback((h: HabitWithLogs) => {
@@ -143,42 +137,8 @@ export function Habits() {
     );
   };
 
-  const { todayCompletedCount, totalHabits, pendingByGoal, unlinkedPending, completedHabits } = useMemo(() => {
-    const completed: HabitWithLogs[] = [];
-    const pending: HabitWithLogs[] = [];
-
-    for (const h of habits) {
-      if (isHabitCompleted(h)) completed.push(h);
-      else pending.push(h);
-    }
-
-    const byGoal = new Map<string, { goal: Goal; habits: HabitWithLogs[] }>();
-    const unlinked: HabitWithLogs[] = [];
-
-    for (const h of pending) {
-      if (h.goalId) {
-        const goal = getGoalById(h.goalId);
-        if (goal) {
-          if (!byGoal.has(h.goalId)) byGoal.set(h.goalId, { goal, habits: [] });
-          byGoal.get(h.goalId)!.habits.push(h);
-        } else {
-          unlinked.push(h);
-        }
-      } else {
-        unlinked.push(h);
-      }
-    }
-
-    const sorted = [...byGoal.values()].sort((a, b) => a.goal.title.localeCompare(b.goal.title));
-
-    return {
-      todayCompletedCount: completed.length,
-      totalHabits: habits.length,
-      pendingByGoal: sorted,
-      unlinkedPending: unlinked,
-      completedHabits: completed,
-    };
-  }, [habits, isHabitCompleted, getGoalById]);
+  const totalHabits = habits.length;
+  const todayCompletedCount = habits.filter(isHabitCompleted).length;
 
   const filteredHabitsForGraph = useMemo(() => {
     if (!activityFilter) return habits;
@@ -318,351 +278,124 @@ export function Habits() {
     setIsCheckInOpen(false);
   };
 
-  const toggleGroup = (key: string) => {
-    setCollapsedGroups(prev => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
   const showHabitCoach = isExtraAIEnabled() && habits.length > 0;
 
-  const todayProgress = totalHabits > 0
-    ? Math.round((todayCompletedCount / totalHabits) * 100)
-    : 0;
+  const habitsLeft = totalHabits - todayCompletedCount;
+
+  // Share of habit-days met recently, and full days in a row. Today only counts
+  // towards the run once it is finished, so an open day does not reset it.
+  const record = useMemo(() => {
+    const dayMet = (back: number) => {
+      const date = getLocalDateString(addLocalDays(new Date(), -back));
+      return habits.filter(h => (h.logs.find(l => l.date === date)?.value ?? 0) >= (h.dailyTarget || 1)).length;
+    };
+    const rate = (days: number) => {
+      let done = 0;
+      for (let back = 0; back < days; back += 1) done += dayMet(back);
+      return habits.length > 0 ? Math.round((done / (days * habits.length)) * 100) : 0;
+    };
+    let fullDays = 0;
+    for (let back = 0; habits.length > 0 && back < 365; back += 1) {
+      if (dayMet(back) === habits.length) fullDays += 1;
+      else if (back > 0) break;
+    }
+    return { week: rate(7), month: rate(30), fullDays };
+  }, [habits]);
 
   return (
-    <div ref={containerRef} className="space-y-5">
+    <div ref={containerRef} className="space-y-6">
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={pullRefreshing} />
 
-      <header className="border-b-2 border-[var(--ink)] pb-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Habits</h1>
-            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-              Keep today’s practices moving, then review the pattern.
-            </p>
-            <p className="mt-2 text-xs tabular-nums text-[var(--ink-muted)]">
-              TODAY · {todayCompletedCount}/{totalHabits} DONE
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              icon={BookOpen}
-              onClick={() => setIsCheckInOpen(true)}
-              className={`${
-                checkedInToday
-                  ? '!border-[var(--success)] !bg-[var(--success-soft)] !text-[var(--success)]'
-                  : ''
-              }`}
-            >
-              {checkedInToday ? 'Update Check-In' : 'Daily Check-In'}
-            </Button>
-            <Button
-              variant="primary"
-              icon={Plus}
-              onClick={() => setIsHabitFormOpen(true)}
-            >
-              New Habit
-            </Button>
-            {habits.length > 0 && (
-              <SelectButton
-                active={selection.active}
-                onClick={() => selection.active ? selection.clear() : selection.start()}
-              />
-            )}
-          </div>
-        </div>
-        <div className="mt-3 flex items-center gap-3">
-          <div className="h-1.5 flex-1 overflow-hidden bg-[var(--surface-inset)]" role="progressbar" aria-label="Today's habit progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={todayProgress}>
-            <div className="h-full bg-[var(--action)] transition-[width]" style={{ width: `${todayProgress}%` }} />
-          </div>
-          <span className="w-10 text-right text-xs tabular-nums text-[var(--ink-muted)]">{todayProgress}%</span>
-        </div>
-      </header>
+      <h2 className="sr-only">Habits</h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="secondary"
+          icon={BookOpen}
+          onClick={() => setIsCheckInOpen(true)}
+          className={checkedInToday ? '!text-[var(--action)]' : ''}
+        >
+          {checkedInToday ? 'Update check-in' : 'Daily check-in'}
+        </Button>
+        {(habits.length > 3 || selection.active) && (
+          <SelectButton
+            active={selection.active}
+            onClick={() => selection.active ? selection.clear() : selection.start()}
+          />
+        )}
+        <Button variant="primary" icon={Plus} className="plan-create" onClick={() => setIsHabitFormOpen(true)}>New habit</Button>
+      </div>
 
-      {/* Habits grouped by goal */}
       {habits.length === 0 ? (
-        <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-6 text-center sm:p-10">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-md bg-[var(--warning-soft)]">
-            <Flame className="h-7 w-7 text-[var(--warning)]" />
+        <div className="panel flex flex-col items-start gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
+          <Ring value={0.25} size={100} stroke={13} className="w-24 shrink-0 md:w-36" />
+          <div>
+            <h3 className="text-2xl">Start with one small thing</h3>
+            <p className="mt-2 max-w-prose text-[var(--ink-muted)]">
+              Pick a habit you can do every day. Tick it off and watch the streak build.
+            </p>
+            <Button variant="primary" icon={Plus} className="mt-6" onClick={() => setIsHabitFormOpen(true)}>Create your first habit</Button>
           </div>
-          <h3 className={`text-lg font-semibold mb-2 text-[var(--ink)]`}>
-            No habits yet
-          </h3>
-          <p className={`mb-4 text-[var(--ink-muted)]`}>
-            Link habits to your goals and watch your trees grow!
-          </p>
-          <button
-            onClick={() => setIsHabitFormOpen(true)}
-            className="font-medium text-[var(--action)] hover:underline"
-          >
-            + Create your first habit
-          </button>
         </div>
       ) : (
-        <>
-          {/* Goal-grouped sections */}
-          {pendingByGoal.map(({ goal, habits: goalHabits }) => {
-            const isCollapsed = collapsedGroups.has(goal.id);
-            const booleanHabits = goalHabits.filter(h => h.trackingType === 'boolean');
-            const trackedHabits = goalHabits.filter(h => h.trackingType !== 'boolean');
-
-            return (
-              <section key={goal.id} className="space-y-2">
-                <button
-                  onClick={() => toggleGroup(goal.id)}
-                  className="flex min-h-14 w-full items-center gap-3 border-y border-[var(--rule)] bg-[var(--surface-subtle)] px-3 py-2 text-left transition-colors hover:bg-[var(--state-hover)]"
-                >
-                  <div className="w-8 h-8 flex-shrink-0">
-                    <GoalTreeThumbnail level={goal.level} theme={goal.theme} />
-                  </div>
-                  <div className="flex-1 min-w-0 text-left">
-                    <span className="block truncate text-sm font-semibold text-[var(--ink)]">
-                      {goal.title}
-                    </span>
-                    <span className="tabular-nums text-xs text-[var(--ink-muted)]">
-                      Lv.{goal.level} · {goalHabits.length} remaining
-                    </span>
-                  </div>
-                  <ChevronDown
-                    size={16}
-                    className={`transition-transform duration-200 text-[var(--ink-muted)] ${isCollapsed ? '-rotate-90' : ''}`}
-                  />
-                </button>
-
-                {!isCollapsed && (
-                  <div className="space-y-2">
-                    {booleanHabits.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mb-1">
-                        {booleanHabits.map(habit => (
-                          <HabitCard
-                            key={habit.id}
-                            habit={habit}
-                            todaysValue={getTodaysLog(habit.id)}
-                            onLog={handleLogWithXP} {...selectionProps(habit.id)}
-                            onDelete={deleteHabit}
-                            onEdit={handleEdit}
-                            compact
-                          />
-                        ))}
-                      </div>
-                    )}
-                    {trackedHabits.map(habit => (
-                      <HabitCard
-                        key={habit.id}
-                        habit={habit}
-                        todaysValue={getTodaysLog(habit.id)}
-                        onLog={handleLogWithXP} {...selectionProps(habit.id)}
-                        onDelete={deleteHabit}
-                        onEdit={handleEdit}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-
-          {/* Unlinked habits (no goal) */}
-          {unlinkedPending.length > 0 && (
-            <section className="space-y-2">
-              <button
-                onClick={() => toggleGroup('__unlinked')}
-                className="flex min-h-14 w-full items-center gap-3 border-y border-[var(--rule)] bg-[var(--surface-subtle)] px-3 py-2 text-left transition-colors hover:bg-[var(--state-hover)]"
-              >
-                <div className={`w-8 h-8 rounded-sm flex items-center justify-center flex-shrink-0 bg-[var(--surface-subtle)]`}>
-                  <Layers size={14} className={'text-[var(--ink-muted)]'} />
-                </div>
-                <div className="flex-1 min-w-0 text-left">
-                  <span className="block text-sm font-semibold text-[var(--ink)]">
-                    General Habits
-                  </span>
-                  <span className="tabular-nums text-xs text-[var(--ink-muted)]">
-                    Not linked to a goal · {unlinkedPending.length} remaining
-                  </span>
-                </div>
-                <ChevronDown
-                  size={16}
-                  className={`transition-transform duration-200 text-[var(--ink-muted)] ${collapsedGroups.has('__unlinked') ? '-rotate-90' : ''}`}
-                />
-              </button>
-
-              {!collapsedGroups.has('__unlinked') && (
-                <div className="space-y-2">
-                  {unlinkedPending.filter(h => h.trackingType === 'boolean').length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-1">
-                      {unlinkedPending.filter(h => h.trackingType === 'boolean').map(habit => (
-                        <HabitCard
-                          key={habit.id}
-                          habit={habit}
-                          todaysValue={getTodaysLog(habit.id)}
-                          onLog={handleLogWithXP} {...selectionProps(habit.id)}
-                          onDelete={deleteHabit}
-                          onEdit={handleEdit}
-                          compact
-                        />
-                      ))}
-                    </div>
-                  )}
-                  {unlinkedPending.filter(h => h.trackingType !== 'boolean').map(habit => (
-                    <HabitCard
-                      key={habit.id}
-                      habit={habit}
-                      todaysValue={getTodaysLog(habit.id)}
-                      onLog={handleLogWithXP} {...selectionProps(habit.id)}
-                      onDelete={deleteHabit}
-                      onEdit={handleEdit}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* Completed section */}
-          {completedHabits.length > 0 && (
-            <section>
-              <button
-                onClick={() => setShowCompleted(!showCompleted)}
-                className="flex min-h-14 w-full items-center gap-3 border-y border-[var(--success)] bg-[var(--success-soft)] px-3 py-2 text-left transition-colors hover:bg-[var(--state-hover)]"
-              >
-                <div className={`w-8 h-8 rounded-sm flex items-center justify-center flex-shrink-0 bg-[var(--success-soft)]`}>
-                  <CheckCircle2 size={14} className={'text-[var(--success)]'} />
-                </div>
-                <span className={`text-sm font-semibold flex-1 text-left text-[var(--success)]`}>
-                  Done
-                </span>
-                <span className={`text-xs tabular-nums text-[var(--success)]/60`}>
-                  {completedHabits.length} completed
-                </span>
-                <ChevronDown
-                  size={16}
-                  className={`transition-transform duration-200 text-[var(--success)] ${!showCompleted ? '-rotate-90' : ''}`}
-                />
-              </button>
-
-              {showCompleted && (
-                <div className="mt-2 space-y-2">
-                  {completedHabits.filter(h => h.trackingType === 'boolean').length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-1">
-                      {completedHabits.filter(h => h.trackingType === 'boolean').map(habit => (
-                        <HabitCard
-                          key={habit.id}
-                          habit={habit}
-                          todaysValue={getTodaysLog(habit.id)}
-                          onLog={handleLogWithXP} {...selectionProps(habit.id)}
-                          onDelete={deleteHabit}
-                          onEdit={handleEdit}
-                          compact
-                        />
-                      ))}
-                    </div>
-                  )}
-                  {completedHabits.filter(h => h.trackingType !== 'boolean').map(habit => (
-                    <HabitCard
-                      key={habit.id}
-                      habit={habit}
-                      todaysValue={getTodaysLog(habit.id)}
-                      onLog={handleLogWithXP} {...selectionProps(habit.id)}
-                      onDelete={deleteHabit}
-                      onEdit={handleEdit}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* All-done celebration */}
-          {pendingByGoal.length === 0 && unlinkedPending.length === 0 && completedHabits.length > 0 && (
-            <div className={`rounded-md p-6 text-center bg-[var(--success-soft)] border border-[var(--success)]`}>
-              <div className="text-3xl mb-2">&#127881;</div>
-              <p className={`font-semibold text-[var(--success)]`}>
-                All habits done for today!
-              </p>
-              <p className={`text-sm mt-1 text-[var(--success)]/70`}>
-                Great job staying consistent.
+        <div className="grid items-start gap-3 md:gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+          <section aria-label="Habit performance" className="panel p-6 md:p-8">
+            <div className="flex items-center gap-6 lg:flex-col lg:gap-6">
+              <div className="relative w-24 shrink-0 lg:w-52">
+                <Ring value={todayCompletedCount / totalHabits} size={100} stroke={13} className="w-full" />
+                <p className="absolute inset-0 grid place-content-center text-center">
+                  <span className="big-number text-3xl lg:text-7xl">{todayCompletedCount}</span>
+                  <span className="mt-1 text-xs font-semibold text-[var(--ink-muted)] lg:text-base">of {totalHabits}</span>
+                </p>
+              </div>
+              <p className="text-xl font-bold leading-tight lg:text-center">
+                {habitsLeft === 0 ? 'All done today. Nice.' : `${habitsLeft} ${habitsLeft === 1 ? 'habit' : 'habits'} left today`}
               </p>
             </div>
-          )}
-        </>
-      )}
-
-      {/* Stats cards */}
-      {habits.length > 0 && (() => {
-        const today = new Date();
-        const getDateStr = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-        const makeDates = (n: number) => Array.from({length: n}, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - i); return getDateStr(d); });
-        const last7 = makeDates(7);
-        const last30 = makeDates(30);
-
-        const completionsByDate = (dates: string[]) => {
-          let total = 0, done = 0;
-          for (const date of dates) {
-            for (const h of habits) {
-              const val = h.logs.find(l => l.date === date)?.value ?? 0;
-              total++;
-              if (h.dailyTarget ? val >= h.dailyTarget : val > 0) done++;
-            }
-          }
-          return total > 0 ? Math.round((done / total) * 100) : 0;
-        };
-        const rate7 = completionsByDate(last7);
-        const rate30 = completionsByDate(last30);
-
-        let currentStreak = 0;
-        for (let i = 0; i < 365; i++) {
-          const d = new Date(today); d.setDate(d.getDate() - i);
-          const ds = getDateStr(d);
-          if (habits.every(h => { const v = h.logs.find(l => l.date === ds)?.value ?? 0; return h.dailyTarget ? v >= h.dailyTarget : v > 0; })) currentStreak++;
-          else break;
-        }
-
-        return (
-          <section aria-label="Habit performance" className="grid grid-cols-3 divide-x divide-[var(--rule)] border border-[var(--rule-strong)] bg-[var(--surface-raised)]">
-            <div className="border-t-2 border-[var(--warning)] p-4">
-              <Trophy size={16} className="mb-3 text-[var(--warning)]" />
-              <div className={`text-xl font-black tabular-nums ${currentStreak > 0 ? 'text-[var(--warning)]' : 'text-[var(--ink-disabled)]'}`}>
-                {currentStreak}<span className="text-xs font-semibold ml-1">d</span>
-              </div>
-              <div className="mt-1 text-xs font-medium text-[var(--ink-muted)]">Perfect streak</div>
-            </div>
-            <div className="border-t-2 border-[var(--action)] p-4">
-              <Calendar size={16} className="mb-3 text-[var(--action)]" />
-              <div className={`text-xl font-black tabular-nums ${rate7 >= 80 ? 'text-[var(--success)]' : rate7 >= 50 ? 'text-[var(--action)]' : 'text-[var(--ink-muted)]'}`}>
-                {rate7}<span className="text-xs font-semibold ml-1">%</span>
-              </div>
-              <div className="mt-1 text-xs font-medium text-[var(--ink-muted)]">Last 7 days</div>
-            </div>
-            <div className="border-t-2 border-[var(--success)] p-4 max-sm:pr-14">
-              <TrendingUp size={16} className="mb-3 text-[var(--success)]" />
-              <div className={`text-xl font-black tabular-nums ${rate30 >= 50 ? 'text-[var(--success)]' : 'text-[var(--ink-muted)]'}`}>
-                {rate30}<span className="text-xs font-semibold ml-1">%</span>
-              </div>
-              <div className="mt-1 text-xs font-medium text-[var(--ink-muted)]">Last 30 days</div>
-            </div>
+            <dl className="mt-4 flex justify-between gap-4 border-t border-[var(--rule)] pt-4 font-semibold tabular-nums lg:mt-6 lg:block lg:space-y-2 lg:pt-6">
+              {[
+                ['Full days in a row', record.fullDays],
+                ['Last 7 days', `${record.week}%`],
+                ['Last 30 days', `${record.month}%`],
+              ].map(([label, value]) => (
+                <div key={label} className="flex flex-col-reverse lg:flex-row lg:justify-between lg:gap-4">
+                  <dt className="text-sm text-[var(--ink-muted)] lg:text-base">{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
-        );
-      })()}
+
+          <ul className="panel px-6 py-2 md:px-8 md:py-3">
+            {habits.map(habit => (
+              <HabitCard
+                key={habit.id}
+                habit={habit}
+                todaysValue={getTodaysLog(habit.id)}
+                goalName={habit.goalId ? getGoalById(habit.goalId)?.title : undefined}
+                onLog={handleLogWithXP}
+                onDelete={deleteHabit}
+                onEdit={handleEdit}
+                {...selectionProps(habit.id)}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Activity and consistency */}
       {habits.length > 0 && (
         <section aria-label="Habit history" className="grid gap-4 lg:grid-cols-[minmax(22rem,0.9fr)_minmax(0,1.1fr)]">
-          <div className="border border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-5">
-            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="panel p-6 md:p-8">
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-lg font-bold text-[var(--ink)]">Activity record</h2>
-                <p className="mt-1 text-xs text-[var(--ink-muted)]">Eighteen weeks of completed practice.</p>
+                <h2 className="section-title">Activity record</h2>
+                <p className="mt-1 text-sm text-[var(--ink-muted)]">The last 18 weeks.</p>
               </div>
               <select
                 aria-label="Filter activity record"
                 value={activityFilter}
                 onChange={(e) => setActivityFilter(e.target.value)}
-                className="input px-3 py-2 text-sm"
+                className="ui-field-control max-w-44 px-3 text-sm"
               >
                 <option value="">All Habits</option>
                 {goalGroupsForFilter.length > 0 && (
@@ -686,10 +419,10 @@ export function Habits() {
             />
           </div>
 
-          <div className="border border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-5">
+          <div className="panel p-6 md:p-8">
             <div className="mb-4">
-              <h2 className="text-lg font-bold text-[var(--ink)]">30-day consistency</h2>
-              <p className="mt-1 text-xs text-[var(--ink-muted)]">Days each habit met its daily target.</p>
+              <h2 className="section-title">30-day consistency</h2>
+              <p className="mt-1 text-sm text-[var(--ink-muted)]">Days each habit met its daily target.</p>
             </div>
             <div className="divide-y divide-[var(--rule)]">
               {[...habits]
@@ -702,25 +435,10 @@ export function Habits() {
                 })
                 .sort((a, b) => b.pct - a.pct)
                 .map(({ h, pct, completedDays }) => (
-                  <div key={h.id} className="grid min-h-11 grid-cols-[minmax(7rem,10rem)_1fr_auto] items-center gap-3 py-2">
+                  <div key={h.id} className="grid min-h-12 grid-cols-[minmax(7rem,10rem)_1fr_auto] items-center gap-3 py-2">
                     <span className="truncate text-sm font-medium text-[var(--ink-secondary)]">{h.name}</span>
-                    <div className="h-2 overflow-hidden rounded-full bg-[var(--surface-inset)]">
-                      <div
-                        className={`h-full rounded-full transition-[width] duration-700 ${
-                          completedDays === 0
-                            ? 'bg-[var(--rule-strong)]'
-                            : pct >= 80
-                              ? 'bg-[var(--success)]'
-                              : pct >= 50
-                                ? 'bg-[var(--action)]'
-                                : 'bg-[var(--warning)]'
-                        }`}
-                        style={{ width: `${Math.max(pct, 2)}%` }}
-                      />
-                    </div>
-                    <span className={`w-12 flex-shrink-0 text-right text-xs font-semibold tabular-nums ${
-                      pct >= 80 ? 'text-[var(--success)]' : pct >= 50 ? 'text-[var(--action)]' : 'text-[var(--ink-muted)]'
-                    }`}>{completedDays}/30</span>
+                    <div className="meter"><span style={{ width: `${pct}%` }} /></div>
+                    <span className={`w-12 flex-shrink-0 text-right text-sm font-semibold tabular-nums text-[var(--ink-muted)]`}>{completedDays}/30</span>
                   </div>
                 ))}
             </div>
@@ -731,14 +449,14 @@ export function Habits() {
       {(showHabitCoach || FEATURES.bodyMetrics) && <section aria-label="Habit coaching and metrics" className={`grid gap-4 ${showHabitCoach && FEATURES.bodyMetrics ? 'lg:grid-cols-2' : ''}`}>
         {/* AI Habit Insights */}
         {showHabitCoach && (
-          <div className="border border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-5">
+          <div className="panel p-6 md:p-8">
             <div className={`flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center ${aiInsights || insightsError || insightsLoading ? 'mb-4' : ''}`}>
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--ink)]">
                   <Sparkles size={18} className="text-[var(--action)]" />
                   Habit coach
                 </h2>
-                <p className="mt-1 text-xs text-[var(--ink-muted)]">Pattern-based suggestions from your recent logs.</p>
+                <p className="mt-1 text-sm text-[var(--ink-muted)]">Pattern-based suggestions from your recent logs.</p>
               </div>
               <Button
                 variant="secondary"
@@ -770,7 +488,7 @@ export function Habits() {
 
       {/* Mood Trend Sparkline */}
       {FEATURES.extraAI && moodScores.length >= 2 && (
-        <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
+        <div className="panel p-4 sm:p-6">
           <h2 className={`font-semibold mb-4 text-[var(--ink)]`}>
             Mood Trend
           </h2>
@@ -806,7 +524,7 @@ export function Habits() {
 
       {/* Recent Check-ins Summary */}
       {recentLogs.length > 0 && (
-        <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
+        <div className="panel p-4 sm:p-6">
           <h2 className={`font-semibold mb-4 text-[var(--ink)]`}>
             Recent Check-ins
           </h2>

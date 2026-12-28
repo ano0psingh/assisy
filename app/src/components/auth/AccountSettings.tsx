@@ -159,15 +159,15 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
   };
 
   const itemCls = `w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
-    'hover:bg-slate-50 text-slate-700 dark:hover:bg-white/5 dark:text-gray-300'
+    'hover:bg-[var(--surface)] text-[var(--ink-secondary)] '
   }`;
 
   const inputCls = `w-full px-3 py-3 rounded-lg text-sm outline-none border ${
-    'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400 dark:bg-white/5 dark:border-white/10 dark:text-white dark:placeholder-gray-600'
+    'bg-[var(--surface)] border-[var(--rule)] text-[var(--ink)] placeholder-[var(--ink-muted)] '
   }`;
 
   const backBtn = (
-    <button onClick={() => go('main')} className={`text-xs font-medium mb-4 text-violet-600 hover:text-violet-500 dark:text-violet-400 dark:hover:text-violet-300`}>
+    <button onClick={() => go('main')} className={`text-xs font-medium mb-4 text-[var(--action)] hover:text-[var(--action)]  `}>
       &larr; Back
     </button>
   );
@@ -175,8 +175,8 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
   const msgEl = message && (
     <div className={`flex items-center gap-2 px-3 py-3 rounded-lg text-xs ${
       message.type === 'success'
-        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
-        : 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'
+        ? 'bg-[var(--success-soft)] text-[var(--success)]  '
+        : 'bg-[var(--danger-soft)] text-[var(--danger)]  '
     }`}>
       {message.type === 'success' ? <Check size={14} /> : <AlertTriangle size={14} />}
       {message.text}
@@ -190,26 +190,26 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
         {backBtn}
         <SectionHeader icon={Lock} title="Change Password" color="violet" />
         {provider === 'google' ? (
-          <p className={`text-sm text-slate-500 dark:text-gray-400`}>
+          <p className={`text-sm text-[var(--ink-muted)] `}>
             You signed in with Google. Password management is handled through your Google account.
           </p>
         ) : (
           <>
             <div>
-              <label className={`block text-xs font-medium mb-2 text-slate-500 dark:text-gray-400`}>New Password</label>
+              <label className={`block text-xs font-medium mb-2 text-[var(--ink-muted)] `}>New Password</label>
               <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Min 6 characters" className={inputCls} />
             </div>
             <div>
-              <label className={`block text-xs font-medium mb-2 text-slate-500 dark:text-gray-400`}>Confirm Password</label>
+              <label className={`block text-xs font-medium mb-2 text-[var(--ink-muted)] `}>Confirm Password</label>
               <input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Repeat password" className={inputCls} />
             </div>
             {msgEl}
-            <button onClick={handleUpdatePassword} disabled={loading} className="w-full btn-primary py-3 rounded-lg text-sm font-medium disabled:opacity-50">
+            <button onClick={handleUpdatePassword} disabled={loading} className="w-full btn-primary py-3 rounded-full text-sm font-medium disabled:opacity-50">
               {loading ? 'Updating...' : 'Update Password'}
             </button>
-            <div className={`text-center text-slate-400 dark:text-gray-500`}>
+            <div className={`text-center text-[var(--ink-muted)] `}>
               <span className="text-xs">or </span>
-              <button onClick={handleResetPassword} disabled={loading} className={`text-xs font-medium text-violet-600 hover:text-violet-500 dark:text-violet-400 dark:hover:text-violet-300`}>
+              <button onClick={handleResetPassword} disabled={loading} className={`text-xs font-medium text-[var(--action)] hover:text-[var(--action)]  `}>
                 send a reset email instead
               </button>
             </div>
@@ -225,19 +225,19 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
       <div className="p-6 space-y-4">
         {backBtn}
         <SectionHeader icon={CloudOff} title="Clear Local Data" color="amber" />
-        <p className={`text-sm text-slate-500 dark:text-gray-400`}>
+        <p className={`text-sm text-[var(--ink-muted)] `}>
           Removes all data stored in this browser (tasks, goals, habits, projects, settings).
           {user ? ' Your cloud data will not be affected.' : ' This cannot be undone.'}
         </p>
         {hasLocalData() ? (
           <>
             {msgEl}
-            <button onClick={handleClearLocalData} className={`w-full py-3 rounded-lg text-sm font-medium bg-amber-50 text-amber-600 hover:bg-amber-100 dark:bg-amber-500/20 dark:text-amber-400 dark:hover:bg-amber-500/30`}>
+            <button onClick={handleClearLocalData} className={`w-full py-3 rounded-lg text-sm font-medium bg-[var(--warning-soft)] text-[var(--warning)] hover:bg-[var(--warning-soft)]   `}>
               Clear local data
             </button>
           </>
         ) : (
-          <p className={`text-sm italic text-slate-400 dark:text-gray-500`}>No local data found.</p>
+          <p className={`text-sm italic text-[var(--ink-muted)] `}>No local data found.</p>
         )}
       </div>
     );
@@ -249,12 +249,12 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
       <div className="p-6 space-y-4">
         {backBtn}
         <SectionHeader icon={RotateCcw} title="Reset Cloud Data" color="orange" />
-        <div className={`px-3 py-3 rounded-lg text-xs bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400`}>
+        <div className={`px-3 py-3 rounded-lg text-xs bg-[var(--warning-soft)] text-[var(--warning)]  `}>
           <p className="font-medium">This will erase all your cloud data.</p>
           <p className="mt-1 opacity-80">All tasks, goals, habits, projects, achievements, and settings stored in the cloud will be permanently deleted. Local browser data will also be cleared.</p>
         </div>
         <div>
-          <label className={`block text-xs font-medium mb-2 text-slate-500 dark:text-gray-400`}>
+          <label className={`block text-xs font-medium mb-2 text-[var(--ink-muted)] `}>
             Type <span className="font-mono font-bold">RESET</span> to confirm
           </label>
           <input type="text" value={dangerConfirm} onChange={e => setDangerConfirm(e.target.value)} placeholder="RESET" className={inputCls} />
@@ -263,7 +263,7 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
         <button
           onClick={handleResetCloudData}
           disabled={dangerConfirm !== 'RESET' || loading}
-          className={`w-full py-3 rounded-lg text-sm font-medium disabled:opacity-30 bg-orange-50 text-orange-600 hover:bg-orange-100 dark:bg-orange-500/20 dark:text-orange-400 dark:hover:bg-orange-500/30`}
+          className={`w-full py-3 rounded-lg text-sm font-medium disabled:opacity-30 bg-[var(--warning-soft)] text-[var(--warning)] hover:bg-[var(--warning-soft)]   `}
         >
           {loading ? 'Resetting...' : 'Reset All Cloud Data'}
         </button>
@@ -277,12 +277,12 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
       <div className="p-6 space-y-4">
         {backBtn}
         <SectionHeader icon={Trash2} title="Delete Account" color="red" />
-        <div className={`px-3 py-3 rounded-lg text-xs bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400`}>
+        <div className={`px-3 py-3 rounded-lg text-xs bg-[var(--danger-soft)] text-[var(--danger)]  `}>
           <p className="font-medium">This action cannot be undone.</p>
           <p className="mt-1 opacity-80">All your cloud data will be permanently deleted and you will be signed out. Your account will need to be re-created.</p>
         </div>
         <div>
-          <label className={`block text-xs font-medium mb-2 text-slate-500 dark:text-gray-400`}>
+          <label className={`block text-xs font-medium mb-2 text-[var(--ink-muted)] `}>
             Type <span className="font-mono font-bold">DELETE</span> to confirm
           </label>
           <input type="text" value={dangerConfirm} onChange={e => setDangerConfirm(e.target.value)} placeholder="DELETE" className={inputCls} />
@@ -291,7 +291,7 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
         <button
           onClick={handleDeleteAccount}
           disabled={dangerConfirm !== 'DELETE' || loading}
-          className={`w-full py-3 rounded-lg text-sm font-medium disabled:opacity-30 bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/20 dark:text-red-400 dark:hover:bg-red-500/30`}
+          className={`w-full py-3 rounded-lg text-sm font-medium disabled:opacity-30 bg-[var(--danger-soft)] text-[var(--danger)] hover:bg-[var(--danger-soft)]   `}
         >
           {loading ? 'Deleting...' : 'Permanently Delete Account'}
         </button>
@@ -303,22 +303,22 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
   return (
     <div className="p-6 space-y-4">
       {/* Profile card */}
-      <div className={`flex items-center gap-3 p-4 rounded-xl bg-slate-50 dark:bg-white/5`}>
+      <div className={`flex items-center gap-3 p-4 rounded-xl bg-[var(--surface)]`}>
         {user?.user_metadata?.avatar_url ? (
           <img src={user.user_metadata.avatar_url} alt="" className="w-12 h-12 rounded-full object-cover" referrerPolicy="no-referrer" />
         ) : (
-          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white text-lg font-bold">
+          <div className="w-12 h-12 rounded-full bg-[var(--fill)] flex items-center justify-center text-[var(--fill-ink)] text-lg font-bold">
             {(user?.email?.[0] ?? '?').toUpperCase()}
           </div>
         )}
         <div className="flex-1 min-w-0">
-          <p className={`font-medium truncate text-slate-800 dark:text-white`}>
+          <p className={`font-medium truncate text-[var(--ink)]`}>
             {user?.user_metadata?.full_name || user?.email}
           </p>
           {user?.user_metadata?.full_name && (
-            <p className={`text-xs truncate text-slate-400 dark:text-gray-500`}>{user.email}</p>
+            <p className={`text-xs truncate text-[var(--ink-muted)] `}>{user.email}</p>
           )}
-          <div className={`flex items-center gap-3 mt-1 text-xs text-slate-400 dark:text-gray-400`}>
+          <div className={`flex items-center gap-3 mt-1 text-xs text-[var(--ink-muted)] `}>
             <span className="flex items-center gap-1">
               <Mail size={10} /> {provider === 'google' ? 'Google' : 'Email'}
             </span>
@@ -327,35 +327,35 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
         </div>
       </div>
 
-      <div className={`p-4 rounded-xl bg-slate-50 dark:bg-white/5`}>
+      <div className={`p-4 rounded-xl bg-[var(--surface)]`}>
         <SyncStatusDetail />
       </div>
 
       <div>
-        <p className={`text-xs uppercase tracking-wider font-semibold mb-1 px-4 text-slate-400 dark:text-gray-400`}>Notifications</p>
-        <div className="rounded-xl bg-slate-50 p-4 dark:bg-white/5">
+        <p className={`text-xs font-semibold mb-1 px-4 text-[var(--ink-muted)] `}>Notifications</p>
+        <div className="rounded-xl bg-[var(--surface)] p-4">
           <div className="flex items-start gap-3">
-            <Bell size={16} className="mt-0.5 text-violet-500" />
+            <Bell size={16} className="mt-1 text-[var(--action)]" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-slate-700 dark:text-gray-200">
+              <p className="text-sm font-medium text-[var(--ink-secondary)] ">
                 {pushDiagnostics?.serverBound ? 'Push delivery ready' : 'Push delivery needs attention'}
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
+              <p className="mt-1 text-xs text-[var(--ink-muted)] ">
                 Permission: {pushDiagnostics?.permission ?? 'checking'} · Service worker: {pushDiagnostics?.serviceWorkerReady ? 'ready' : 'not ready'} · Account binding: {pushDiagnostics?.serverBound ? 'ready' : 'missing'}
               </p>
-              {pushDiagnostics?.error && <p className="mt-1 text-xs text-red-500">{pushDiagnostics.error}</p>}
+              {pushDiagnostics?.error && <p className="mt-1 text-xs text-[var(--danger)]">{pushDiagnostics.error}</p>}
             </div>
-            <button type="button" onClick={() => void refreshPushDiagnostics()} aria-label="Refresh notification diagnostics" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10">
+            <button type="button" onClick={() => void refreshPushDiagnostics()} aria-label="Refresh notification diagnostics" className="rounded-lg p-2 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)]">
               <RefreshCw size={14} />
             </button>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {!pushDiagnostics?.serverBound && (
-              <button type="button" disabled={pushBusy || !user} onClick={handleEnablePush} className="min-h-10 rounded-lg bg-violet-600 px-3 text-xs font-semibold text-white disabled:opacity-50">
+              <button type="button" disabled={pushBusy || !user} onClick={handleEnablePush} className="min-h-10 rounded-lg bg-[var(--action)] px-3 text-xs font-semibold text-[var(--action-ink)] disabled:opacity-50">
                 Enable notifications
               </button>
             )}
-            <button type="button" disabled={pushBusy || !pushDiagnostics?.serverBound} onClick={handleTestPush} className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 disabled:opacity-50 dark:border-white/10 dark:text-gray-300">
+            <button type="button" disabled={pushBusy || !pushDiagnostics?.serverBound} onClick={handleTestPush} className="min-h-10 rounded-lg border border-[var(--rule)] px-3 text-xs font-semibold text-[var(--ink-secondary)] disabled:opacity-50 ">
               <Send size={13} className="mr-1 inline" /> Send test
             </button>
           </div>
@@ -365,9 +365,9 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
       {/* Security */}
       {provider !== 'google' && (
         <div>
-          <p className={`text-xs uppercase tracking-wider font-semibold mb-1 px-4 text-slate-400 dark:text-gray-400`}>Security</p>
+          <p className={`text-xs font-semibold mb-1 px-4 text-[var(--ink-muted)] `}>Security</p>
           <button onClick={() => go('password')} className={itemCls}>
-            <Lock size={16} className={'text-slate-400 dark:text-gray-500'} />
+            <Lock size={16} className={'text-[var(--ink-muted)] '} />
             Change Password
           </button>
         </div>
@@ -375,17 +375,17 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
 
       {/* Data */}
       <div>
-        <p className={`text-xs uppercase tracking-wider font-semibold mb-1 px-4 text-slate-400 dark:text-gray-400`}>Data</p>
+        <p className={`text-xs font-semibold mb-1 px-4 text-[var(--ink-muted)] `}>Data</p>
         <div className="space-y-1">
           <button onClick={handleDownloadCloudData} disabled={loading} className={itemCls}>
-            <Download size={16} className={'text-slate-400 dark:text-gray-500'} />
+            <Download size={16} className={'text-[var(--ink-muted)] '} />
             Download Cloud Backup
           </button>
           <button onClick={() => go('clearLocal')} className={itemCls}>
-            <Database size={16} className={'text-slate-400 dark:text-gray-500'} />
+            <Database size={16} className={'text-[var(--ink-muted)] '} />
             Clear Local Data
           </button>
-          <button onClick={() => go('resetCloud')} className={`${itemCls} !text-orange-500 dark:!text-orange-400`}>
+          <button onClick={() => go('resetCloud')} className={`${itemCls} !text-[var(--warning)] dark:!text-[var(--warning)]`}>
             <RotateCcw size={16} />
             Reset Cloud Data
           </button>
@@ -394,16 +394,16 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
 
       {/* Danger zone */}
       <div>
-        <p className={`text-xs uppercase tracking-wider font-semibold mb-1 px-4 text-red-400 dark:text-red-500/60`}>Danger Zone</p>
-        <button onClick={() => go('delete')} className={`${itemCls} !text-red-500 dark:!text-red-400`}>
+        <p className={`text-xs font-semibold mb-1 px-4 text-[var(--danger)] `}>Danger Zone</p>
+        <button onClick={() => go('delete')} className={`${itemCls} !text-[var(--danger)] dark:!text-[var(--danger)]`}>
           <Trash2 size={16} />
           Delete Account
         </button>
       </div>
 
       {/* Sign out */}
-      <div className={`pt-3 border-t border-slate-100 dark:border-white/10`}>
-        <button onClick={() => { signOut(); onClose(); }} className={`${itemCls} !text-slate-400 dark:!text-gray-500`}>
+      <div className={`pt-3 border-t border-[var(--rule)]`}>
+        <button onClick={() => { signOut(); onClose(); }} className={`${itemCls} !text-[var(--ink-muted)] dark:!text-[var(--ink-muted)]`}>
           <User size={16} />
           Sign Out
         </button>
@@ -416,18 +416,18 @@ export function AccountSettings({ onClose }: AccountSettingsProps) {
 
 function SectionHeader({ icon: Icon, title, color }: { icon: typeof Lock; title: string; color: string; }) {
   const colorMap: Record<string, { bg: string; text: string }> = {
-    violet: { bg: 'bg-violet-100 dark:bg-violet-500/20', text: 'text-violet-600 dark:text-violet-400' },
-    amber: { bg: 'bg-amber-100 dark:bg-amber-500/20', text: 'text-amber-600 dark:text-amber-400' },
-    orange: { bg: 'bg-orange-100 dark:bg-orange-500/20', text: 'text-orange-600 dark:text-orange-400' },
-    red: { bg: 'bg-red-100 dark:bg-red-500/20', text: 'text-red-600 dark:text-red-400' },
+    violet: { bg: 'bg-[var(--action-soft)] ', text: 'text-[var(--action)] ' },
+    amber: { bg: 'bg-[var(--warning-soft)] ', text: 'text-[var(--warning)] ' },
+    orange: { bg: 'bg-[var(--warning-soft)] ', text: 'text-[var(--warning)] ' },
+    red: { bg: 'bg-[var(--danger-soft)] ', text: 'text-[var(--danger)] ' },
   };
   const c = colorMap[color] ?? colorMap.violet;
   return (
     <div className="flex items-center gap-3 mb-2">
-      <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${c.bg}`}>
+      <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${c.bg}`}>
         <Icon className={`w-4 h-4 ${c.text}`} />
       </div>
-      <h3 className={`font-semibold text-slate-800 dark:text-white`}>{title}</h3>
+      <h3 className={`font-semibold text-[var(--ink)]`}>{title}</h3>
     </div>
   );
 }

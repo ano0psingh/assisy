@@ -127,3 +127,12 @@ export function scheduledTasksOverlap(
 
 // Compatibility export for older callers; recurrence logic lives in one module.
 export { isRecurrenceDate } from './recurrence';
+
+/** "17:30" -> "5:30 PM", following the reader's locale rather than a fixed format. */
+export function formatTimeOfDay(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}

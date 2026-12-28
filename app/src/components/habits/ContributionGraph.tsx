@@ -84,13 +84,13 @@ export function ContributionGraph({ logs, weeks = 12, maxValue }: ContributionGr
     const intensity = Math.min(value / calculatedMax, 1);
     
     if (intensity <= 0.25) {
-      return 'bg-[var(--success)] opacity-25';
+      return 'bg-[var(--ring-fill)] opacity-25';
     } else if (intensity <= 0.5) {
-      return 'bg-[var(--success)] opacity-50';
+      return 'bg-[var(--ring-fill)] opacity-50';
     } else if (intensity <= 0.75) {
-      return 'bg-[var(--success)] opacity-75';
+      return 'bg-[var(--ring-fill)] opacity-75';
     } else {
-      return 'bg-[var(--success)]';
+      return 'bg-[var(--ring-fill)]';
     }
   };
 
@@ -165,10 +165,10 @@ export function ContributionGraph({ logs, weeks = 12, maxValue }: ContributionGr
         <div className="flex items-center justify-end gap-1 mt-2">
           <span className="mr-1 text-xs text-[var(--ink-muted)]">Less</span>
           <div className="h-[12px] w-[12px] rounded-sm bg-[var(--surface-subtle)]" />
-          <div className="h-[12px] w-[12px] rounded-sm bg-[var(--success)] opacity-25" />
-          <div className="h-[12px] w-[12px] rounded-sm bg-[var(--success)] opacity-50" />
-          <div className="h-[12px] w-[12px] rounded-sm bg-[var(--success)] opacity-75" />
-          <div className="h-[12px] w-[12px] rounded-sm bg-[var(--success)]" />
+          <div className="h-[12px] w-[12px] rounded-sm bg-[var(--ring-fill)] opacity-25" />
+          <div className="h-[12px] w-[12px] rounded-sm bg-[var(--ring-fill)] opacity-50" />
+          <div className="h-[12px] w-[12px] rounded-sm bg-[var(--ring-fill)] opacity-75" />
+          <div className="h-[12px] w-[12px] rounded-sm bg-[var(--ring-fill)]" />
           <span className="ml-1 text-xs text-[var(--ink-muted)]">More</span>
         </div>
       </div>

@@ -12,8 +12,14 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['ui-sans-serif', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Helvetica', 'Arial', 'sans-serif'],
+        sans: ['Archivo', 'ui-sans-serif', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Helvetica', 'Arial', 'sans-serif'],
         mono: ['ui-monospace', '"SFMono-Regular"', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+      },
+      borderRadius: {
+        sm: 'var(--radius-sm)',
+        md: 'var(--radius-md)',
+        lg: 'var(--radius-lg)',
+        xl: 'var(--radius-xl)',
       },
       colors: {
         canvas: 'var(--canvas)',
@@ -23,26 +29,6 @@ export default {
         danger: 'var(--danger)',
         warning: 'var(--warning)',
         success: 'var(--success)',
-        // Muted teal action ramp. Existing primary-* classes remain compatible.
-        primary: {
-          50: '#eef6f4',
-          100: '#e3f2ef',
-          200: '#bfe0da',
-          300: '#8fc9c0',
-          400: '#4fa79c',
-          500: '#238b80',
-          600: '#0c766c',
-          700: '#0a635a',
-          800: '#084f48',
-          900: '#063d38',
-        },
-        surface: {
-          50: '#ffffff',
-          100: '#f6f8f8',
-          200: '#eff3f2',
-          300: '#e3e9e8',
-          400: '#85938f',
-        },
       },
       boxShadow: {
         'soft': 'var(--shadow-soft)',

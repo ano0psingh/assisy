@@ -110,7 +110,7 @@ export function BodyMetrics() {
   const inputCls = 'input w-full px-3 py-2 text-sm';
 
   return (
-    <div className="border border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-5">
+    <div className="panel p-4 sm:p-6">
       <div className="flex items-center justify-between mb-3">
         <div>
           <div className="flex items-center gap-2">
@@ -122,7 +122,7 @@ export function BodyMetrics() {
         <button
           type="button"
           onClick={() => setShowForm(prev => !prev)}
-          className="flex min-h-11 items-center gap-1 rounded-[var(--radius-md)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--state-hover)]"
+          className="flex min-h-12 items-center gap-1 rounded-[var(--radius-md)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--state-hover)]"
         >
           {showForm ? <X size={14} /> : <Plus size={14} />} {showForm ? 'Cancel' : 'Log'}
         </button>
@@ -164,7 +164,7 @@ export function BodyMetrics() {
               <label className={`text-xs font-medium mb-1 block text-[var(--ink-muted)]`}>Note</label>
               <input type="text" value={note} onChange={e => setNote(e.target.value)} placeholder="optional" className={inputCls} />
             </div>
-            <button type="button" onClick={handleAdd} className="btn-primary px-4 py-2 rounded-sm text-sm flex-shrink-0">Save</button>
+            <button type="button" onClick={handleAdd} className="btn-primary px-4 py-2 rounded-full text-sm flex-shrink-0">Save</button>
           </div>
         </div>
       )}

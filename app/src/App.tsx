@@ -55,7 +55,7 @@ function NotFound() {
   };
 
   return (
-    <section className="border-y-2 border-[var(--ink)] bg-[var(--surface-raised)] px-5 py-10 sm:px-8">
+    <section className="border-y-2 border-[var(--ink)] bg-[var(--surface-raised)] px-6 py-10 sm:px-8">
       <p className="tabular-nums text-xs font-semibold uppercase tracking-[0.08em] text-[var(--danger)]">
         Route not found
       </p>
@@ -66,14 +66,14 @@ function NotFound() {
         The link may be outdated, but your tasks are still safe. Return to Today, open Tasks, or search your workspace.
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
-        <Link className="btn-primary inline-flex min-h-11 items-center px-4" to="/">Return to Today</Link>
-        <Link className="inline-flex min-h-11 items-center border border-[var(--rule-strong)] px-4 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--state-hover)]" to="/tasks">
+        <Link className="btn-primary inline-flex min-h-12 items-center px-4" to="/">Return to Today</Link>
+        <Link className="inline-flex min-h-12 items-center border border-[var(--rule-strong)] px-4 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--state-hover)]" to="/tasks">
           Open Tasks
         </Link>
         <button
           type="button"
           onClick={openSearch}
-          className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
+          className="inline-flex min-h-12 items-center px-4 text-sm font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
         >
           Search workspace
         </button>

@@ -47,7 +47,7 @@ export function useFocusHighlight(onFocusRequested?: (id: string) => void) {
       if (unmountedRef.current) return;
       const el = document.querySelector<HTMLElement>(`[data-focus-id="${CSS.escape(id)}"]`);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
         el.classList.add('focus-flash');
         timerRef.current = window.setTimeout(() => el.classList.remove('focus-flash'), HIGHLIGHT_MS);
         return;

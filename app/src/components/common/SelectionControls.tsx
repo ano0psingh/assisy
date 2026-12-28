@@ -17,7 +17,7 @@ export function SelectionCheckbox({ selected, onToggle, label, className = '' }:
       aria-checked={selected}
       aria-label={label ?? (selected ? 'Deselect' : 'Select')}
       onClick={(e) => { e.stopPropagation(); onToggle(); }}
-      className={`flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center transition-colors ${
+      className={`flex min-h-12 min-w-12 flex-shrink-0 items-center justify-center transition-colors ${
         selected
           ? 'text-[var(--action)]'
           : 'text-[var(--rule-strong)] hover:text-[var(--ink-secondary)]'
@@ -64,14 +64,10 @@ export function SelectButton({ active, onClick, disabled }: SelectButtonProps) {
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      className={`flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-        active
-          ? 'border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]'
-          : 'border-[var(--rule)] bg-[var(--surface-raised)] text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]'
-      }`}
+      className={`ui-control ui-button ui-button--secondary flex items-center gap-2 px-4 disabled:opacity-40 ${active ? '!text-[var(--action)]' : ''}`}
     >
-      <ListChecks size={15} />
-      <span>{active ? 'Done' : 'Select'}</span>
+      <ListChecks size={16} aria-hidden="true" />
+      <span className={active ? '' : 'sr-only sm:not-sr-only'}>{active ? 'Done' : 'Select'}</span>
     </button>
   );
 }

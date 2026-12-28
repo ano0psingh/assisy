@@ -98,10 +98,10 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
   const progress = phaseDuration > 0 ? ((phaseDuration - remaining) / phaseDuration) * 100 : 0;
 
   const phaseColor = phase === 'work'
-    ? { ring: 'stroke-violet-500', text: 'text-violet-500 dark:text-violet-400', bg: 'bg-violet-50 dark:bg-violet-500/10' }
+    ? { ring: 'stroke-[var(--action)]', text: 'text-[var(--action)] ', bg: 'bg-[var(--action-soft)] ' }
     : phase === 'shortBreak'
-    ? { ring: 'stroke-emerald-500', text: 'text-emerald-500 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-500/10' }
-    : { ring: 'stroke-blue-500', text: 'text-blue-500 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-500/10' };
+    ? { ring: 'stroke-[var(--success)]', text: 'text-[var(--success)] ', bg: 'bg-[var(--success-soft)] ' }
+    : { ring: 'stroke-[var(--action)]', text: 'text-[var(--action)] ', bg: 'bg-[var(--action-soft)] ' };
 
   const persistSettings = (s: PomodoroSettings) => {
     setSettings(s);
@@ -203,8 +203,8 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
         onClick={onReopen || onClose}
         className={`fixed bottom-20 md:bottom-6 right-6 z-[55] flex items-center gap-3 pl-3 pr-4 py-3 rounded-xl shadow-lg transition-all hover:scale-105 ${
           phase === 'work'
-            ? 'bg-violet-100 border border-violet-200 text-violet-600 dark:bg-violet-500/20 dark:border-violet-500/30 dark:text-violet-400'
-            : 'bg-emerald-100 border border-emerald-200 text-emerald-600 dark:bg-emerald-500/20 dark:border-emerald-500/30 dark:text-emerald-400'
+            ? 'bg-[var(--action-soft)] border border-[var(--action)] text-[var(--action)]   '
+            : 'bg-[var(--success-soft)] border border-[var(--success)] text-[var(--success)]   '
         }`}
         title="Open Pomodoro"
       >
@@ -240,14 +240,14 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
   // Settings panel
   if (showSettings) {
     const inputCls = `w-full px-3 py-2 rounded-lg text-sm outline-none ${
-      'bg-slate-50 border border-slate-200 text-slate-800 dark:bg-white/5 dark:border-white/10 dark:text-white'
+      'bg-[var(--surface)] border border-[var(--rule)] text-[var(--ink)]'
     }`;
     return (
       <div className="fixed inset-0 z-[55] flex items-center justify-center">
-        <div className={`absolute inset-0 backdrop-blur-sm bg-slate-900/30 dark:bg-black/70`} onClick={() => setShowSettings(false)} />
-        <div className={`relative w-full max-w-sm rounded-2xl overflow-hidden bg-white dark:bg-[#12121a] dark:border dark:border-white/10 shadow-2xl`}>
-          <div className={`flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/10`}>
-            <h2 className={`font-semibold text-slate-800 dark:text-white`}>Pomodoro Settings</h2>
+        <div className={`absolute inset-0 backdrop-blur-sm bg-[var(--surface-raised)]`} onClick={() => setShowSettings(false)} />
+        <div className={`relative w-full max-w-sm rounded-2xl overflow-hidden bg-white dark:bg-[#12121a] dark:border shadow-2xl`}>
+          <div className={`flex items-center justify-between px-6 py-4 border-b border-[var(--rule)]`}>
+            <h2 className={`font-semibold text-[var(--ink)]`}>Pomodoro Settings</h2>
             <IconButton
               icon={X}
               label="Close focus timer"
@@ -257,21 +257,21 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
           </div>
           <div className="p-6 space-y-4">
             <div>
-              <label className={`block text-xs font-medium mb-1 text-slate-600 dark:text-gray-400`}>Focus Duration (min)</label>
+              <label className={`block text-xs font-medium mb-1 text-[var(--ink-secondary)] `}>Focus Duration (min)</label>
               <input type="number" min={1} max={90} value={settings.workMinutes} onChange={e => persistSettings({ ...settings, workMinutes: Math.max(1, +e.target.value) })} className={inputCls} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={`block text-xs font-medium mb-1 text-slate-600 dark:text-gray-400`}>Short Break (min)</label>
+                <label className={`block text-xs font-medium mb-1 text-[var(--ink-secondary)] `}>Short Break (min)</label>
                 <input type="number" min={1} max={30} value={settings.shortBreakMinutes} onChange={e => persistSettings({ ...settings, shortBreakMinutes: Math.max(1, +e.target.value) })} className={inputCls} />
               </div>
               <div>
-                <label className={`block text-xs font-medium mb-1 text-slate-600 dark:text-gray-400`}>Long Break (min)</label>
+                <label className={`block text-xs font-medium mb-1 text-[var(--ink-secondary)] `}>Long Break (min)</label>
                 <input type="number" min={1} max={60} value={settings.longBreakMinutes} onChange={e => persistSettings({ ...settings, longBreakMinutes: Math.max(1, +e.target.value) })} className={inputCls} />
               </div>
             </div>
             <div>
-              <label className={`block text-xs font-medium mb-1 text-slate-600 dark:text-gray-400`}>Long break after every N sessions</label>
+              <label className={`block text-xs font-medium mb-1 text-[var(--ink-secondary)] `}>Long break after every N sessions</label>
               <input type="number" min={2} max={8} value={settings.longBreakInterval} onChange={e => persistSettings({ ...settings, longBreakInterval: Math.max(2, +e.target.value) })} className={inputCls} />
             </div>
             <div className="space-y-2">
@@ -282,17 +282,17 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
                 <label key={key} className="flex items-center gap-3 cursor-pointer">
                   <div className="relative">
                     <input type="checkbox" checked={settings[key]} onChange={e => persistSettings({ ...settings, [key]: e.target.checked })} className="sr-only" />
-                    <div className={`w-9 h-5 rounded-full transition-all ${settings[key] ? 'bg-violet-500' : 'bg-slate-200 dark:bg-white/10'}`}>
+                    <div className={`w-10 h-5 rounded-full transition-all ${settings[key] ? 'bg-[var(--action)]' : 'bg-[var(--surface-inset)]'}`}>
                       <div className={`w-3.5 h-3.5 rounded-full bg-white shadow-sm transform transition-transform ${settings[key] ? 'translate-x-[18px]' : 'translate-x-[3px]'} mt-[3px]`} />
                     </div>
                   </div>
-                  <span className={`text-sm text-slate-700 dark:text-gray-300`}>{label}</span>
+                  <span className={`text-sm text-[var(--ink-secondary)] `}>{label}</span>
                 </label>
               ))}
             </div>
             <button
               onClick={() => { startPhase('work'); setShowSettings(false); }}
-              className="btn-primary w-full py-3 rounded-xl text-sm"
+              className="btn-primary w-full py-3 rounded-full text-sm"
             >
               Apply & Reset Timer
             </button>
@@ -304,13 +304,13 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
 
   return (
     <div className="fixed inset-0 z-[55] flex items-center justify-center">
-      <div className={`absolute inset-0 backdrop-blur-sm bg-slate-900/30 dark:bg-black/70`} onClick={() => !running && onClose()} />
-      <div className={`relative w-full max-w-sm rounded-2xl overflow-hidden bg-white dark:bg-[#12121a] dark:border dark:border-white/10 shadow-2xl`}>
+      <div className={`absolute inset-0 backdrop-blur-sm bg-[var(--surface-raised)]`} onClick={() => !running && onClose()} />
+      <div className={`relative w-full max-w-sm rounded-2xl overflow-hidden bg-white dark:bg-[#12121a] dark:border shadow-2xl`}>
         {/* Header */}
-        <div className={`flex items-center justify-between px-6 py-3 border-b border-slate-100 dark:border-white/10`}>
+        <div className={`flex items-center justify-between px-6 py-3 border-b border-[var(--rule)]`}>
           <div className="flex items-center gap-2">
             <Timer className={`w-5 h-5 ${phaseColor.text}`} />
-            <h2 className={`font-semibold text-slate-800 dark:text-white`}>Pomodoro</h2>
+            <h2 className={`font-semibold text-[var(--ink)]`}>Pomodoro</h2>
           </div>
           <div className="flex items-center gap-1">
             <IconButton
@@ -331,7 +331,7 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
 
         <div className="p-6 flex flex-col items-center">
           {/* Phase indicator tabs */}
-          <div className={`flex rounded-xl overflow-hidden border mb-6 w-full border-slate-200 dark:border-white/10`}>
+          <div className={`flex rounded-xl overflow-hidden border mb-6 w-full border-[var(--rule)]`}>
             {([
               { p: 'work' as Phase, label: 'Focus', icon: Brain },
               { p: 'shortBreak' as Phase, label: 'Short Break', icon: Coffee },
@@ -344,11 +344,11 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
                 className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs font-medium transition-all ${
                   phase === p
                     ? p === 'work'
-                      ? 'bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400'
+                      ? 'bg-[var(--action-soft)] text-[var(--action)]  '
                       : p === 'shortBreak'
-                      ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400'
-                      : 'bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400'
-                    : 'text-slate-400 dark:text-gray-500'
+                      ? 'bg-[var(--success-soft)] text-[var(--success)]  '
+                      : 'bg-[var(--action-soft)] text-[var(--action)]  '
+                    : 'text-[var(--ink-muted)] '
                 } ${running && phase !== p ? 'opacity-40 cursor-not-allowed' : ''}`}
               >
                 <Icon size={12} />
@@ -359,7 +359,7 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
 
           {/* Task context */}
           {taskTitle && phase === 'work' && (
-            <p className={`text-xs mb-3 px-3 py-1 rounded-lg bg-slate-50 text-slate-500 dark:bg-white/5 dark:text-gray-400`}>
+            <p className={`text-xs mb-3 px-3 py-1 rounded-lg bg-[var(--surface)] text-[var(--ink-muted)] `}>
               {taskTitle}
             </p>
           )}
@@ -368,9 +368,9 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
           <div className="relative w-48 h-48 mb-6">
             <svg className="w-full h-full -rotate-90" viewBox="0 0 180 180">
               <circle cx="90" cy="90" r={radius} fill="none" strokeWidth="5"
-                className={'stroke-slate-100 dark:stroke-white/5'} />
+                className={'stroke-[var(--ink-muted)] dark:stroke-white/5'} />
               <circle cx="90" cy="90" r={radius} fill="none" strokeWidth="5" strokeLinecap="round"
-                className={justCompleted ? 'stroke-emerald-500' : phaseColor.ring}
+                className={justCompleted ? 'stroke-[var(--success)]' : phaseColor.ring}
                 style={{
                   strokeDasharray: circumference,
                   strokeDashoffset,
@@ -381,18 +381,18 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               {justCompleted ? (
                 <>
-                  <span className={`text-lg font-semibold text-emerald-500 dark:text-emerald-400`}>
+                  <span className={`text-lg font-semibold text-[var(--success)] `}>
                     {justCompleted === 'work' ? 'Session Complete!' : 'Break Over!'}
                   </span>
                   {justCompleted === 'work' && (
-                    <span className={`text-xs mt-1 flex items-center gap-1 text-amber-500 dark:text-amber-400`}>
+                    <span className={`text-xs mt-1 flex items-center gap-1 text-[var(--warning)] `}>
                       <Zap size={12} /> +{XP_PER_POMODORO} XP
                     </span>
                   )}
                 </>
               ) : (
                 <>
-                  <span className={`text-4xl font-bold tabular-nums text-slate-800 dark:text-white`}>
+                  <span className={`text-4xl font-bold tabular-nums text-[var(--ink)]`}>
                     {String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
                   </span>
                   <span className={`text-xs mt-1 flex items-center gap-1 ${phaseColor.text}`}>
@@ -410,14 +410,14 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
                 key={i}
                 className={`w-2.5 h-2.5 rounded-full transition-all ${
                   i < (sessionCount % settings.longBreakInterval)
-                    ? 'bg-violet-500 dark:bg-violet-400'
+                    ? 'bg-[var(--action)] '
                     : i === (sessionCount % settings.longBreakInterval) && phase === 'work' && running
-                    ? 'bg-violet-300 animate-pulse dark:bg-violet-400/50'
-                    : 'bg-slate-200 dark:bg-white/10'
+                    ? 'bg-[var(--action)] animate-pulse '
+                    : 'bg-[var(--surface-inset)]'
                 }`}
               />
             ))}
-            <span className={`ml-2 text-xs text-slate-400 dark:text-gray-500`}>
+            <span className={`ml-2 text-xs text-[var(--ink-muted)] `}>
               #{sessionCount + (phase === 'work' && running ? 1 : 0)}
             </span>
           </div>
@@ -429,7 +429,7 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
                 onClick={() => running ? setRunning(false) : setRunning(true)}
                 className={`flex items-center gap-2 px-6 py-3 rounded-xl font-medium text-sm transition-colors ${
                   running
-                    ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15'
+                    ? 'bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-inset)] '
                     : 'btn-primary'
                 }`}
               >
@@ -440,7 +440,7 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
               <button
                 onClick={skipPhase}
                 className={`flex items-center gap-2 px-3 py-3 rounded-xl text-sm ${
-                  'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/5 dark:text-gray-400 dark:hover:bg-white/10'
+                  'bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:bg-[var(--surface-inset)] '
                 }`}
                 title="Skip to next phase"
               >
@@ -451,7 +451,7 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
               <button
                 onClick={() => startPhase(phase)}
                 className={`flex items-center gap-2 px-3 py-3 rounded-xl text-sm ${
-                  'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/5 dark:text-gray-400 dark:hover:bg-white/10'
+                  'bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:bg-[var(--surface-inset)] '
                 }`}
               >
                 <RotateCcw size={14} /> Reset
@@ -462,18 +462,18 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
           {/* Today's stats */}
           <div className={`mt-6 flex items-center gap-4 px-4 py-3 rounded-xl w-full ${phaseColor.bg}`}>
             <div className="flex-1 text-center">
-              <div className={`text-lg font-bold text-slate-800 dark:text-white`}>{todayStats.completed}</div>
-              <p className={`text-xs text-slate-500 dark:text-gray-500`}>sessions</p>
+              <div className={`text-lg font-bold text-[var(--ink)]`}>{todayStats.completed}</div>
+              <p className={`text-xs text-[var(--ink-muted)] `}>sessions</p>
             </div>
-            <div className={`w-px h-8 bg-slate-200 dark:bg-white/10`} />
+            <div className={`w-px h-8 bg-[var(--surface-inset)]`} />
             <div className="flex-1 text-center">
-              <div className={`text-lg font-bold text-slate-800 dark:text-white`}>{todayStats.totalMinutes}</div>
-              <p className={`text-xs text-slate-500 dark:text-gray-500`}>minutes</p>
+              <div className={`text-lg font-bold text-[var(--ink)]`}>{todayStats.totalMinutes}</div>
+              <p className={`text-xs text-[var(--ink-muted)] `}>minutes</p>
             </div>
-            <div className={`w-px h-8 bg-slate-200 dark:bg-white/10`} />
+            <div className={`w-px h-8 bg-[var(--surface-inset)]`} />
             <div className="flex-1 text-center">
-              <div className={`text-lg font-bold text-amber-600 dark:text-amber-400`}>{todayStats.completed * XP_PER_POMODORO}</div>
-              <p className={`text-xs text-slate-500 dark:text-gray-500`}>XP earned</p>
+              <div className={`text-lg font-bold text-[var(--warning)] `}>{todayStats.completed * XP_PER_POMODORO}</div>
+              <p className={`text-xs text-[var(--ink-muted)] `}>XP earned</p>
             </div>
           </div>
         </div>

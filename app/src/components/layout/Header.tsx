@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
+  Check,
   Download,
   LogIn,
   LogOut,
@@ -8,21 +9,25 @@ import {
   Newspaper,
   Search,
   Settings,
-  Sparkles,
   Sun,
   Timer,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { QuickAddTask } from '../tasks/QuickAddTask';
-import { useTheme } from '../../context/ThemeContext';
+import { ACCENTS, useTheme } from '../../context/ThemeContext';
+import { setOverlayEnvironment } from '../../lib/overlayEnvironment';
 import { DataExportImport } from '../common/DataPortability';
 import { SyncStatus } from '../common/SyncStatus';
 import { ExpandableModal } from '../common/ExpandableModal';
 import { LoginModal } from '../auth/LoginModal';
 import { AccountSettings } from '../auth/AccountSettings';
 import { useAuth } from '../../context/AuthContext';
+import { Ring } from '../ui/Ring';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { FEATURES } from '../../lib/features';
+import { saveSettings } from '../../store/unifiedStore';
 import {
   isPrimaryDestinationActive,
   PRIMARY_NAV_ITEMS,
@@ -37,19 +42,19 @@ const utilityButtonClass =
   'ui-control ui-button ui-button--ghost flex w-full items-center gap-3 px-3 text-left';
 
 const sidebarItemClass =
-  'flex min-h-10 w-full items-center justify-center gap-3 rounded-[var(--radius-md)] px-2.5 text-[0.9375rem] font-medium transition-colors lg:justify-start';
+  'flex min-h-12 w-full items-center justify-center gap-4 rounded-[var(--radius-md)] px-3 font-semibold transition-colors lg:justify-start';
 const sidebarToolClass =
-  'text-[var(--ink-secondary)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]';
+  'text-[var(--ink-muted)] hover:text-[var(--ink)]';
 
 const brandMark = (
-  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--action)] text-[var(--action-ink)]">
-    <Sparkles size={15} aria-hidden="true" />
+  <span className="h-7 w-7 shrink-0" aria-hidden="true">
+    <Ring value={0.78} size={28} stroke={7} />
   </span>
 );
 
 export function Header({ onOpenFocusTimer }: HeaderProps) {
   const { pathname } = useLocation();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, accent, setAccent } = useTheme();
   const { user, signOut, isConfigured } = useAuth();
   const inboxCount = useInboxCount();
   const inboxLabel = inboxCount > 99 ? '99+' : inboxCount;
@@ -69,6 +74,23 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [utilityOpen]);
 
+  const popupOpen = utilityOpen || accountModalOpen;
+  useEffect(() => {
+    if (!popupOpen) return;
+    setOverlayEnvironment(true);
+    return () => setOverlayEnvironment(false);
+  }, [popupOpen]);
+
+  const [soundsOn, setSoundsOn] = useState(true);
+  const openUtilities = () => {
+    setSoundsOn(localStorage.getItem('achievement_sounds_enabled') !== 'false');
+    setUtilityOpen(true);
+  };
+  const toggleSounds = () => {
+    setSoundsOn(!soundsOn);
+    saveSettings({ achievement_sounds_enabled: String(!soundsOn) }, user?.id ?? null);
+  };
+
   const closeUtilities = () => setUtilityOpen(false);
 
   const triggerSearch = () => {
@@ -78,10 +100,10 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
 
   return (
     <>
-      <aside className="sticky top-0 z-40 hidden h-screen w-[4.5rem] shrink-0 flex-col bg-[var(--surface)] px-3 pb-4 pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] md:flex lg:w-[14.5rem]">
+      <aside className="sticky top-0 z-40 hidden h-screen w-[4.5rem] shrink-0 glass-chrome flex-col px-3 pb-4 pt-[calc(env(safe-area-inset-top,0px)+1.5rem)] md:flex lg:w-[14.5rem]">
         <Link
           to="/"
-          className="mb-5 flex items-center justify-center gap-2.5 font-semibold tracking-[-0.015em] text-[var(--ink)] lg:justify-start lg:px-2"
+          className="mb-6 flex items-center justify-center gap-2 text-[1.4375rem] font-extrabold tracking-[-0.03em] text-[var(--ink)] [font-stretch:115%] lg:justify-start lg:px-2"
           aria-label="Assisy Today"
         >
           {brandMark}
@@ -90,7 +112,7 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
 
         <QuickAddTask />
 
-        <nav className="mt-4 space-y-0.5" aria-label="Primary">
+        <nav className="mt-4 space-y-1" aria-label="Primary">
           {PRIMARY_NAV_ITEMS.map(item => {
             const active = isPrimaryDestinationActive(pathname, item.to);
             const showCount = item.to === '/tasks' && inboxCount > 0;
@@ -102,11 +124,11 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
                   aria-current={active ? 'page' : undefined}
                   className={`${sidebarItemClass} ${
                     active
-                      ? 'bg-[var(--state-selected)] font-semibold text-[var(--ink)]'
-                      : 'text-[var(--ink-secondary)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]'
+                      ? 'glass text-[var(--ink)]'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  <item.icon size={19} className="shrink-0" aria-hidden="true" />
+                  <item.icon size={21} className={`shrink-0 ${active ? 'text-[var(--action)]' : ''}`} aria-hidden="true" />
                   <span className="sr-only lg:not-sr-only">{item.label}</span>
                 </NavLink>
                 {showCount && (
@@ -122,28 +144,28 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
           })}
         </nav>
 
-        <div className="mt-auto space-y-0.5">
+        <div className="mt-auto space-y-1">
           <button type="button" onClick={triggerSearch} title="Search" className={`${sidebarItemClass} ${sidebarToolClass}`}>
-            <Search size={19} className="shrink-0" aria-hidden="true" />
+            <Search size={21} className="shrink-0" aria-hidden="true" />
             <span className="sr-only lg:not-sr-only">Search</span>
           </button>
           <button
             type="button"
-            onClick={() => setUtilityOpen(true)}
+            onClick={openUtilities}
             title="Settings"
             aria-expanded={utilityOpen}
             aria-haspopup="dialog"
             className={`${sidebarItemClass} ${sidebarToolClass}`}
           >
-            <Settings size={19} className="shrink-0" aria-hidden="true" />
+            <Settings size={21} className="shrink-0" aria-hidden="true" />
             <span className="sr-only lg:not-sr-only">Settings</span>
           </button>
         </div>
       </aside>
 
-      <header className="safe-area-pt sticky top-0 z-40 bg-[var(--canvas)] text-[var(--ink)] md:hidden">
-        <div className="flex h-12 items-center pl-4 pr-2">
-          <Link to="/" className="flex items-center gap-2.5 font-semibold tracking-[-0.015em]" aria-label="Assisy Today">
+      <header className="glass-chrome safe-area-pt sticky top-0 z-40 text-[var(--ink)] md:hidden">
+        <div className="flex h-14 items-center pl-4 pr-1">
+          <Link to="/" className="flex items-center gap-2 text-lg font-extrabold tracking-[-0.03em] [font-stretch:115%]" aria-label="Assisy Today">
             {brandMark}
             <span>Assisy</span>
           </Link>
@@ -157,7 +179,7 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
           </button>
           <button
             type="button"
-            onClick={() => setUtilityOpen(true)}
+            onClick={openUtilities}
             className="ui-control ui-icon-button inline-flex items-center justify-center"
             aria-label="Settings"
             aria-expanded={utilityOpen}
@@ -169,7 +191,7 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
       </header>
 
       {utilityOpen && (
-        <div className="fixed inset-0 z-50">
+        <div className="fixed inset-0 z-[60]">
           <button
             type="button"
             className="absolute inset-0 bg-[var(--surface-overlay)]"
@@ -218,6 +240,26 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
                 </nav>
               )}
 
+              <fieldset className="mb-3 border-b border-[var(--rule)] px-3 pb-6 pt-1">
+                <legend className="pb-3 text-sm font-semibold text-[var(--ink)]">Your colour</legend>
+                <div className="flex gap-3">
+                  {ACCENTS.map((option) => (
+                    <label key={option} data-accent={option} className="accent-swatch">
+                      <input
+                        type="radio"
+                        name="accent"
+                        value={option}
+                        checked={accent === option}
+                        onChange={() => setAccent(option)}
+                        className="sr-only"
+                      />
+                      <span className="sr-only capitalize">{option}</span>
+                      <Check size={20} strokeWidth={3.5} aria-hidden="true" />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
               <div className="space-y-1 border-b border-[var(--rule)] pb-3">
                 {onOpenFocusTimer && (
                   <button
@@ -246,6 +288,10 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
                 <button type="button" onClick={toggleTheme} className={utilityButtonClass}>
                   {theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
                   <span>{theme === 'dark' ? 'Use light theme' : 'Use dark theme'}</span>
+                </button>
+                <button type="button" onClick={toggleSounds} className={utilityButtonClass}>
+                  {soundsOn ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
+                  <span>{soundsOn ? 'Turn off achievement sounds' : 'Turn on achievement sounds'}</span>
                 </button>
               </div>
 
@@ -313,14 +359,14 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
       <LoginModal isOpen={loginModalOpen} onClose={() => setLoginModalOpen(false)} />
 
       {accountModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <button
             type="button"
             className="absolute inset-0 bg-[var(--surface-overlay)]"
             onClick={() => setAccountModalOpen(false)}
             aria-label="Close account settings"
           />
-          <div className="relative w-full max-w-sm overflow-hidden rounded-[var(--radius-lg)] border border-[var(--rule-strong)] bg-[var(--surface-raised)] shadow-[var(--shadow-elevated)]">
+          <div className="relative w-full max-w-sm overflow-hidden rounded-[2rem] bg-[var(--surface-raised)] shadow-[var(--shadow-elevated)]">
             <div
               ref={accountDialogRef}
               role="dialog"

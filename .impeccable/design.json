@@ -1,254 +1,885 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-07T17:25:00Z",
+  "generatedAt": "2026-12-28T21:15:41Z",
   "title": "Design System: Assisy",
   "extensions": {
     "colorMeta": {
-      "action": {
+      "fill": {
         "role": "primary",
-        "displayName": "Muted Desk Teal",
-        "canonical": "#276d69",
-        "tonalRamp": ["#0d2927", "#133d3b", "#184b49", "#205c59", "#276d69", "#6fa9a1", "#b7d5cc", "#eef7f3"]
+        "displayName": "Loud Fill (Lime)",
+        "canonical": "#9cf02b",
+        "tonalRamp": [
+          "#192607",
+          "#2c430c",
+          "#466c13",
+          "#62971b",
+          "#80c523",
+          "#9cf02b",
+          "#c9f78a",
+          "#ebfcd5"
+        ]
       },
-      "action-hover": {
+      "fill-ink": {
         "role": "primary",
-        "displayName": "Desk Teal Hover",
-        "canonical": "#205c59",
-        "tonalRamp": ["#0d2927", "#133d3b", "#184b49", "#205c59", "#276d69", "#6fa9a1", "#b7d5cc", "#eef7f3"]
+        "displayName": "Fill Ink (Lime)",
+        "canonical": "#0b1400",
+        "tonalRamp": [
+          "#0b1400",
+          "#192607",
+          "#2c430c",
+          "#466c13",
+          "#62971b",
+          "#9cf02b",
+          "#c9f78a",
+          "#ebfcd5"
+        ]
       },
-      "action-active": {
+      "fill-hover": {
         "role": "primary",
-        "displayName": "Desk Teal Pressed",
-        "canonical": "#184b49",
-        "tonalRamp": ["#0d2927", "#133d3b", "#184b49", "#205c59", "#276d69", "#6fa9a1", "#b7d5cc", "#eef7f3"]
+        "displayName": "Fill Hover",
+        "canonical": "color-mix(in srgb, var(--fill) 82%, #ffffff)",
+        "tonalRamp": [
+          "#192607",
+          "#2c430c",
+          "#466c13",
+          "#62971b",
+          "#80c523",
+          "#aef351",
+          "#c9f78a",
+          "#ebfcd5"
+        ]
+      },
+      "fill-light": {
+        "role": "primary",
+        "displayName": "Fill Light",
+        "canonical": "color-mix(in srgb, var(--fill) 65%, #ffffff)",
+        "tonalRamp": [
+          "#192607",
+          "#2c430c",
+          "#466c13",
+          "#62971b",
+          "#80c523",
+          "#9cf02b",
+          "#bff575",
+          "#ebfcd5"
+        ]
+      },
+      "fill-track": {
+        "role": "primary",
+        "displayName": "Poster Ring Track",
+        "canonical": "color-mix(in srgb, var(--fill) 80%, #000000)",
+        "tonalRamp": [
+          "#192607",
+          "#2c430c",
+          "#466c13",
+          "#62971b",
+          "#7dc022",
+          "#9cf02b",
+          "#c9f78a",
+          "#ebfcd5"
+        ]
+      },
+      "fill-pink": {
+        "role": "primary",
+        "displayName": "Loud Fill (Pink)",
+        "canonical": "#ff6b98",
+        "tonalRamp": [
+          "#291118",
+          "#471e2b",
+          "#733044",
+          "#a14360",
+          "#d1587d",
+          "#ff6b98",
+          "#ffaec6",
+          "#ffe1ea"
+        ]
+      },
+      "fill-pink-ink": {
+        "role": "primary",
+        "displayName": "Fill Ink (Pink)",
+        "canonical": "#1f0009",
+        "tonalRamp": [
+          "#1f0009",
+          "#291118",
+          "#471e2b",
+          "#733044",
+          "#a14360",
+          "#ff6b98",
+          "#ffaec6",
+          "#ffe1ea"
+        ]
+      },
+      "fill-blue": {
+        "role": "primary",
+        "displayName": "Loud Fill (Blue)",
+        "canonical": "#4cbcff",
+        "tonalRamp": [
+          "#0c1e29",
+          "#153547",
+          "#225573",
+          "#3076a1",
+          "#3e9ad1",
+          "#4cbcff",
+          "#9ddaff",
+          "#dbf2ff"
+        ]
+      },
+      "fill-blue-ink": {
+        "role": "primary",
+        "displayName": "Fill Ink (Blue)",
+        "canonical": "#00131f",
+        "tonalRamp": [
+          "#00131f",
+          "#0c1e29",
+          "#153547",
+          "#225573",
+          "#3076a1",
+          "#4cbcff",
+          "#9ddaff",
+          "#dbf2ff"
+        ]
+      },
+      "fill-orange": {
+        "role": "primary",
+        "displayName": "Loud Fill (Orange)",
+        "canonical": "#ff9d42",
+        "tonalRamp": [
+          "#29190b",
+          "#472c12",
+          "#73471e",
+          "#a1632a",
+          "#d18136",
+          "#ff9d42",
+          "#ffc997",
+          "#ffebd9"
+        ]
+      },
+      "fill-orange-ink": {
+        "role": "primary",
+        "displayName": "Fill Ink (Orange)",
+        "canonical": "#1d0c00",
+        "tonalRamp": [
+          "#1d0c00",
+          "#29190b",
+          "#472c12",
+          "#73471e",
+          "#a1632a",
+          "#ff9d42",
+          "#ffc997",
+          "#ffebd9"
+        ]
       },
       "action-soft": {
         "role": "primary",
-        "displayName": "Pale Teal Wash",
-        "canonical": "#d6e5df",
-        "tonalRamp": ["#0d2927", "#184b49", "#276d69", "#43857f", "#6fa9a1", "#91beb4", "#d6e5df", "#eef7f3"]
+        "displayName": "Accent Tint",
+        "canonical": "color-mix(in srgb, var(--fill) 17%, #0c0c0d)",
+        "tonalRamp": [
+          "#192607",
+          "#243312",
+          "#466c13",
+          "#62971b",
+          "#80c523",
+          "#9cf02b",
+          "#c9f78a",
+          "#ebfcd5"
+        ]
+      },
+      "ring-track": {
+        "role": "primary",
+        "displayName": "Ring Track",
+        "canonical": "color-mix(in srgb, var(--fill) 16%, #4a4a4e)",
+        "tonalRamp": [
+          "#192607",
+          "#243312",
+          "#3a4430",
+          "#576548",
+          "#7d8b6d",
+          "#b4c1a8",
+          "#d3dccb",
+          "#f0f4ec"
+        ]
       },
       "canvas": {
         "role": "neutral",
-        "displayName": "Warm Newsprint",
-        "canonical": "#eee9dc",
-        "tonalRamp": ["#28261f", "#47443a", "#6c675a", "#968f81", "#cbc3b3", "#dfd8c9", "#eee9dc", "#fffdf6"]
+        "displayName": "True Black",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "#000000",
+          "#0c0c0d",
+          "#1c1c1e",
+          "#232326",
+          "#2a2a2d",
+          "#38383c",
+          "#a9a9b0",
+          "#ffffff"
+        ]
       },
       "canvas-subtle": {
         "role": "neutral",
-        "displayName": "Quiet Newsprint",
-        "canonical": "#e6e0d2",
-        "tonalRamp": ["#28261f", "#47443a", "#6c675a", "#968f81", "#cbc3b3", "#dfd8c9", "#e6e0d2", "#fffdf6"]
+        "displayName": "Near Black",
+        "canonical": "#0c0c0d",
+        "tonalRamp": [
+          "#000000",
+          "#0c0c0d",
+          "#1c1c1e",
+          "#232326",
+          "#2a2a2d",
+          "#38383c",
+          "#a9a9b0",
+          "#ffffff"
+        ]
       },
       "surface": {
         "role": "neutral",
-        "displayName": "Paper Surface",
-        "canonical": "#f8f4e9",
-        "tonalRamp": ["#28261f", "#47443a", "#6c675a", "#968f81", "#cbc3b3", "#e6e0d2", "#f8f4e9", "#fffdf6"]
+        "displayName": "Charcoal Panel",
+        "canonical": "#1c1c1e",
+        "tonalRamp": [
+          "#000000",
+          "#0c0c0d",
+          "#1c1c1e",
+          "#232326",
+          "#2a2a2d",
+          "#38383c",
+          "#a9a9b0",
+          "#ffffff"
+        ]
       },
       "surface-raised": {
         "role": "neutral",
-        "displayName": "Assignment Slip",
-        "canonical": "#fffdf6",
-        "tonalRamp": ["#28261f", "#47443a", "#6c675a", "#968f81", "#cbc3b3", "#e6e0d2", "#f8f4e9", "#fffdf6"]
+        "displayName": "Raised Charcoal",
+        "canonical": "#232326",
+        "tonalRamp": [
+          "#000000",
+          "#0c0c0d",
+          "#1c1c1e",
+          "#232326",
+          "#2a2a2d",
+          "#38383c",
+          "#a9a9b0",
+          "#ffffff"
+        ]
       },
       "surface-subtle": {
         "role": "neutral",
-        "displayName": "Nested Paper",
-        "canonical": "#e9e3d5",
-        "tonalRamp": ["#28261f", "#47443a", "#6c675a", "#968f81", "#cbc3b3", "#dfd8c9", "#e9e3d5", "#fffdf6"]
+        "displayName": "Subtle Charcoal",
+        "canonical": "#2a2a2d",
+        "tonalRamp": [
+          "#000000",
+          "#0c0c0d",
+          "#1c1c1e",
+          "#232326",
+          "#2a2a2d",
+          "#38383c",
+          "#a9a9b0",
+          "#ffffff"
+        ]
       },
       "surface-inset": {
         "role": "neutral",
-        "displayName": "Inset Paper",
-        "canonical": "#dfd8c9",
-        "tonalRamp": ["#28261f", "#47443a", "#6c675a", "#77766d", "#968f81", "#cbc3b3", "#dfd8c9", "#fffdf6"]
+        "displayName": "Selected Grey",
+        "canonical": "#38383c",
+        "tonalRamp": [
+          "#000000",
+          "#0c0c0d",
+          "#1c1c1e",
+          "#232326",
+          "#2a2a2d",
+          "#38383c",
+          "#a9a9b0",
+          "#ffffff"
+        ]
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Charcoal Ink",
-        "canonical": "#222724",
-        "tonalRamp": ["#101311", "#222724", "#3b403c", "#5f665f", "#92978f", "#bdc1b8", "#e0e2db", "#f5f5f0"]
+        "displayName": "White Ink",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#1c1c1e",
+          "#38383c",
+          "#45454a",
+          "#6a6a72",
+          "#7c7c84",
+          "#a9a9b0",
+          "#d6d6db",
+          "#ffffff"
+        ]
       },
       "ink-secondary": {
         "role": "neutral",
         "displayName": "Secondary Ink",
-        "canonical": "#505751",
-        "tonalRamp": ["#101311", "#222724", "#3b403c", "#505751", "#777e77", "#a7aca4", "#d6d9d2", "#f5f5f0"]
+        "canonical": "#d6d6db",
+        "tonalRamp": [
+          "#1c1c1e",
+          "#38383c",
+          "#45454a",
+          "#6a6a72",
+          "#7c7c84",
+          "#a9a9b0",
+          "#d6d6db",
+          "#ffffff"
+        ]
       },
       "ink-muted": {
         "role": "neutral",
         "displayName": "Muted Ink",
-        "canonical": "#5f665f",
-        "tonalRamp": ["#101311", "#222724", "#3b403c", "#5f665f", "#777e77", "#a7aca4", "#d6d9d2", "#f5f5f0"]
+        "canonical": "#a9a9b0",
+        "tonalRamp": [
+          "#1c1c1e",
+          "#38383c",
+          "#45454a",
+          "#6a6a72",
+          "#7c7c84",
+          "#a9a9b0",
+          "#d6d6db",
+          "#ffffff"
+        ]
+      },
+      "ink-disabled": {
+        "role": "neutral",
+        "displayName": "Disabled Ink",
+        "canonical": "#7c7c84",
+        "tonalRamp": [
+          "#1c1c1e",
+          "#38383c",
+          "#45454a",
+          "#6a6a72",
+          "#7c7c84",
+          "#a9a9b0",
+          "#d6d6db",
+          "#ffffff"
+        ]
       },
       "rule": {
         "role": "neutral",
-        "displayName": "Editorial Rule",
-        "canonical": "#cbc3b3",
-        "tonalRamp": ["#28261f", "#47443a", "#6c675a", "#77766d", "#968f81", "#cbc3b3", "#e6e0d2", "#fffdf6"]
+        "displayName": "Hairline",
+        "canonical": "#2f2f33",
+        "tonalRamp": [
+          "#0c0c0d",
+          "#1c1c1e",
+          "#2f2f33",
+          "#45454a",
+          "#6a6a72",
+          "#85858d",
+          "#a9a9b0",
+          "#d6d6db"
+        ]
       },
-      "rule-strong": {
+      "control-rule": {
         "role": "neutral",
-        "displayName": "Strong Editorial Rule",
-        "canonical": "#968f81",
-        "tonalRamp": ["#28261f", "#47443a", "#6c675a", "#77766d", "#968f81", "#cbc3b3", "#e6e0d2", "#fffdf6"]
+        "displayName": "Control Edge",
+        "canonical": "#85858d",
+        "tonalRamp": [
+          "#0c0c0d",
+          "#1c1c1e",
+          "#2f2f33",
+          "#45454a",
+          "#6a6a72",
+          "#85858d",
+          "#a9a9b0",
+          "#d6d6db"
+        ]
       },
       "danger": {
-        "role": "secondary",
-        "displayName": "Restrained Alert Red",
-        "canonical": "#a63c35",
-        "tonalRamp": ["#35100e", "#5f201c", "#8d302b", "#a63c35", "#c45a51", "#df7a70", "#f2d9d2", "#fff3f0"]
+        "role": "tertiary",
+        "displayName": "Late Red",
+        "canonical": "#ff8f88",
+        "tonalRamp": [
+          "#3d1614",
+          "#6b1a15",
+          "#931d16",
+          "#b3261e",
+          "#d9635b",
+          "#ff8f88",
+          "#ffaaa4",
+          "#fdebea"
+        ]
       },
       "danger-soft": {
-        "role": "secondary",
-        "displayName": "Alert Wash",
-        "canonical": "#f2d9d2",
-        "tonalRamp": ["#35100e", "#5f201c", "#8d302b", "#a63c35", "#c45a51", "#df7a70", "#f2d9d2", "#fff3f0"]
+        "role": "tertiary",
+        "displayName": "Late Red Tint",
+        "canonical": "#3d1614",
+        "tonalRamp": [
+          "#3d1614",
+          "#6b1a15",
+          "#931d16",
+          "#b3261e",
+          "#d9635b",
+          "#ff8f88",
+          "#ffaaa4",
+          "#fdebea"
+        ]
       },
       "warning": {
-        "role": "secondary",
-        "displayName": "Milestone Amber",
-        "canonical": "#85570f",
-        "tonalRamp": ["#2d1d05", "#4f3309", "#6c460c", "#85570f", "#ad791f", "#d7a954", "#f2e2b9", "#fff8e7"]
-      },
-      "warning-soft": {
-        "role": "secondary",
-        "displayName": "Milestone Wash",
-        "canonical": "#f2e2b9",
-        "tonalRamp": ["#2d1d05", "#4f3309", "#6c460c", "#85570f", "#ad791f", "#d7a954", "#f2e2b9", "#fff8e7"]
+        "role": "tertiary",
+        "displayName": "Paused Amber",
+        "canonical": "#ffc857",
+        "tonalRamp": [
+          "#35280b",
+          "#573b05",
+          "#7d5200",
+          "#a8741a",
+          "#d49e38",
+          "#ffc857",
+          "#ffdf9f",
+          "#fdf0d2"
+        ]
       },
       "success": {
         "role": "tertiary",
-        "displayName": "Filed Green",
-        "canonical": "#3f704f",
-        "tonalRamp": ["#14261a", "#23402c", "#315a3e", "#3f704f", "#60906c", "#86b18d", "#dbe7da", "#f2f8f1"]
-      },
-      "success-soft": {
-        "role": "tertiary",
-        "displayName": "Filed Wash",
-        "canonical": "#dbe7da",
-        "tonalRamp": ["#14261a", "#23402c", "#315a3e", "#3f704f", "#60906c", "#86b18d", "#dbe7da", "#f2f8f1"]
+        "displayName": "Done Green",
+        "canonical": "#8ee59b",
+        "tonalRamp": [
+          "#14321b",
+          "#19502b",
+          "#1f6f3d",
+          "#3f955a",
+          "#66bd7a",
+          "#8ee59b",
+          "#b9efc1",
+          "#e2f6e8"
+        ]
       },
       "info": {
         "role": "tertiary",
-        "displayName": "Archive Blue-Gray",
-        "canonical": "#3e6477",
-        "tonalRamp": ["#12232c", "#213b48", "#305365", "#3e6477", "#62889a", "#87adbd", "#dbe5e9", "#f1f7f9"]
+        "displayName": "Info Blue",
+        "canonical": "#a9c7e8",
+        "tonalRamp": [
+          "#17242f",
+          "#22405a",
+          "#2d5b85",
+          "#547ea6",
+          "#7ea3c8",
+          "#a9c7e8",
+          "#c8dbf0",
+          "#e7f0f9"
+        ]
       },
-      "info-soft": {
-        "role": "tertiary",
-        "displayName": "Archive Wash",
-        "canonical": "#dbe5e9",
-        "tonalRamp": ["#12232c", "#213b48", "#305365", "#3e6477", "#62889a", "#87adbd", "#dbe5e9", "#f1f7f9"]
-      },
-      "dark-canvas": {
-        "role": "neutral",
-        "displayName": "Night Edition Canvas",
-        "canonical": "#101714",
-        "tonalRamp": ["#0c1411", "#101714", "#151f1b", "#1b2621", "#293831", "#46574d", "#b4ad9f", "#f4efe2"]
-      },
-      "dark-surface": {
-        "role": "neutral",
-        "displayName": "Night Paper",
-        "canonical": "#1b2621",
-        "tonalRamp": ["#0c1411", "#101714", "#151f1b", "#1b2621", "#223029", "#293831", "#708276", "#f4efe2"]
-      },
-      "dark-surface-raised": {
-        "role": "neutral",
-        "displayName": "Raised Night Paper",
-        "canonical": "#293831",
-        "tonalRamp": ["#0c1411", "#101714", "#151f1b", "#1b2621", "#223029", "#293831", "#708276", "#f4efe2"]
-      },
-      "dark-ink": {
-        "role": "neutral",
-        "displayName": "Light Night Ink",
-        "canonical": "#f4efe2",
-        "tonalRamp": ["#101714", "#334039", "#46574d", "#708276", "#929d94", "#b4ad9f", "#d6cebe", "#f4efe2"]
-      },
-      "dark-ink-muted": {
-        "role": "neutral",
-        "displayName": "Muted Night Ink",
-        "canonical": "#b4ad9f",
-        "tonalRamp": ["#101714", "#334039", "#46574d", "#708276", "#929d94", "#b4ad9f", "#d6cebe", "#f4efe2"]
-      },
-      "dark-rule": {
-        "role": "neutral",
-        "displayName": "Night Editorial Rule",
-        "canonical": "#46574d",
-        "tonalRamp": ["#0c1411", "#151f1b", "#1b2621", "#293831", "#46574d", "#708276", "#b4ad9f", "#f4efe2"]
-      },
-      "dark-action": {
+      "light-action": {
         "role": "primary",
-        "displayName": "Night Desk Teal",
-        "canonical": "#93d4c7",
-        "tonalRamp": ["#0b1713", "#17332d", "#24483f", "#2c544a", "#5e9f93", "#93d4c7", "#c0eee5", "#effbf8"]
+        "displayName": "Accent Text (Light)",
+        "canonical": "color-mix(in srgb, var(--fill) 45%, #000000)",
+        "tonalRamp": [
+          "#192607",
+          "#2c430c",
+          "#466c13",
+          "#62971b",
+          "#80c523",
+          "#9cf02b",
+          "#c9f78a",
+          "#ebfcd5"
+        ]
+      },
+      "light-action-soft": {
+        "role": "primary",
+        "displayName": "Accent Tint (Light)",
+        "canonical": "color-mix(in srgb, var(--fill) 20%, #ffffff)",
+        "tonalRamp": [
+          "#192607",
+          "#2c430c",
+          "#466c13",
+          "#62971b",
+          "#80c523",
+          "#9cf02b",
+          "#c9f78a",
+          "#ebfcd5"
+        ]
+      },
+      "light-ring-fill": {
+        "role": "primary",
+        "displayName": "Ring Value (Light)",
+        "canonical": "color-mix(in srgb, var(--fill) var(--ring-depth), #000000)",
+        "tonalRamp": [
+          "#192607",
+          "#2c430c",
+          "#466c13",
+          "#62971b",
+          "#80c523",
+          "#9cf02b",
+          "#c9f78a",
+          "#ebfcd5"
+        ]
+      },
+      "light-ring-track": {
+        "role": "primary",
+        "displayName": "Ring Track (Light)",
+        "canonical": "color-mix(in srgb, var(--fill) 16%, #b8b8c0)",
+        "tonalRamp": [
+          "#192607",
+          "#243312",
+          "#3a4430",
+          "#576548",
+          "#7d8b6d",
+          "#b4c1a8",
+          "#d3dccb",
+          "#f0f4ec"
+        ]
+      },
+      "light-canvas": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0d0f0a",
+          "#3f4238",
+          "#5b5e55",
+          "#85868d",
+          "#d2d2d8",
+          "#e1e1e6",
+          "#f4f4f6",
+          "#ffffff"
+        ]
+      },
+      "light-surface": {
+        "role": "neutral",
+        "displayName": "Pale Panel",
+        "canonical": "#f4f4f6",
+        "tonalRamp": [
+          "#0d0f0a",
+          "#3f4238",
+          "#5b5e55",
+          "#85868d",
+          "#d2d2d8",
+          "#e1e1e6",
+          "#f4f4f6",
+          "#ffffff"
+        ]
+      },
+      "light-surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0d0f0a",
+          "#3f4238",
+          "#5b5e55",
+          "#85868d",
+          "#d2d2d8",
+          "#e1e1e6",
+          "#f4f4f6",
+          "#ffffff"
+        ]
+      },
+      "light-surface-subtle": {
+        "role": "neutral",
+        "displayName": "Subtle Grey (Light)",
+        "canonical": "#ececef",
+        "tonalRamp": [
+          "#0d0f0a",
+          "#3f4238",
+          "#5b5e55",
+          "#85868d",
+          "#d2d2d8",
+          "#e1e1e6",
+          "#ececef",
+          "#ffffff"
+        ]
+      },
+      "light-surface-inset": {
+        "role": "neutral",
+        "displayName": "Selected Grey (Light)",
+        "canonical": "#e1e1e6",
+        "tonalRamp": [
+          "#0d0f0a",
+          "#3f4238",
+          "#5b5e55",
+          "#85868d",
+          "#d2d2d8",
+          "#e1e1e6",
+          "#f4f4f6",
+          "#ffffff"
+        ]
+      },
+      "light-ink": {
+        "role": "neutral",
+        "displayName": "Near-black Ink",
+        "canonical": "#0d0f0a",
+        "tonalRamp": [
+          "#0d0f0a",
+          "#3f4238",
+          "#5b5e55",
+          "#8e9089",
+          "#aeaeb6",
+          "#d2d2d8",
+          "#ececef",
+          "#ffffff"
+        ]
+      },
+      "light-ink-secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Ink (Light)",
+        "canonical": "#3f4238",
+        "tonalRamp": [
+          "#0d0f0a",
+          "#3f4238",
+          "#5b5e55",
+          "#8e9089",
+          "#aeaeb6",
+          "#d2d2d8",
+          "#ececef",
+          "#ffffff"
+        ]
+      },
+      "light-ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink (Light)",
+        "canonical": "#5b5e55",
+        "tonalRamp": [
+          "#0d0f0a",
+          "#3f4238",
+          "#5b5e55",
+          "#8e9089",
+          "#aeaeb6",
+          "#d2d2d8",
+          "#ececef",
+          "#ffffff"
+        ]
+      },
+      "light-rule": {
+        "role": "neutral",
+        "displayName": "Hairline (Light)",
+        "canonical": "#e6e6ea",
+        "tonalRamp": [
+          "#0d0f0a",
+          "#3f4238",
+          "#5b5e55",
+          "#85868d",
+          "#aeaeb6",
+          "#d2d2d8",
+          "#e6e6ea",
+          "#ffffff"
+        ]
+      },
+      "light-control-rule": {
+        "role": "neutral",
+        "displayName": "Control Edge (Light)",
+        "canonical": "#85868d",
+        "tonalRamp": [
+          "#0d0f0a",
+          "#3f4238",
+          "#5b5e55",
+          "#85868d",
+          "#aeaeb6",
+          "#d2d2d8",
+          "#e6e6ea",
+          "#ffffff"
+        ]
+      },
+      "light-danger": {
+        "role": "tertiary",
+        "displayName": "Late Red (Light)",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "#3d1614",
+          "#6b1a15",
+          "#931d16",
+          "#b3261e",
+          "#d9635b",
+          "#ff8f88",
+          "#ffaaa4",
+          "#fdebea"
+        ]
+      },
+      "light-danger-soft": {
+        "role": "tertiary",
+        "displayName": "Late Red Tint (Light)",
+        "canonical": "#fdebea",
+        "tonalRamp": [
+          "#3d1614",
+          "#6b1a15",
+          "#931d16",
+          "#b3261e",
+          "#d9635b",
+          "#ff8f88",
+          "#ffaaa4",
+          "#fdebea"
+        ]
       }
     },
     "typographyMeta": {
       "display": {
-        "displayName": "Desk Display",
-        "purpose": "Primary page titles and featured assignment headlines."
+        "displayName": "Poster",
+        "purpose": "The task on the Today card. Steps between 5rem, 4rem and 3rem by title length, and 3rem, 2.5rem and 1.75rem on phones."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "One per page. 2.5rem on phones, 2rem on Today."
+      },
+      "number": {
+        "displayName": "Big Number",
+        "purpose": "Levels, counts and percentages, usually inside a ring."
       },
       "headline": {
-        "displayName": "Section Headline",
-        "purpose": "Major rundown and desk sections."
+        "displayName": "Section Title",
+        "purpose": "Section titles set above a panel."
       },
       "title": {
         "displayName": "Panel Title",
-        "purpose": "Local section and panel hierarchy."
+        "purpose": "Headings inside a panel or dialog."
+      },
+      "row-title": {
+        "displayName": "Row Title",
+        "purpose": "Task names in lists."
       },
       "body": {
-        "displayName": "Interface Body",
-        "purpose": "Content, explanation, forms, and controls."
+        "displayName": "Body",
+        "purpose": "Explanation and content."
       },
       "label": {
-        "displayName": "Operational Label",
-        "purpose": "Counts, percentages, queue position, time, and compact status."
+        "displayName": "Label",
+        "purpose": "Field labels, options and buttons."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Weekday letters and small metadata."
       }
     },
     "shadows": [
       {
-        "name": "paper-lift",
-        "value": "0 1px 2px rgb(42 40 35 / 0.08), 0 5px 14px rgb(42 40 35 / 0.04)",
-        "purpose": "Ordinary assignment slips, cards, and primary controls."
+        "name": "shadow-elevated",
+        "value": "0 6px 16px rgb(0 0 0 / 0.4), 0 28px 64px rgb(0 0 0 / 0.3)",
+        "purpose": "Dark theme: dialogs, menus, drawers and toasts."
       },
       {
-        "name": "active-lift",
-        "value": "0 2px 5px rgb(42 40 35 / 0.1), 0 12px 28px rgb(42 40 35 / 0.08)",
-        "purpose": "Hovered cards, swiped rows, and the mobile capture action."
+        "name": "shadow-elevated-light",
+        "value": "0 4px 12px rgb(18 28 26 / 0.08), 0 18px 44px rgb(18 28 26 / 0.14)",
+        "purpose": "Light theme: dialogs, menus, drawers and toasts."
       },
       {
-        "name": "overlay-lift",
-        "value": "0 4px 10px rgb(20 22 20 / 0.15), 0 24px 56px rgb(20 22 20 / 0.16)",
-        "purpose": "Menus, drawers, and modal panels."
+        "name": "shadow-medium",
+        "value": "0 3px 8px rgb(0 0 0 / 0.3), 0 14px 30px rgb(0 0 0 / 0.2)",
+        "purpose": "Dark theme: the round add button and a row being swiped."
+      },
+      {
+        "name": "poster-glow",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0.5rem 1.5rem rgb(0 0 0 / 0.24), 0 2rem 4rem -1rem color-mix(in srgb, var(--fill) 44%, transparent)",
+        "purpose": "The Today poster card."
+      },
+      {
+        "name": "glass-edge",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.05)",
+        "purpose": "Dark theme: the lit inner edge of every glass surface."
+      },
+      {
+        "name": "dock",
+        "value": "var(--glass-edge), 0 1rem 2rem rgb(0 0 0 / 0.24)",
+        "purpose": "The phone bottom bar and docked add field."
+      }
+    ],
+    "glass": [
+      {
+        "name": "glass",
+        "value": "rgb(255 255 255 / 0.1)",
+        "light": "rgb(255 255 255 / 0.6)",
+        "filter": "blur(24px) saturate(1.5)",
+        "purpose": "Active hub, week rings, day tools and the add field."
+      },
+      {
+        "name": "glass-strong",
+        "value": "rgb(34 34 37 / 0.86)",
+        "light": "rgb(250 250 252 / 0.88)",
+        "filter": "blur(24px) saturate(1.5)",
+        "purpose": "Docked phone controls that text scrolls under."
+      },
+      {
+        "name": "glass-chrome",
+        "value": "color-mix(in srgb, var(--canvas) 64%, transparent)",
+        "filter": "blur(24px) saturate(1.5)",
+        "purpose": "Sidebar and phone top bar."
+      },
+      {
+        "name": "overlay-scrim",
+        "value": "rgb(0 0 0 / 0.72)",
+        "light": "rgb(0 0 0 / 0.5)",
+        "filter": "blur(8px)",
+        "purpose": "Behind form dialogs. The Settings drawer uses the scrim without blur."
+      }
+    ],
+    "light": [
+      {
+        "name": "stage-light-today",
+        "value": "radial-gradient(44% 44% at 78% 40%, var(--light-near), transparent), radial-gradient(88% 64% at 56% 36%, var(--light-far), transparent)",
+        "opacity": "calc(0.55 + 0.45 * var(--day-share, 0))",
+        "purpose": "Accent light behind the top of Today. Brightens with the share of tasks done."
+      },
+      {
+        "name": "stage-light",
+        "value": "radial-gradient(70% 100% at 64% 0%, var(--light-far), transparent)",
+        "opacity": "0.7",
+        "purpose": "The quiet version on every other page."
+      }
+    ],
+    "accents": [
+      {
+        "name": "lime",
+        "fill": "#9cf02b",
+        "ink": "#0b1400",
+        "ringDepth": "63%",
+        "default": true
+      },
+      {
+        "name": "pink",
+        "fill": "#ff6b98",
+        "ink": "#1f0009",
+        "ringDepth": "84%"
+      },
+      {
+        "name": "blue",
+        "fill": "#4cbcff",
+        "ink": "#00131f",
+        "ringDepth": "76%"
+      },
+      {
+        "name": "orange",
+        "fill": "#ff9d42",
+        "ink": "#1d0c00",
+        "ringDepth": "76%"
       }
     ],
     "motion": [
       {
         "name": "duration-fast",
         "value": "140ms",
-        "purpose": "Control color, border, and press feedback."
+        "purpose": "Control colour and press feedback."
       },
       {
         "name": "duration-base",
         "value": "190ms",
-        "purpose": "Standard surface and theme transitions."
+        "purpose": "Surface and theme changes."
       },
       {
         "name": "ease-out",
         "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Spatial lift, slide, and press movement."
+        "purpose": "All movement."
       },
       {
-        "name": "entry-slide",
-        "value": "350ms cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Short sheet, panel, and list entry motion."
+        "name": "ring-fill",
+        "value": "900ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "A ring moving to its new value."
+      },
+      {
+        "name": "light-rise",
+        "value": "1200ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Today's light changing as tasks finish."
+      },
+      {
+        "name": "check-pop",
+        "value": "380ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "A finished check or newly chosen hub."
+      },
+      {
+        "name": "poster-throw",
+        "value": "240ms cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "The swiped card leaving; the next arrives over 460ms with ease-out."
+      },
+      {
+        "name": "ring-burst",
+        "value": "700ms, or 1100ms when the day is complete",
+        "purpose": "Pieces thrown from the poster ring: 14, or 34 when complete."
       },
       {
         "name": "reduced-motion",
         "value": "0.01ms, one iteration",
-        "purpose": "Effectively immediate feedback when reduced motion is requested."
+        "purpose": "All CSS motion. The card throw and ring burst are skipped in code."
       }
     ],
     "breakpoints": [
@@ -263,16 +894,23 @@
       {
         "name": "lg",
         "value": "1024px"
+      },
+      {
+        "name": "poster-compact",
+        "value": "768px to 1180px"
+      },
+      {
+        "name": "poster-large",
+        "value": "1600px"
       }
     ],
     "assets": [
       {
-        "name": "newsprint-texture",
-        "path": "app/public/newsprint-texture.png",
-        "kind": "shipping-raster",
-        "source": "app/public/newsprint-texture.svg",
-        "provenance": "Embedded Impeccable metadata in the PNG; authored SVG uses a 192px tile, fractalNoise baseFrequency 0.72, three octaves, and seed 23.",
-        "usage": "Repeated on the body canvas only."
+        "name": "archivo",
+        "path": "app/src/assets/fonts/archivo.woff2",
+        "kind": "font",
+        "source": "app/src/assets/fonts/ARCHIVO-LICENSE.txt",
+        "usage": "The only typeface. Variable weight 100 to 900 and width 62% to 125%."
       }
     ]
   },
@@ -281,158 +919,177 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The main action for completing or committing work.",
-      "html": "<button class=\"ds-btn-primary\">Complete assignment</button>",
-      "css": ".ds-btn-primary { min-height: 2.5rem; padding: 0.5rem 1rem; border: 1px solid var(--action-active); border-radius: var(--radius-md); background: var(--action); color: var(--action-ink); font: 600 0.875rem/1.5 var(--font-sans); box-shadow: var(--shadow-soft); transition: background-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) ease; } .ds-btn-primary:hover { background: var(--action-hover); transform: translateY(-1px); } .ds-btn-primary:active { background: var(--action-active); transform: translateY(1px); box-shadow: none; } .ds-btn-primary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }"
+      "description": "The main action in a view. Usually one per view.",
+      "html": "<button class=\"ds-btn-primary\">Create Task</button>",
+      "css": ".ds-btn-primary { min-height: 3rem; padding: 0.5rem 1rem; border: 1px solid transparent; border-radius: 999px; background: var(--fill); color: var(--fill-ink); font: 680 0.875rem/1.5 var(--font-sans); cursor: pointer; transition: background-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); } .ds-btn-primary:hover { background: var(--fill-hover); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; } .ds-btn-primary:disabled { color: var(--ink-disabled); background: var(--surface-disabled); cursor: not-allowed; opacity: 0.72; }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "A bordered paper control for supporting actions.",
-      "html": "<button class=\"ds-btn-secondary\">Move to tomorrow</button>",
-      "css": ".ds-btn-secondary { min-height: 2.5rem; padding: 0.5rem 1rem; border: 1px solid var(--rule-strong); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); font: 600 0.875rem/1.5 var(--font-sans); transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease; } .ds-btn-secondary:hover { background: var(--surface-subtle); border-color: var(--rule-hover); } .ds-btn-secondary:active { transform: translateY(1px); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }"
+      "description": "Supporting actions such as Select, Filters and Export.",
+      "html": "<button class=\"ds-btn-secondary\">Filters</button>",
+      "css": ".ds-btn-secondary { min-height: 3rem; padding: 0.5rem 1rem; border: 1px solid transparent; border-radius: 999px; background: var(--surface-subtle); color: var(--ink); font: 680 0.875rem/1.5 var(--font-sans); cursor: pointer; transition: background-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); } .ds-btn-secondary:hover { background: var(--surface-inset); } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }"
     },
     {
       "name": "Danger Button",
       "kind": "button",
       "refersTo": "button-danger",
-      "description": "A restrained destructive action that fills red only on hover.",
+      "description": "Destructive actions. Fills solid only on hover.",
       "html": "<button class=\"ds-btn-danger\">Delete</button>",
-      "css": ".ds-btn-danger { min-height: 2.5rem; padding: 0.5rem 1rem; border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--rule)); border-radius: var(--radius-md); background: var(--danger-soft); color: var(--danger); font: 600 0.875rem/1.5 var(--font-sans); transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease; } .ds-btn-danger:hover { background: var(--danger-hover); border-color: var(--danger-hover); color: var(--ink-inverse); } .ds-btn-danger:active { transform: translateY(1px); } .ds-btn-danger:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }"
+      "css": ".ds-btn-danger { min-height: 3rem; padding: 0.5rem 1rem; border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--rule)); border-radius: 999px; background: var(--danger-soft); color: var(--danger); font: 680 0.875rem/1.5 var(--font-sans); cursor: pointer; transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); } .ds-btn-danger:hover { background: var(--danger-hover); border-color: var(--danger-hover); color: var(--ink-inverse); } .ds-btn-danger:active { transform: scale(0.97); } .ds-btn-danger:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented",
+      "description": "Chooses between a few views or options. The selected option is grey, never accent.",
+      "html": "<div class=\"ds-segmented\" role=\"group\" aria-label=\"Calendar view\"><button aria-pressed=\"false\">Day</button><button aria-pressed=\"false\">Week</button><button aria-pressed=\"true\">Month</button></div>",
+      "css": ".ds-segmented { display: flex; width: fit-content; max-width: 100%; padding: 0.25rem; overflow-x: auto; border-radius: 999px; background: var(--surface); scrollbar-width: none; } .ds-segmented button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 999px; background: transparent; color: var(--ink-muted); font: 650 0.875rem/1.5 var(--font-sans); white-space: nowrap; cursor: pointer; } .ds-segmented button:hover { color: var(--ink); } .ds-segmented button[aria-pressed=\"true\"] { background: var(--surface-inset); color: var(--ink); } .ds-segmented button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }"
     },
     {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "field",
-      "description": "An opaque newsroom field with wired label and focus state.",
-      "html": "<label class=\"ds-field-label\" for=\"ds-headline\">Headline</label><input class=\"ds-field\" id=\"ds-headline\" placeholder=\"Assignment title\">",
-      "css": ".ds-field-label { display: block; margin-bottom: 0.5rem; color: var(--ink-secondary); font: 650 0.875rem/1.5 var(--font-sans); } .ds-field { width: 100%; min-height: 2.75rem; padding: 0.75rem; border: 1px solid var(--rule-strong); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); font: 400 0.875rem/1.5 var(--font-sans); transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease; } .ds-field::placeholder { color: var(--ink-muted); } .ds-field:hover { border-color: var(--rule-hover); } .ds-field:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }"
+      "description": "A labelled field with a visible edge and an accent focus ring.",
+      "html": "<label class=\"ds-field-label\" for=\"ds-title\">Title</label><input class=\"ds-field\" id=\"ds-title\" placeholder=\"What needs to be done?\">",
+      "css": ".ds-field-label { display: block; margin-bottom: 0.5rem; color: var(--ink-secondary); font: 600 0.875rem/1.5 var(--font-sans); } .ds-field { width: 100%; min-height: 3rem; padding: 0.75rem; border: 1px solid var(--control-rule); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); font: 450 0.875rem/1.5 var(--font-sans); transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease; } .ds-field::placeholder { color: var(--ink-muted); } .ds-field:hover { border-color: var(--rule-hover); } .ds-field:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }"
     },
     {
-      "name": "Status Label",
-      "kind": "chip",
-      "refersTo": "status-label",
-      "description": "Compact tabular notation for selected or operational state.",
-      "html": "<span class=\"ds-status-label\">1 WAITING</span>",
-      "css": ".ds-status-label { display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; border: 1px solid var(--action); border-radius: var(--radius-sm); background: var(--action-soft); color: var(--action); font: 600 0.75rem/1.5 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; text-transform: uppercase; }"
-    },
-    {
-      "name": "Assignment Row",
+      "name": "Panel with Task Rows",
       "kind": "card",
-      "refersTo": "assignment-card",
-      "description": "The recurring work unit used through Inbox, Today, and planning lists.",
-      "html": "<article class=\"ds-assignment\"><button class=\"ds-check\" aria-label=\"Mark assignment done\"></button><div class=\"ds-assignment-copy\"><strong>Review weekly priorities</strong><span>Planned · 9:30 AM</span></div><button class=\"ds-more\" aria-label=\"More assignment actions\">•••</button></article>",
-      "css": ".ds-assignment { display: flex; align-items: center; gap: 0.75rem; min-height: 3.5rem; padding: 0.75rem; border: 1px solid var(--rule); border-width: 0 0 1px; background: var(--surface-raised); color: var(--ink); font-family: var(--font-sans); transition: background-color var(--duration-fast) ease; } .ds-assignment:hover { background: var(--state-hover); } .ds-assignment:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; } .ds-check { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; border: 2px solid var(--rule-strong); border-radius: var(--radius-md); background: transparent; } .ds-check:hover { border-color: var(--action); background: var(--action-soft); } .ds-assignment-copy { display: grid; min-width: 0; flex: 1; gap: 0.2rem; } .ds-assignment-copy strong { overflow: hidden; font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; } .ds-assignment-copy span { color: var(--ink-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; } .ds-more { min-width: 2.5rem; min-height: 2.5rem; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-muted); } .ds-more:hover { background: var(--surface-subtle); color: var(--ink); }"
+      "refersTo": "panel",
+      "description": "The solid, borderless surface for every list. Red appears only on late work.",
+      "html": "<div class=\"ds-panel\"><div class=\"ds-row\"><button class=\"ds-check\" aria-label=\"Mark Team planning as done\"></button><span class=\"ds-row-title\">Team planning</span><span class=\"ds-row-meta\">11:00 AM · 60 min</span></div><div class=\"ds-row\"><button class=\"ds-check\" aria-label=\"Mark Renew car insurance as done\"></button><span class=\"ds-row-title\">Renew car insurance</span><span class=\"ds-row-meta ds-row-late\">3 days late</span></div></div>",
+      "css": ".ds-panel { padding: 0.25rem 0.5rem; border-radius: 2rem; background: var(--surface); color: var(--ink); font-family: var(--font-sans); } .ds-row { position: relative; display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0.75rem; border-radius: var(--radius-md); transition: background-color var(--duration-fast) ease; } .ds-row:hover { background: var(--surface-subtle); } .ds-row:not(:last-child)::after { content: \"\"; position: absolute; inset: auto 0.75rem 0; height: 1px; background: var(--rule); } .ds-check { width: 1.5rem; height: 1.5rem; flex: none; padding: 0; border: 2.5px solid var(--control-rule); border-radius: 999px; background: transparent; cursor: pointer; } .ds-check:hover { border-color: var(--action); background: var(--action-soft); } .ds-check:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; } .ds-row-title { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.375; } .ds-row-meta { color: var(--ink-muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; } .ds-row-late { color: var(--danger); font-weight: 600; }"
     },
     {
-      "name": "Primary Navigation",
+      "name": "Bottom Bar",
       "kind": "nav",
-      "description": "The stable five-hub newsroom masthead.",
-      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-nav-item ds-nav-active\" href=\"#\">Today</a><a class=\"ds-nav-item\" href=\"#\">Tasks</a><a class=\"ds-nav-item\" href=\"#\">Calendar</a><a class=\"ds-nav-item\" href=\"#\">Plan</a><a class=\"ds-nav-item\" href=\"#\">Progress</a></nav>",
-      "css": ".ds-nav { display: flex; align-items: stretch; justify-content: center; min-height: 3.5rem; border-bottom: 1px solid var(--rule-strong); background: var(--surface); font-family: var(--font-sans); } .ds-nav-item { display: inline-flex; align-items: center; min-height: 3.5rem; padding: 0 0.75rem; border-bottom: 2px solid transparent; color: var(--ink-muted); font-size: 0.875rem; font-weight: 600; text-decoration: none; } .ds-nav-item:hover { background: var(--surface-subtle); color: var(--ink); } .ds-nav-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; } .ds-nav-active { border-bottom-color: var(--action); color: var(--ink); }"
+      "description": "The five hubs on phones, floating on strong glass above the bottom edge.",
+      "html": "<nav class=\"ds-dock\" aria-label=\"Primary\"><a class=\"ds-dock-item ds-dock-active\" href=\"#\" aria-current=\"page\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/></svg>Today</a><a class=\"ds-dock-item\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg>Tasks</a><a class=\"ds-dock-item\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/></svg>Calendar</a><a class=\"ds-dock-item\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>Plan</a><a class=\"ds-dock-item\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v18h18M8 17v-3M13 17V5M18 17V9\"/></svg>Progress</a></nav>",
+      "css": ".ds-dock { display: flex; padding: 0 0.5rem; border-radius: 2rem; background: var(--glass-strong); box-shadow: var(--glass-edge), 0 1rem 2rem rgb(0 0 0 / 0.24); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); font-family: var(--font-sans); } .ds-dock-item { display: flex; flex: 1; min-width: 0; min-height: 4rem; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; padding: 0 0.25rem; border-radius: 1rem; color: var(--ink-muted); font-size: 0.6875rem; font-weight: 600; text-decoration: none; } .ds-dock-item:hover { color: var(--ink); } .ds-dock-active, .ds-dock-active:hover { color: var(--action); font-weight: 700; } .ds-dock-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }"
     },
     {
-      "name": "Featured Assignment Slip",
+      "name": "Add Field",
+      "kind": "input",
+      "description": "The always-open glass field on Today. Its button turns accent once there is text.",
+      "html": "<form class=\"ds-add\" onsubmit=\"return false\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5v14\"/></svg><input required placeholder=\"Add a task for today\" aria-label=\"Add a task for today\"><button>Add</button></form>",
+      "css": ".ds-add { display: flex; align-items: center; gap: 1rem; height: 4rem; padding: 0 0.5rem 0 1.5rem; border-radius: 999px; background: var(--glass); box-shadow: var(--glass-edge); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); color: var(--action); font-family: var(--font-sans); } .ds-add:focus-within { box-shadow: 0 0 0 3px var(--focus); } .ds-add svg { flex: none; } .ds-add input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font: 600 1.125rem/1.5 var(--font-sans); } .ds-add input::placeholder { color: var(--ink-muted); opacity: 1; } .ds-add button { height: 3rem; padding: 0 1.5rem; border: 0; border-radius: 999px; background: var(--surface-inset); color: var(--ink); font: 700 1rem/1.5 var(--font-sans); cursor: pointer; transition: background-color var(--duration-fast) ease; } .ds-add input:valid + button { background: var(--fill); color: var(--fill-ink); } .ds-add button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }"
+    },
+    {
+      "name": "Poster Card",
       "kind": "custom",
-      "description": "The dominant current commitment on Today.",
-      "html": "<article class=\"ds-featured\"><div class=\"ds-featured-meta\">PROFESSIONAL <em>URGENT</em></div><h2>Shape the launch brief</h2><p>9:30 AM · 60 min</p><button>Complete</button></article>",
-      "css": ".ds-featured { position: relative; padding: 1.5rem 1.75rem; border: 2px solid var(--ink); border-width: 2px 0; background: var(--surface-raised); color: var(--ink); font-family: var(--font-sans); } .ds-featured-meta { color: var(--ink-muted); font-size: 0.75rem; font-weight: 600; } .ds-featured-meta em { margin-left: 0.75rem; color: var(--danger); font-style: normal; } .ds-featured h2 { max-width: 70%; margin: 0.75rem 0 0; font: 700 1.875rem/1.1 var(--font-display); letter-spacing: -0.025em; } .ds-featured p { color: var(--ink-secondary); font-size: 0.875rem; font-variant-numeric: tabular-nums; } .ds-featured button { position: absolute; top: 1.5rem; right: 1.75rem; min-height: 3rem; padding: 0 1.25rem; border: 1px solid var(--action-active); background: var(--action); color: var(--action-ink); font-size: 0.875rem; font-weight: 700; } .ds-featured button:hover { background: var(--action-hover); } .ds-featured button:active { transform: translateY(1px); } .ds-featured button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }"
+      "refersTo": "poster-card",
+      "description": "The next task and today's ring. The one large accent area on Today.",
+      "html": "<article class=\"ds-poster\"><div class=\"ds-poster-copy\"><p>9:30 AM · 45 min</p><h2>Send Q4 budget to finance</h2><div class=\"ds-poster-actions\"><button class=\"ds-poster-main\">Complete</button><button class=\"ds-poster-soft\">Tomorrow</button></div></div><div class=\"ds-poster-dial\"><svg viewBox=\"0 0 270 270\" aria-hidden=\"true\"><circle class=\"ds-poster-track\" cx=\"135\" cy=\"135\" r=\"117\"/><circle class=\"ds-poster-value\" cx=\"135\" cy=\"135\" r=\"117\" stroke-dasharray=\"735.13\" stroke-dashoffset=\"467.81\" transform=\"rotate(-90 135 135)\"/></svg><p><strong>4</strong><span>of 11 done</span></p></div></article>",
+      "css": ".ds-poster { display: grid; grid-template-columns: minmax(0, 1fr) 12rem; align-items: center; gap: 2rem; padding: 2rem; border-radius: 2.5rem; background: radial-gradient(90% 110% at 86% 0%, var(--fill-light), transparent) var(--fill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0.5rem 1.5rem rgb(0 0 0 / 0.24), 0 2rem 4rem -1rem color-mix(in srgb, var(--fill) 44%, transparent); color: var(--fill-ink); font-family: var(--font-sans); } .ds-poster p { margin: 0; } .ds-poster-copy > p { font-size: 1.25rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; } .ds-poster h2 { margin: 1.5rem 0 2rem; font-size: 3rem; font-weight: 880; font-stretch: 112%; letter-spacing: -0.04em; line-height: 1; text-wrap: balance; } .ds-poster-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; } .ds-poster button { min-height: 4rem; padding: 0 2rem; border: 0; border-radius: 999px; font: 750 1.125rem/1.5 var(--font-sans); cursor: pointer; transition: background-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out); } .ds-poster button:active { transform: scale(0.96); } .ds-poster button:focus-visible { outline: 2px solid var(--fill-ink); outline-offset: 3px; } .ds-poster-main { background: var(--fill-ink); color: #ffffff; } .ds-poster-main:hover { background: color-mix(in srgb, var(--fill-ink) 86%, #ffffff); } .ds-poster-soft { background: rgb(255 255 255 / 0.4); color: var(--fill-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5); } .ds-poster-soft:hover { background: rgb(255 255 255 / 0.6); } .ds-poster-dial { position: relative; width: 12rem; height: 12rem; } .ds-poster-dial svg { display: block; width: 100%; fill: none; stroke-width: 36; } .ds-poster-track { stroke: var(--fill-track); } .ds-poster-value { stroke: var(--fill-ink); stroke-linecap: round; } .ds-poster-dial p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; } .ds-poster-dial strong { font-size: 4rem; font-weight: 880; font-stretch: 112%; letter-spacing: -0.04em; line-height: 0.9; } .ds-poster-dial span { margin-top: 0.5rem; font-weight: 700; }"
     },
     {
-      "name": "Dialog Form",
-      "kind": "dialog",
-      "refersTo": "expandable-modal",
-      "description": "The shared opaque shell for task, project, planning, and guided forms.",
-      "html": "<section class=\"ds-dialog\" role=\"dialog\" aria-modal=\"true\"><header><span class=\"ds-dialog-icon\"></span><h2>Create assignment</h2></header><div class=\"ds-dialog-body\"></div><footer></footer></section>",
-      "css": ".ds-dialog { display: flex; width: min(100%, 32rem); max-height: 90vh; flex-direction: column; overflow: hidden; border: 1px solid var(--rule-strong); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--shadow-elevated); color: var(--ink); } .ds-dialog header, .ds-dialog footer { padding: 1rem 1.5rem; border-color: var(--rule); background: var(--surface); } .ds-dialog header { display: flex; align-items: center; gap: 0.75rem; border-bottom-width: 1px; } .ds-dialog footer { border-top-width: 1px; } .ds-dialog-icon { width: 2.5rem; height: 2.5rem; border: 1px solid var(--action); border-radius: var(--radius-md); background: var(--action-soft); color: var(--action); } .ds-dialog-body { overflow-y: auto; padding: 1.5rem; }"
-    },
-    {
-      "name": "Reading Desk Rundown",
+      "name": "Level Ring",
       "kind": "custom",
-      "refersTo": "feed-rundown",
-      "description": "A ruled utility desk for saved and subscribed reading.",
-      "html": "<section class=\"ds-reading\"><header><h1>Reading desk</h1><p>12 ARTICLES · 4 UNREAD</p></header><nav aria-label=\"Reading filters\"></nav><article class=\"ds-reading-row\"></article></section>",
-      "css": ".ds-reading > header { padding-bottom: 1rem; border-bottom: 1px solid var(--rule-strong); } .ds-reading > header p { color: var(--ink-muted); font: 0.75rem/1.5 var(--font-mono); font-variant-numeric: tabular-nums; } .ds-reading-row { padding: 1rem 1.5rem; border: 1px solid var(--rule); border-width: 0 1px 1px; background: var(--surface-raised); } .ds-reading-row:hover { background: var(--state-hover); }"
+      "description": "A level or count in the middle and real progress around it.",
+      "html": "<div class=\"ds-ring\"><svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><circle class=\"ds-ring-track\" cx=\"50\" cy=\"50\" r=\"43.5\"/><circle class=\"ds-ring-value\" cx=\"50\" cy=\"50\" r=\"43.5\" stroke-dasharray=\"273.32\" stroke-dashoffset=\"87.46\" transform=\"rotate(-90 50 50)\"/></svg><p><strong>5</strong><span>Level</span></p></div>",
+      "css": ".ds-ring { position: relative; width: 9rem; color: var(--ink); font-family: var(--font-sans); } .ds-ring svg { display: block; width: 100%; fill: none; stroke-width: 13; } .ds-ring-track { stroke: var(--ring-track); } .ds-ring-value { stroke: var(--ring-fill); stroke-linecap: round; transition: stroke-dashoffset 900ms var(--ease-out); } .ds-ring p { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; text-align: center; } .ds-ring strong { font-size: 3rem; font-weight: 880; font-stretch: 112%; letter-spacing: -0.035em; line-height: 0.95; font-variant-numeric: tabular-nums; } .ds-ring span { margin-top: 0.25rem; color: var(--ink-muted); font-size: 0.875rem; font-weight: 600; }"
     }
   ],
   "narrative": {
-    "northStar": "Newsroom Assignment Desk",
-    "overview": "Assisy is a working personal desk, not a generic dashboard. A warm raster newsprint canvas supports charcoal editorial type, opaque assignment slips, measured rules, and compact status notation. The result is practical and tactile: information is ranked like a live rundown, while controls remain familiar enough for repeated daily use.\n\nThe five hubs—Today, Tasks, Calendar, Plan, and Progress—share one shell and one semantic state vocabulary. Muted teal carries action and selection; restrained red is reserved for urgency and failure; amber marks scheduling or milestones. Dark mode preserves those roles with a charcoal desk and lighter, lower-chroma inks.",
+    "northStar": "Ring and Poster",
+    "overview": "The next task is a poster you clear off a deck. Assisy puts one thing on a large card in one loud colour, sets its title as big as the card allows, and counts the day in a thick round ring beside it. Everything around that card is quiet: true black, charcoal panels without borders, white text.\n\nThe app is dark by default whatever the device prefers, and has a full light theme. The user picks the loud colour from lime (default), pink, blue and orange, and every accent on every screen follows it. Rings are the recurring shape: the day, the week, a month, a habit, a goal's level and the logo are all the same ring.\n\nDepth comes from light. The accent glows behind the top of Today and brightens as tasks get finished. Navigation and tools float over that glow on glass, and content sits on solid panels. Finishing a task throws the card off the deck and bursts the ring.",
     "keyCharacteristics": [
-      "Warm, lightly textured newsprint behind opaque working surfaces.",
-      "Condensed editorial headings paired with a neutral system-sans interface.",
-      "Strong horizontal rules and occasional vertical dividers instead of card-grid decoration.",
-      "Dense, tabular labels for counts, time, progress, and state.",
-      "Teal action, red alert, amber milestone, green success, and blue-gray information roles.",
-      "Desktop utility rails collapse into the main flow on narrow screens."
+      "True black canvas with a complete light theme.",
+      "One accent at a time, chosen by the user, with near-black ink on it.",
+      "Thick, round-capped rings as the standard way to show progress.",
+      "One typeface, Archivo, set wide and heavy for titles and numbers.",
+      "Borderless solid panels with very round corners; pills for every control.",
+      "Accent light behind the page, glass for what floats over it."
     ],
     "rules": [
       {
-        "name": "The Ink Before Accent Rule",
-        "body": "Most content is neutral; color appears when it changes the reader's decision or reports a state.",
+        "name": "The One Loud Colour Rule",
+        "body": "One accent is on screen at a time, and the user chose it. Use the accent variables, never a literal lime.",
         "section": "colors"
       },
       {
-        "name": "The Restrained Alert Rule",
-        "body": "Red belongs to overdue, urgent, error, and destructive states—not general emphasis.",
+        "name": "The Ink On Fill Rule",
+        "body": "Anything on the fill is near-black fill ink. White appears only on a fill-ink pill sitting on the card.",
         "section": "colors"
       },
       {
-        "name": "The Opaque Paper Rule",
-        "body": "Working surfaces are opaque paper or charcoal panels; transparency is limited to modal backdrops, not ordinary cards.",
+        "name": "The Red Means Trouble Rule",
+        "body": "Red is for late, failed, conflicting or destructive. High priority alone is a muted flame. On the poster, lateness is a fill-ink pill, because red would fight the card.",
         "section": "colors"
       },
       {
-        "name": "The Headline and Copy Rule",
-        "body": "Barlow Condensed speaks for hierarchy; system sans explains and operates.",
+        "name": "The Grey Selection Rule",
+        "body": "A selected option in a segmented control turns Surface Inset grey with full ink. The accent is kept for progress and the main action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Wide And Heavy Rule",
+        "body": "Emphasis comes from width, weight and size in Archivo. Do not add a second typeface.",
         "section": "typography"
       },
       {
-        "name": "The Operational Numeral Rule",
-        "body": "Counts, percentages, dates, time, and queue positions use tabular numerals; compact status strings may use monospace.",
+        "name": "The Steady Number Rule",
+        "body": "Counts, times, percentages and dates use tabular numerals so they do not shift as they change.",
         "section": "typography"
       },
       {
-        "name": "The Rundown Before Rail Rule",
-        "body": "Primary work owns the wider column; utilities may support it from a narrow rail but never compete for equal visual weight.",
+        "name": "The Sentence Case Rule",
+        "body": "Titles, labels and buttons use normal capitals. Section titles stand alone, with no small label above them.",
+        "section": "typography"
+      },
+      {
+        "name": "The First And Largest Rule",
+        "body": "The most important thing on a page is first and biggest. Tools and history come after it.",
         "section": "layout"
       },
       {
-        "name": "The Five-Hub Rule",
-        "body": "Today, Tasks, Calendar, Plan, and Progress remain the stable primary destinations across desktop and mobile.",
+        "name": "The One Accent Area Rule",
+        "body": "A screen has at most one large area of accent: the poster on Today, the level card on Stats. Other accent stays small: a button, a check, a ring.",
         "section": "layout"
       },
       {
-        "name": "The Rules Carry Structure Rule",
-        "body": "Prefer borders, dividers, and tonal steps before adding shadow.",
+        "name": "The Eight And Four Rule",
+        "body": "Space between things is a multiple of 8px. Use 4px steps only inside a component.",
+        "section": "layout"
+      },
+      {
+        "name": "The Glass Floats Rule",
+        "body": "Glass is for things that float over light or scrolling content. Lists, forms, charts and cards are solid.",
         "section": "elevation"
       },
       {
-        "name": "The Texture Stays Behind Rule",
-        "body": "`app/public/newsprint-texture.png` repeats only on the canvas. It is the shipping raster derived from the authored `app/public/newsprint-texture.svg`, whose turbulence filter uses seed 23; embedded Impeccable metadata in the PNG preserves provenance.",
+        "name": "The Light Is Earned Rule",
+        "body": "The glow on Today shows how much of the day is done. Do not add glows that mean nothing.",
         "section": "elevation"
       },
       {
-        "name": "The Slip Over Bubble Rule",
-        "body": "Core work appears as ruled rows and assignment slips; large pill-shaped containers do not organize page content.",
+        "name": "The Ring Is Progress Rule",
+        "body": "A ring always shows a real share of something, and the number is also in the text. The only rings without data are the logo and the picture on the empty Habits page.",
         "section": "shapes"
       }
     ],
     "dos": [
-      "Do rank information with headlines, rules, and one dominant working column.",
-      "Do use semantic CSS roles so light and dark themes preserve the same meaning.",
-      "Do keep working surfaces opaque and let newsprint texture remain behind them.",
-      "Do reserve monospace and tabular numerals for operational facts.",
-      "Do preserve 44px targets on coarse pointers, visible focus, semantic tabs, labeled icons, and reduced-motion behavior.",
-      "Do use authored Lucide line icons with accessible names; inline SVG equivalents are appropriate in framework-free previews."
+      "Do build with the CSS variables so all four accents and both themes work.",
+      "Do use `action` for accent text and icons, and `ring-fill` for rings and bars. The raw fill is unreadable on white.",
+      "Do put near-black fill ink on anything filled with the accent.",
+      "Do show progress with the shared ring and state the value in text.",
+      "Do keep panels solid, borderless and 2rem round.",
+      "Do make new touch targets 48px.",
+      "Do check a new screen in dark and light with at least two accents.",
+      "Do add a reduced-motion path when animating from JavaScript; the global rule covers only CSS."
     ],
     "donts": [
-      "Don't spend red or amber as decoration; each must communicate urgency, failure, scheduling, or milestone state.",
-      "Don't turn the five primary hubs into an undifferentiated grid of dashboard cards.",
-      "Don't place texture, transparency, or glow between the reader and operational text.",
-      "Don't introduce large pill containers or excessive rounding into rundown rows, calendar grids, and assignment slips.",
-      "Don't mix legacy violet glass, generic stone surfaces, or achievement gradients into new core workflow components."
+      "Don't put a second large accent area on a screen.",
+      "Don't use red for priority, mood, energy or decoration.",
+      "Don't mark a selected option with the accent; use grey.",
+      "Don't put glass or blur on lists, forms, charts or content cards.",
+      "Don't add borders or shadows to panels; use a surface step.",
+      "Don't lay out Today as equal cards or plain grey lists; the next task leads.",
+      "Don't add small uppercase labels above titles.",
+      "Don't hard-code white, black or a hex colour in a component; it breaks one of the themes."
     ]
   }
 }

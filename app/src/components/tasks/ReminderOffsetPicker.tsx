@@ -29,7 +29,7 @@ export function ReminderOffsetPicker({
         <button
           type="button"
           onClick={() => onChange([])}
-          className={`min-h-11 rounded-[var(--radius-md)] border px-3 text-xs font-medium transition-colors ${
+          className={`min-h-12 rounded-[var(--radius-md)] border px-3 text-xs font-medium transition-colors ${
             value.length === 0
               ? 'border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]'
               : 'border-[var(--rule)] bg-[var(--surface-raised)] text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'
@@ -43,7 +43,7 @@ export function ReminderOffsetPicker({
             type="button"
             aria-pressed={value.includes(option.value)}
             onClick={() => toggle(option.value)}
-            className={`min-h-11 rounded-[var(--radius-md)] border px-3 text-xs font-medium transition-colors ${
+            className={`min-h-12 rounded-[var(--radius-md)] border px-3 text-xs font-medium transition-colors ${
               value.includes(option.value)
                 ? 'border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]'
                 : 'border-[var(--rule)] bg-[var(--surface-raised)] text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'

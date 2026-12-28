@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import type { SkillTree, SkillCategory, Achievement, UserStats, TaskCategory, DailyReward } from '../types';
 import { saveGamification } from '../store/unifiedStore';
 import { useAuth } from './AuthContext';
@@ -1210,31 +1210,30 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
     return Math.min(100, Math.floor((current / target) * 100));
   }, []);
 
+  /** Always the latest list, so two checks in a row never unlock the same one. */
+  const achievementsRef = useRef(achievements);
+  useEffect(() => {
+    achievementsRef.current = achievements;
+  }, [achievements]);
+
   // Check and unlock achievements - uses current state directly
   const checkAndUnlockAchievements = useCallback((): Achievement[] => {
     const newUnlocks: Achievement[] = [];
     const currentLevel = getTotalLevel();
-    
-    // Use functional update to get fresh achievements state
-    setAchievements(prev => {
-      const updated = prev.map(achievement => {
-        if (achievement.isUnlocked) return achievement;
 
-        // Calculate progress using current userStats directly
-        const progress = calculateAchievementProgress(achievement, userStats, currentLevel);
-        if (progress >= 100) {
-          const unlocked = {
-            ...achievement,
-            isUnlocked: true,
-            unlockedAt: new Date(),
-          };
-          newUnlocks.push(unlocked);
-          return unlocked;
-        }
-        return achievement;
-      });
-      return updated;
+    // Worked out here rather than inside a state updater: React may run an
+    // updater late (the reward was skipped) or twice (it was paid double).
+    const updated = achievementsRef.current.map(achievement => {
+      if (achievement.isUnlocked) return achievement;
+      if (calculateAchievementProgress(achievement, userStats, currentLevel) < 100) return achievement;
+      const unlocked = { ...achievement, isUnlocked: true, unlockedAt: new Date() };
+      newUnlocks.push(unlocked);
+      return unlocked;
     });
+    if (newUnlocks.length > 0) {
+      achievementsRef.current = updated;
+      setAchievements(updated);
+    }
 
     // Schedule XP addition after state update
     if (newUnlocks.length > 0) {
@@ -1256,7 +1255,9 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
     return newUnlocks;
   }, [userStats, getTotalLevel, calculateAchievementProgress, addXPToSkill]);
 
-  // Auto-check achievements whenever userStats changes
+  // Auto-check achievements whenever userStats changes. XP and level count too:
+  // unlocking one achievement can complete another.
+  const totalLevel = getTotalLevel();
   useEffect(() => {
     // Small delay to batch multiple stat updates
     const timeoutId = setTimeout(() => {
@@ -1266,7 +1267,8 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
   }, [userStats.totalTasksCompleted, userStats.goalsCompleted, userStats.totalDaysActive, 
       userStats.totalDaysPlanned, userStats.totalTasksCreated, userStats.tasksAddedToToday,
       userStats.productiveDays, userStats.perfectDays, userStats.earlyBirdCount, 
-      userStats.nightOwlCount, userStats.longestStreak, userStats.longestLoginStreak]);
+      userStats.nightOwlCount, userStats.longestStreak, userStats.longestLoginStreak,
+      userStats.totalXPEarned, totalLevel]);
 
   // Clear recent unlocks
   const clearRecentUnlocks = useCallback(() => {

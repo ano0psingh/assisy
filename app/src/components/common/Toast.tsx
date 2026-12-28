@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect, useRef, createContext, useContext, type ReactNode } from 'react';
-import { useTheme } from '../../context/ThemeContext';
 import { CheckCircle2, AlertCircle, Info, X, Undo2 } from 'lucide-react';
 import { hapticLight } from '../../lib/haptics';
 
@@ -33,7 +32,7 @@ const ICONS: Record<ToastType, typeof CheckCircle2> = {
   undo: Undo2,
 };
 
-function ToastCard({ item, onDismiss, isDark }: { item: ToastItem; onDismiss: (id: string) => void; isDark: boolean }) {
+function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: string) => void }) {
   const [exiting, setExiting] = useState(false);
   const [dragX, setDragX] = useState(0);
   const startX = useRef(0);
@@ -67,18 +66,12 @@ function ToastCard({ item, onDismiss, isDark }: { item: ToastItem; onDismiss: (i
   };
 
   const Icon = ICONS[item.type];
-  const iconColor = item.type === 'success' ? 'text-emerald-400' :
-    item.type === 'error' ? 'text-red-400' :
-    item.type === 'undo' ? 'text-violet-400' : 'text-blue-400';
+  const iconColor = item.type === 'error' ? 'text-[var(--danger)]' : 'text-[var(--action)]';
 
   return (
     <div
-      className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all backdrop-blur-2xl ${
-        exiting ? 'opacity-0 translate-y-2 scale-95' : 'opacity-100'
-      } ${'bg-white/75 border border-white/60 text-slate-700 dark:bg-[#1a1a2e]/80 dark:border-white/[0.1] dark:text-gray-200'
-      }`}
+      className={`flex items-center gap-3 rounded-full bg-[var(--surface-raised)] py-2 pl-6 pr-2 font-semibold text-[var(--ink)] shadow-[var(--shadow-elevated)] ${exiting ? 'opacity-0' : ''}`}
       style={{
-        boxShadow: isDark ? '0 8px 32px rgba(0,0,0,0.4), inset 0 0 0 0.5px rgba(255,255,255,0.06)' : '0 8px 32px rgba(0,0,0,0.1), inset 0 0 0 0.5px rgba(255,255,255,0.8)',
         transform: `translateX(${dragX}px)${exiting ? ' translateY(8px) scale(0.95)' : ''}`,
         opacity: Math.max(0, 1 - Math.abs(dragX) / 150),
         transition: dragging.current ? 'none' : 'all 0.2s ease',
@@ -87,14 +80,12 @@ function ToastCard({ item, onDismiss, isDark }: { item: ToastItem; onDismiss: (i
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
     >
-      <Icon size={16} className={`flex-shrink-0 ${iconColor}`} />
-      <span className="text-sm flex-1 min-w-0">{item.message}</span>
+      <Icon size={19} className={`flex-shrink-0 ${iconColor}`} />
+      <span className="min-w-0 flex-1 text-[0.9375rem]">{item.message}</span>
       {item.action && (
         <button
           onClick={() => { item.action!.onClick(); handleDismiss(); }}
-          className={`flex-shrink-0 px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-            'bg-violet-50 text-violet-600 hover:bg-violet-100 dark:bg-violet-500/20 dark:text-violet-400 dark:hover:bg-violet-500/30'
-          }`}
+          className="min-h-10 flex-shrink-0 rounded-full bg-[var(--surface-inset)] px-4 font-bold"
         >
           {item.action.label}
         </button>
@@ -102,19 +93,15 @@ function ToastCard({ item, onDismiss, isDark }: { item: ToastItem; onDismiss: (i
       <button
         aria-label="Dismiss notification"
         onClick={handleDismiss}
-        className={`flex-shrink-0 p-1 rounded-lg transition-colors ${
-          'text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300'
-        }`}
+        className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--ink)]"
       >
-        <X size={14} />
+        <X size={17} />
       </button>
     </div>
   );
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismiss = useCallback((id: string) => {
@@ -136,10 +123,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ toast, dismiss }}>
       {children}
       {toasts.length > 0 && (
-        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm">
+        <div className="toast-dock flex w-[calc(100%-1.5rem)] max-w-sm flex-col gap-2">
           {toasts.map(item => (
             <div key={item.id} className="animate-slide-up">
-              <ToastCard item={item} onDismiss={dismiss} isDark={isDark} />
+              <ToastCard item={item} onDismiss={dismiss} />
             </div>
           ))}
         </div>

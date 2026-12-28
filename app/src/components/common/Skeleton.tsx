@@ -74,13 +74,13 @@ export function FeedCardSkeleton() {
 
 export function DashboardSkeleton() {
   return (
-    <div className="mx-auto max-w-[42rem] space-y-7 animate-fade-in">
+    <div className="mx-auto max-w-[42rem] space-y-8 animate-fade-in">
       <div className="space-y-2">
-        <Skeleton className="h-9 w-36" />
+        <Skeleton className="h-10 w-36" />
         <Skeleton className="h-5 w-64 max-w-full" />
       </div>
       <Skeleton className="h-32 w-full rounded-2xl sm:h-28" />
-      <div className="space-y-5">
+      <div className="space-y-6">
         {[0, 1, 2, 3].map(row => <Skeleton key={row} className="h-6 w-full" />)}
       </div>
     </div>
@@ -92,9 +92,9 @@ export function FeedPageSkeleton() {
     <div className="space-y-4 animate-fade-in">
       {/* Filter bar */}
       <div className="flex gap-2">
-        <Skeleton className="h-9 w-20 rounded-xl" />
-        <Skeleton className="h-9 w-20 rounded-xl" />
-        <Skeleton className="h-9 w-20 rounded-xl" />
+        <Skeleton className="h-10 w-20 rounded-xl" />
+        <Skeleton className="h-10 w-20 rounded-xl" />
+        <Skeleton className="h-10 w-20 rounded-xl" />
       </div>
       {/* Article cards */}
       <FeedCardSkeleton />

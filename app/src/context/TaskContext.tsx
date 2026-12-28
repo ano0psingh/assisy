@@ -10,6 +10,7 @@ import {
   normalizeDurationMinutes,
   normalizeLocalDateString,
   normalizeLocalTime,
+  getScheduledDate,
 } from '../lib/dateUtils';
 import { v4 as uuidv4 } from 'uuid';
 import { endRecurrenceBefore, isRecurrenceDate, withRescheduledOccurrence, withSkippedOccurrence } from '../lib/recurrence';
@@ -400,6 +401,11 @@ export function TaskProvider({ children }: { children: ReactNode }) {
           return true;
         }
         
+        // A later date the user picked wins over due dates and carrying forward,
+        // otherwise "Tomorrow" would leave the task sitting on Today.
+        const plannedFor = getScheduledDate(task);
+        if (!task.isRecurring && plannedFor && plannedFor > todayStr) return false;
+
         // 2. Due today
         if (task.dueDate) {
           const dueDate = new Date(task.dueDate);

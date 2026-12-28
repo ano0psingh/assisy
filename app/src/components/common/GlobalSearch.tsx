@@ -190,12 +190,12 @@ export function GlobalSearch() {
 
   const typeColor = (type: SearchResult['type']) => {
     switch (type) {
-      case 'task': return 'text-blue-500 dark:text-blue-400';
+      case 'task': return 'text-[var(--action)] ';
       case 'goal': return 'text-[var(--action)]';
-      case 'habit': return 'text-orange-500 dark:text-orange-400';
-      case 'project': return 'text-emerald-500 dark:text-emerald-400';
-      case 'project_task': return 'text-teal-500 dark:text-teal-400';
-      case 'feed': return 'text-amber-500 dark:text-amber-400';
+      case 'habit': return 'text-[var(--warning)] ';
+      case 'project': return 'text-[var(--success)] ';
+      case 'project_task': return 'text-[var(--action)] ';
+      case 'feed': return 'text-[var(--warning)] ';
     }
   };
 
@@ -273,7 +273,7 @@ export function GlobalSearch() {
                     <p className="truncate text-xs text-[var(--ink-muted)]">{result.subtitle}</p>
                   )}
                 </div>
-                <span className="text-xs uppercase tracking-wider text-[var(--ink-muted)]">
+                <span className="text-xs text-[var(--ink-muted)]">
                   {result.type === 'project_task' ? 'Task' : result.type === 'feed' ? 'Article' : result.type}
                 </span>
                 {idx === selectedIndex && <ArrowRight size={12} className="text-[var(--action)]" />}

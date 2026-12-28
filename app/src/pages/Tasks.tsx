@@ -24,8 +24,9 @@ import { parseDateInput, pluralise } from '../lib/bulkUpdate';
 import { hapticMedium } from '../lib/haptics';
 import { addLocalDays, getLocalDateString, getScheduledDate } from '../lib/dateUtils';
 import { isRecurrenceDate } from '../lib/recurrence';
+import { groupTasksByDay } from '../lib/taskGroups';
 import { useUnifiedTaskActions } from '../hooks/useUnifiedTaskActions';
-import { Plus, ListFilter, LayoutList, FolderKanban, Target, ChevronDown, ChevronRight, Grid2X2, Flame, Zap, CalendarClock, Coffee, CheckCircle2, Search, X, Inbox } from 'lucide-react';
+import { Plus, ListFilter, LayoutList, FolderKanban, Target, ChevronDown, ChevronRight, Grid2X2, Flame, Zap, CalendarClock, Coffee, CheckCircle2, Search, X } from 'lucide-react';
 import type { Task, TaskCategory, Goal, RecurrencePattern, RecurrenceRule, ReminderOffsetMinutes } from '../types';
 import { Button } from '../components/ui';
 
@@ -202,6 +203,8 @@ export function Tasks() {
   const normalisedQuery = searchQuery.trim().toLowerCase();
   const inboxCount = tasks.filter(task => task.inbox === true && task.status !== 'Completed').length;
   const inventoryCount = tasks.filter(task => task.inbox !== true).length;
+  const openCount = tasks.filter(task => task.inbox !== true && task.status !== 'Completed').length;
+  const activeFilterCount = Number(statusFilter !== 'all') + Number(categoryFilter !== 'all') + Number(smartFilter !== 'none');
 
   const filteredTasks = tasks
     .filter(task => pageView === 'inbox'
@@ -558,15 +561,15 @@ export function Tasks() {
   return (
     <div ref={containerRef} className="space-y-6 [&_[aria-haspopup=true]]:!opacity-100">
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={pullRefreshing} />
-      <header className="flex items-start justify-between gap-4 border-b border-[var(--rule)] pb-4">
+      <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">
+          <h1 className="page-title">
             {pageView === 'inbox' ? 'Inbox' : 'Tasks'}
           </h1>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          <p className="page-note">
             {pageView === 'inbox'
               ? `${inboxCount} to sort`
-              : `${inventoryCount} ${inventoryCount === 1 ? 'task' : 'tasks'}`}
+              : `${openCount} to do`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -575,102 +578,82 @@ export function Tasks() {
             onClick={() => selection.active ? selection.clear() : selection.start()}
             disabled={filteredTasks.length === 0}
           />
-          <Button variant="primary" icon={Plus} className="whitespace-nowrap" onClick={() => setIsTaskFormOpen(true)}>Add task</Button>
+          <Button variant="secondary" icon={Plus} className="whitespace-nowrap max-md:!hidden" onClick={() => setIsTaskFormOpen(true)}>Add task</Button>
         </div>
       </header>
 
-      <div className="ui-page-tabs flex" role="tablist" aria-label="Task views">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pageView === 'all'}
-          onClick={() => setPageView('all')}
-          className="ui-page-tab flex flex-1 items-center justify-center gap-2 px-4 text-sm font-medium"
-        >
-          <LayoutList size={16} />
-          Tasks
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pageView === 'inbox'}
-          onClick={() => setPageView('inbox')}
-          className="ui-page-tab flex flex-1 items-center justify-center gap-2 px-4 text-sm font-medium"
-        >
-          <Inbox size={16} />
-          Inbox
-          {inboxCount > 0 && (
-            <span className="rounded-full bg-[var(--danger)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--ink-inverse)]">{inboxCount}</span>
-          )}
-        </button>
-      </div>
-
-      {/* Search — the page had only structured filters, so finding a known
-          task among hundreds meant scrolling. */}
-      <div className="relative border-b border-[var(--rule)] pb-4">
-        <Search
-          size={16}
-          className="pointer-events-none absolute left-3 top-6 -translate-y-1/2 text-[var(--ink-muted)]"
-        />
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          placeholder="Search tasks by title or description"
-          aria-label="Search tasks"
-          className="ui-field-control w-full py-3 pl-9 pr-10 text-sm"
-        />
-        {searchQuery && (
-          <button
-            onClick={() => setSearchQuery('')}
-            aria-label="Clear search"
-            className="absolute right-2 top-6 -translate-y-1/2 rounded-[var(--radius-md)] p-2 text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
-          >
-            <X size={14} />
-          </button>
-        )}
-      </div>
-
-      {/* Filter and layout controls do not apply to the clarification queue. */}
-      {pageView === 'all' && (
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setFiltersOpen(!filtersOpen)}
-            aria-expanded={filtersOpen}
-            aria-controls="task-filter-panel"
-            className={`ui-control flex items-center gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-sm ${
-              filtersOpen || statusFilter !== 'all' || categoryFilter !== 'all' || smartFilter !== 'none'
-                ? 'border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]'
-                : 'border-[var(--rule)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]'
-            }`}
-          >
-            <ListFilter size={15} />
-            <span>Filters</span>
-            {(statusFilter !== 'all' || categoryFilter !== 'all' || smartFilter !== 'none') && (
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--action)] text-xs text-[var(--ink-inverse)]">
-                {(statusFilter !== 'all' ? 1 : 0) + (categoryFilter !== 'all' ? 1 : 0) + (smartFilter !== 'none' ? 1 : 0)}
-              </span>
-            )}
-          </button>
-          {(statusFilter !== 'all' || categoryFilter !== 'all' || smartFilter !== 'none') && (
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="ui-page-tabs flex w-full sm:w-auto" role="tablist" aria-label="Task views">
+          {([['all', 'Tasks'], ['inbox', 'Inbox']] as const).map(([view, label]) => (
             <button
-              onClick={() => { setStatusFilter('all'); setCategoryFilter('all'); setSmartFilter('none'); }}
-              className="rounded-[var(--radius-sm)] px-2 py-1 text-xs text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
+              key={view}
+              type="button"
+              role="tab"
+              aria-selected={pageView === view}
+              onClick={() => setPageView(view)}
+              className="ui-page-tab flex flex-1 items-center justify-center gap-2 px-6"
             >
-              Clear
+              {label}
+              {view === 'inbox' && inboxCount > 0 && (
+                <span className="tabular-nums text-[var(--action)]">{inboxCount}</span>
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="relative min-w-0 flex-1">
+          <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]" aria-hidden="true" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Search tasks"
+            aria-label="Search tasks"
+            className="h-12 w-full rounded-full bg-[var(--surface)] pl-12 pr-12 font-medium text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)] focus:shadow-[0_0_0_3px_var(--focus)] [&::-webkit-search-cancel-button]:hidden"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-0.5 top-0.5 flex h-12 w-12 items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            >
+              <X size={16} aria-hidden="true" />
             </button>
           )}
         </div>
-        <span className="text-xs tabular-nums text-[var(--ink-muted)]">{filteredTasks.length} shown</span>
+        {/* Filters and layouts do not apply to the Inbox, which is only sorted. */}
+        {pageView === 'all' && (
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            aria-expanded={filtersOpen}
+            aria-controls="task-filter-panel"
+            className={`ui-control ui-button ui-button--secondary flex min-h-12 items-center gap-2 px-6 ${activeFilterCount > 0 ? '!text-[var(--action)]' : ''}`}
+          >
+            <ListFilter size={16} aria-hidden="true" />
+            Filters
+            {activeFilterCount > 0 && <span className="tabular-nums">{activeFilterCount}</span>}
+          </button>
+        )}
+        {pageView === 'all' && (activeFilterCount > 0 || normalisedQuery) && (
+          <p className="flex w-full items-center gap-3 text-sm text-[var(--ink-muted)]">
+            {filteredTasks.length} found
+            <button
+              type="button"
+              onClick={() => { setStatusFilter('all'); setCategoryFilter('all'); setSmartFilter('none'); setSearchQuery(''); }}
+              className="font-semibold text-[var(--action)] hover:underline"
+            >
+              Clear
+            </button>
+          </p>
+        )}
       </div>
-      )}
       {pageView === 'all' && filtersOpen && (
-        <div id="task-filter-panel" className="space-y-4 border-y border-[var(--rule)] bg-[var(--surface-subtle)] p-4">
+        <div id="task-filter-panel" className="panel space-y-4 p-6">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
               <span className="text-xs text-[var(--ink-muted)]">Status</span>
-              <div className="flex overflow-hidden rounded-[var(--radius-md)] border border-[var(--rule)]">
+              <div className="segmented">
                 {(['all', 'pending', 'completed'] as const).map((status) => (
                   <button
                     key={status}
@@ -688,7 +671,7 @@ export function Tasks() {
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-[var(--ink-muted)]">Category</span>
-              <div className="flex overflow-hidden rounded-[var(--radius-md)] border border-[var(--rule)]">
+              <div className="segmented">
                 {(['all', 'Personal', 'Financial', 'Professional'] as const).map((cat) => (
                   <button
                     key={cat}
@@ -766,7 +749,7 @@ export function Tasks() {
 
       {filteredTasks.length === 0 ? (
         pageView === 'inbox' && !normalisedQuery ? (
-          <div className="border-y border-[var(--rule)] bg-[var(--surface-subtle)] py-12 text-center">
+          <div className="panel py-12 text-center">
             <CheckCircle2 className="mx-auto mb-4 h-8 w-8 text-[var(--success)]" />
             <p className="font-medium text-[var(--ink)]">Inbox is clear</p>
             <p className="mt-1 text-sm text-[var(--ink-muted)]">
@@ -783,7 +766,7 @@ export function Tasks() {
         ) : inventoryCount === 0 && pageView === 'all' ? (
           /* Genuinely no data — offer to create, not to clear filters that
              were never set. */
-          <div className="border-y border-[var(--rule)] bg-[var(--surface-subtle)] py-12 text-center">
+          <div className="panel py-12 text-center">
             <LayoutList className="mx-auto mb-4 h-8 w-8 text-[var(--ink-muted)]" />
             <p className="font-medium text-[var(--ink)]">No tasks yet</p>
             <p className="mt-1 text-sm text-[var(--ink-muted)]">
@@ -794,7 +777,7 @@ export function Tasks() {
             </button>
           </div>
         ) : (
-          <div className="border-y border-[var(--rule)] bg-[var(--surface-subtle)] py-12 text-center">
+          <div className="panel py-12 text-center">
             <ListFilter className="mx-auto mb-4 h-8 w-8 text-[var(--ink-muted)]" />
             <p className="text-[var(--ink-muted)]">
               {normalisedQuery
@@ -810,9 +793,9 @@ export function Tasks() {
           </div>
         )
       ) : pageView === 'inbox' ? (
-        <div className="space-y-3">
+        <div className="panel row-group px-2 py-2">
           {filteredTasks.map((task) => (
-            <div key={task.id} data-focus-id={task.id} className="space-y-2">
+            <div key={task.id} data-focus-id={task.id}>
               <TaskCard
                 task={task}
                 onToggleComplete={handleToggleComplete}
@@ -831,71 +814,72 @@ export function Tasks() {
           const pendingTasks = filteredTasks.filter(t => t.status !== 'Completed');
           const completedTasks = filteredTasks.filter(t => t.status === 'Completed');
           
+          const groups = groupTasksByDay(pendingTasks);
+          // Late and Today lead on the left; everything further out sits beside them.
+          const columns = [
+            groups.filter(({ group }) => group === 'Late' || group === 'Today'),
+            groups.filter(({ group }) => group !== 'Late' && group !== 'Today'),
+          ].filter(column => column.length > 0);
+
           return (
-            <div className="space-y-4">
-              {/* Pending Tasks */}
+            <div className="space-y-6">
               {pendingTasks.length > 0 ? (
-                <div className="space-y-3">
-                  {pendingTasks.map((task) => (
-                    <div key={task.id}>
-                      <TaskCard
-                        task={task}
-                        onToggleComplete={handleToggleComplete}
-                        onDelete={handleDeleteWithUndo}
-                        onEdit={handleEdit}
-                        onAddToToday={!todayTaskIds.has(task.id) ? addToToday : undefined}
-                        onScheduleTomorrow={scheduleTomorrow}
-                        onRemoveFromToday={removeFromToday}
-                        onMoveToProject={handleOpenMoveToProject}
-                        showTodayActions={!todayTaskIds.has(task.id)}
-                        goalName={task.goalId ? goalMap.get(task.goalId) : undefined}
-                        onSkipOccurrence={task.isRecurring ? skipOccurrence : undefined}
-                        onPauseRecurring={task.isRecurring ? pauseRecurring : undefined}
-                        onResumeRecurring={task.isRecurring ? resumeRecurring : undefined}
-                        {...selectionProps(task.id)}
-                      />
+                <div className={`grid items-start gap-6 ${columns.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+                  {columns.map((column) => (
+                    <div key={column[0].group} className="min-w-0 space-y-6">
+                      {column.map(({ group, tasks: groupTasks }) => (
+                        <section key={group} aria-label={group}>
+                          <h2 className="section-title mb-2">{group}</h2>
+                          <div className="panel row-group px-2 py-2">
+                            {groupTasks.map((task) => (
+                              <div key={task.id}>
+                                <TaskCard
+                                  task={task}
+                                  dayGroup={group}
+                                  onToggleComplete={handleToggleComplete}
+                                  onDelete={handleDeleteWithUndo}
+                                  onEdit={handleEdit}
+                                  onAddToToday={!todayTaskIds.has(task.id) ? addToToday : undefined}
+                                  onScheduleTomorrow={scheduleTomorrow}
+                                  onRemoveFromToday={removeFromToday}
+                                  onMoveToProject={handleOpenMoveToProject}
+                                  showTodayActions={!todayTaskIds.has(task.id)}
+                                  onSkipOccurrence={task.isRecurring ? skipOccurrence : undefined}
+                                  onPauseRecurring={task.isRecurring ? pauseRecurring : undefined}
+                                  onResumeRecurring={task.isRecurring ? resumeRecurring : undefined}
+                                  {...selectionProps(task.id)}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </section>
+                      ))}
                     </div>
                   ))}
                 </div>
               ) : completedTasks.length > 0 ? (
-                <div className="border-y border-[var(--rule)] py-8 text-center text-[var(--ink-muted)]">
-                  <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-[var(--success)]" />
-                  <p className="font-medium">All caught up!</p>
-                  <p className="text-sm mt-1">No pending tasks</p>
+                <div className="panel p-8">
+                  <p className="text-2xl font-bold">All caught up</p>
+                  <p className="mt-1 text-[var(--ink-muted)]">Nothing left to do.</p>
                 </div>
               ) : null}
               
               {/* Completed Tasks - Collapsible */}
               {completedTasks.length > 0 && (
-                <section className="overflow-hidden border-y border-[var(--rule)] bg-[var(--surface)]">
+                <section className="panel">
                   <button
+                    type="button"
                     onClick={() => setIsCompletedExpanded(!isCompletedExpanded)}
-                    className="flex w-full items-center justify-between p-4 transition-colors hover:bg-[var(--state-hover)]"
+                    aria-expanded={isCompletedExpanded}
+                    className="flex min-h-14 w-full items-center justify-between px-6 font-bold"
                   >
-                    <div className="flex items-center space-x-3">
-                      {isCompletedExpanded ? (
-                        <ChevronDown className="h-5 w-5 text-[var(--success)]" />
-                      ) : (
-                        <ChevronRight className="h-5 w-5 text-[var(--success)]" />
-                      )}
-                      <CheckCircle2 className="h-5 w-5 text-[var(--success)]" />
-                      <div className="text-left">
-                        <h3 className="font-semibold text-[var(--ink)]">
-                          Completed Tasks
-                        </h3>
-                        <p className="text-sm text-[var(--ink-muted)]">
-                          {completedTasks.length} task{completedTasks.length !== 1 ? 's' : ''} done
-                        </p>
-                      </div>
-                    </div>
-                    <span className="border border-[var(--success)] bg-[var(--success-soft)] px-3 py-1 text-xs font-medium text-[var(--success)]">
-                      {isCompletedExpanded ? 'Hide' : 'Show'}
-                    </span>
+                    {completedTasks.length} finished
+                    <span className="font-semibold text-[var(--ink-muted)]">{isCompletedExpanded ? 'Hide' : 'Show'}</span>
                   </button>
-                  
+
                   {isCompletedExpanded && (
-                    <div className="space-y-2 border-t border-[var(--rule)] p-4 pt-0">
-                      <div className="pt-3 space-y-2">
+                    <div className="px-2 pb-2">
+                      <div className="row-group">
                         {completedTasks.map((task) => (
                           <div key={task.id}>
                             <TaskCard 
@@ -920,14 +904,14 @@ export function Tasks() {
         /* 2x2 Priority/Effort Matrix View */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Quadrant 1: High Priority, High Effort - DO FIRST (Important & Hard) */}
-          <section className="overflow-hidden border border-[var(--danger)] bg-[var(--surface)]">
-            <div className="border-b border-[var(--danger)] bg-[var(--danger-soft)] p-4">
+          <section className="panel overflow-hidden">
+            <div className="px-6 pt-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Flame className="h-4 w-4 text-[var(--danger)]" />
-                  <h3 className="font-semibold text-[var(--danger)]">Do First</h3>
+                  <Flame className="h-5 w-5 text-[var(--ink-muted)]" />
+                  <h3 className="text-xl">Do First</h3>
                 </div>
-                <span className="text-xs text-[var(--danger)]">High Priority • High Effort</span>
+                <span className="text-xs text-[var(--ink-muted)]">High Priority • High Effort</span>
               </div>
               <p className="mt-1 text-xs text-[var(--ink-secondary)]">Critical tasks that need focus time</p>
             </div>
@@ -943,14 +927,14 @@ export function Tasks() {
           </section>
 
           {/* Quadrant 2: High Priority, Low Effort - QUICK WINS */}
-          <section className="overflow-hidden border border-[var(--success)] bg-[var(--surface)]">
-            <div className="border-b border-[var(--success)] bg-[var(--success-soft)] p-4">
+          <section className="panel overflow-hidden">
+            <div className="px-6 pt-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Zap className="h-4 w-4 text-[var(--success)]" />
-                  <h3 className="font-semibold text-[var(--success)]">Quick Wins</h3>
+                  <Zap className="h-5 w-5 text-[var(--ink-muted)]" />
+                  <h3 className="text-xl">Quick Wins</h3>
                 </div>
-                <span className="text-xs text-[var(--success)]">High Priority • Low Effort</span>
+                <span className="text-xs text-[var(--ink-muted)]">High Priority • Low Effort</span>
               </div>
               <p className="mt-1 text-xs text-[var(--ink-secondary)]">Do these first for momentum</p>
             </div>
@@ -966,14 +950,14 @@ export function Tasks() {
           </section>
 
           {/* Quadrant 3: Low Priority, High Effort - SCHEDULE */}
-          <section className="overflow-hidden border border-[var(--warning)] bg-[var(--surface)]">
-            <div className="border-b border-[var(--warning)] bg-[var(--warning-soft)] p-4">
+          <section className="panel overflow-hidden">
+            <div className="px-6 pt-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <CalendarClock className="h-4 w-4 text-[var(--warning)]" />
-                  <h3 className="font-semibold text-[var(--warning)]">Schedule</h3>
+                  <CalendarClock className="h-5 w-5 text-[var(--ink-muted)]" />
+                  <h3 className="text-xl">Schedule</h3>
                 </div>
-                <span className="text-xs text-[var(--warning)]">Low Priority • High Effort</span>
+                <span className="text-xs text-[var(--ink-muted)]">Low Priority • High Effort</span>
               </div>
               <p className="mt-1 text-xs text-[var(--ink-secondary)]">Plan dedicated time for these</p>
             </div>
@@ -989,14 +973,14 @@ export function Tasks() {
           </section>
 
           {/* Quadrant 4: Low Priority, Low Effort - FILL TIME */}
-          <section className="overflow-hidden border border-[var(--info)] bg-[var(--surface)]">
-            <div className="border-b border-[var(--info)] bg-[var(--info-soft)] p-4">
+          <section className="panel overflow-hidden">
+            <div className="px-6 pt-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Coffee className="h-4 w-4 text-[var(--info)]" />
-                  <h3 className="font-semibold text-[var(--info)]">Fill Time</h3>
+                  <Coffee className="h-5 w-5 text-[var(--ink-muted)]" />
+                  <h3 className="text-xl">Fill Time</h3>
                 </div>
-                <span className="text-xs text-[var(--info)]">Low Priority • Low Effort</span>
+                <span className="text-xs text-[var(--ink-muted)]">Low Priority • Low Effort</span>
               </div>
               <p className="mt-1 text-xs text-[var(--ink-secondary)]">Do when you have spare moments</p>
             </div>
@@ -1029,7 +1013,7 @@ export function Tasks() {
             const hasSubGoals = group.subGoalGroups.length > 0;
             
             return (
-              <section key={goalId} className="overflow-hidden border-y border-[var(--rule)] bg-[var(--surface)]">
+              <section key={goalId} className="overflow-hidden panel">
                 {/* Goal Header */}
                 <button
                   onClick={() => toggleGoalExpanded(goalId)}
@@ -1236,7 +1220,7 @@ export function Tasks() {
         {() => taskToMove ? (
           <div className="space-y-4 p-6">
             {/* Task being moved */}
-            <div className="border-y border-[var(--rule)] bg-[var(--surface-subtle)] p-3">
+            <div className="panel p-3">
               <p className="text-sm font-medium text-[var(--ink)]">
                 {taskToMove.title}
               </p>

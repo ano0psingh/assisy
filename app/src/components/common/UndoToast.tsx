@@ -1,7 +1,4 @@
 import { useState, useCallback, createContext, useContext, type ReactNode } from 'react';
-import { useTheme } from '../../context/ThemeContext';
-import { Undo2, X } from 'lucide-react';
-import { IconButton } from '../ui';
 
 type UndoAction = {
   id: string;
@@ -22,8 +19,6 @@ export function useUndo() {
 }
 
 export function UndoProvider({ children }: { children: ReactNode }) {
-  const { theme } = useTheme();
-  const isDark = theme === 'dark';
   const [action, setAction] = useState<UndoAction | null>(null);
   const [timer, setTimer] = useState<ReturnType<typeof setTimeout> | null>(null);
 
@@ -53,28 +48,16 @@ export function UndoProvider({ children }: { children: ReactNode }) {
 
       {/* Toast */}
       {action && (
-        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] animate-slide-up">
-          <div className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-elevated ${
-            isDark
-              ? 'bg-[#1a1a2e] border border-white/10 text-gray-200'
-              : 'bg-white border border-slate-200 text-slate-700 shadow-lg'
-          }`}>
-            <span className="text-sm">{action.label}</span>
+        <div className="toast-dock animate-slide-up" role="status">
+          <div className="flex h-14 max-w-[calc(100vw-1.5rem)] items-center gap-4 rounded-full bg-[var(--ink)] pl-6 pr-2 font-semibold text-[var(--canvas)] shadow-[var(--shadow-elevated)]">
+            <span className="min-w-0 truncate">{action.label}</span>
             <button
+              type="button"
               onClick={handleUndo}
-              className={`flex items-center gap-2 px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                'bg-violet-50 text-violet-600 hover:bg-violet-100 dark:bg-violet-500/20 dark:text-violet-400 dark:hover:bg-violet-500/30'
-              }`}
+              className="min-h-10 shrink-0 rounded-full bg-[var(--canvas)] px-6 font-bold text-[var(--ink)]"
             >
-              <Undo2 size={14} />
               Undo
             </button>
-            <IconButton
-              icon={X}
-              label="Dismiss"
-              size="sm"
-              onClick={dismiss}
-            />
           </div>
         </div>
       )}

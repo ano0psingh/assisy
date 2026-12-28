@@ -23,6 +23,7 @@ import { askAIJson } from '../lib/ai';
 import { isExtraAIEnabled } from '../lib/features';
 import { getLocalDateString } from '../lib/dateUtils';
 import { Button, IconButton } from '../components/ui';
+import { Ring } from '../components/ui/Ring';
 import { ReminderOffsetPicker } from '../components/tasks/ReminderOffsetPicker';
 
 const PROJECT_TASK_BULK_FIELDS: BulkEditField[] = [
@@ -636,7 +637,7 @@ export function Projects() {
               <button
                 onClick={() => removeTaskFromToday(task.id)}
                 className={`p-2 rounded-sm transition-all ${
-                  'bg-[var(--success-soft)] text-[var(--success)] ring-1 ring-emerald-200 dark:ring-emerald-500/30'
+                  'bg-[var(--success-soft)] text-[var(--success)] ring-1 ring-[var(--success)] '
                 }`}
                 title="Added to Today (click to remove)"
                 aria-label="Added to Today (click to remove)"
@@ -694,62 +695,44 @@ export function Projects() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-[var(--ink)] pb-3">
-        <div>
-          <h2 className="text-lg font-bold tracking-[-0.015em] text-[var(--ink)]">Projects</h2>
-          <p className="mt-1 text-xs tabular-nums text-[var(--ink-muted)]">
-            {projects.filter(p => p.status === 'Active').length} ACTIVE PROJECT{projects.filter(p => p.status === 'Active').length !== 1 ? 'S' : ''}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex overflow-hidden rounded-md border border-[var(--rule-strong)] bg-[var(--surface)]">
+    <div className="space-y-6">
+      <h2 className="sr-only">Projects</h2>
+      {/* With no tools to show, the row takes no space. */}
+      <div className={projects.length > 3 || pageView === 'sheet' || selection.active ? 'flex flex-wrap items-center gap-2' : 'contents'}>
+        {(projects.length > 3 || pageView === 'sheet') && <div className="segmented" role="group" aria-label="Project layout">
+          {([['cards', 'Card view', LayoutGrid], ['sheet', 'Sheet view', Table2]] as const).map(([view, label, Icon]) => (
             <button
+              key={view}
               type="button"
-              onClick={() => { setPageView('cards'); }}
-              aria-pressed={pageView === 'cards'}
-              className={`p-2 transition-colors ${
-                pageView === 'cards'
-                  ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                  : 'text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]'
-              }`}
-              title="Card view"
+              onClick={() => setPageView(view)}
+              aria-pressed={pageView === view}
+              aria-label={label}
+              title={label}
+              className={`flex items-center px-4 ${pageView === view ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}
             >
-              <LayoutGrid size={16} />
+              <Icon size={17} aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              onClick={() => { setPageView('sheet'); }}
-              aria-pressed={pageView === 'sheet'}
-              className={`p-2 transition-colors ${
-                pageView === 'sheet'
-                  ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                  : 'text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]'
-              }`}
-              title="Sheet view"
-            >
-              <Table2 size={16} />
-            </button>
-          </div>
-          <button
-            onClick={() => {
-              setEditingProject(null);
-              setProjectForm({ title: '', description: '', color: PROJECT_COLORS[0], deadline: '', status: 'Active' });
-              setIsProjectFormOpen(true);
-            }}
-            className="btn-primary flex items-center space-x-2 rounded-md px-4 py-2 text-sm md:px-5"
-          >
-            <Plus size={18} />
-            <span>New Project</span>
-          </button>
-          {pageView === 'cards' && (
-            <SelectButton
-              active={selection.active}
-              onClick={() => selection.active ? selection.clear() : startProjectSelection()}
-              disabled={filteredProjects.length === 0}
-            />
-          )}
-        </div>
+          ))}
+        </div>}
+        {pageView === 'cards' && (projects.length > 3 || selection.active) && (
+          <SelectButton
+            active={selection.active}
+            onClick={() => selection.active ? selection.clear() : startProjectSelection()}
+            disabled={filteredProjects.length === 0}
+          />
+        )}
+        <Button
+          variant="primary"
+          icon={Plus}
+          className="plan-create"
+          onClick={() => {
+            setEditingProject(null);
+            setProjectForm({ title: '', description: '', color: PROJECT_COLORS[0], deadline: '', status: 'Active' });
+            setIsProjectFormOpen(true);
+          }}
+        >
+          New project
+        </Button>
       </div>
 
       {pageView === 'sheet' ? (
@@ -759,67 +742,47 @@ export function Projects() {
         {/* Main Content - Project List or Detail View */}
         <div className={`flex-1 ${detailView !== 'none' ? 'hidden md:block md:w-1/3' : ''}`}>
           {/* Search — status filters alone meant scrolling to find a project. */}
-          <div className="relative mb-3">
-            <Search
-              size={16}
-              className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-[var(--ink-muted)]`}
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search projects by name or tag"
-              aria-label="Search projects"
-              className="input w-full rounded-md py-3 pl-8 pr-8 text-sm outline-none"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-                className={`absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-sm transition-colors ${
-                  'text-[var(--ink-muted)] hover:text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]'
-                }`}
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-
-          {/* Project Status Filter */}
-          <div className="mb-4">
-            <div className={`flex items-center space-x-2`}>
-              <span className="text-sm text-[var(--ink-muted)]">Filter:</span>
-              <div className="flex overflow-hidden rounded-md border border-[var(--rule)] bg-[var(--surface)]">
-                {(['All', 'Active', 'Completed', 'On Hold'] as const).map(status => (
-                  <button
-                    key={status}
-                    onClick={() => setProjectStatusFilter(status)}
-                    className={`px-3 py-2 text-xs font-medium transition-all ${
-                      projectStatusFilter === status
-                        ? status === 'All' 
-                          ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                          : status === 'Active' 
-                            ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                            : status === 'Completed'
-                              ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                              : 'bg-[var(--warning-soft)] text-[var(--warning)]'
-                        : 'text-[var(--ink-muted)] hover:bg-[var(--state-hover)]'
-                    }`}
-                  >
-                    {status}
-                  </button>
-                ))}
-              </div>
+          {(projects.length > 5 || searchQuery || projectStatusFilter !== 'All') && <div className="mb-6 flex flex-wrap items-center gap-2">
+            <div className="relative min-w-60 flex-1">
+              <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search projects"
+                aria-label="Search projects"
+                className="h-12 w-full rounded-full bg-[var(--surface)] pl-12 pr-12 font-medium text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)] focus:shadow-[0_0_0_3px_var(--focus)] [&::-webkit-search-cancel-button]:hidden"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              )}
             </div>
-          </div>
-          
+            <div className="segmented" role="group" aria-label="Project status">
+              {(['All', 'Active', 'Completed', 'On Hold'] as const).map(status => (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setProjectStatusFilter(status)}
+                  aria-pressed={projectStatusFilter === status}
+                  className={`px-4 text-sm ${projectStatusFilter === status ? 'bg-[var(--surface-inset)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}
+                >
+                  {status}
+                </button>
+              ))}
+            </div>
+          </div>}
+
           {/* Projects List */}
           {filteredProjects.length === 0 ? (
-            <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-8 text-center sm:p-10">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-md bg-[var(--action-soft)]">
-                <FolderKanban className="h-7 w-7 text-[var(--action)]" />
-              </div>
-              <h3 className={`font-semibold text-lg mb-2 text-[var(--ink)]`}>
+            <div className="panel p-6 md:p-8">
+              <h3 className="mb-1 text-2xl">
                 {projects.length === 0 ? 'No projects yet' : `No ${projectStatusFilter.toLowerCase()} projects`}
               </h3>
               <p className={`text-sm mb-4 text-[var(--ink-muted)]`}>
@@ -837,7 +800,7 @@ export function Projects() {
               )}
             </div>
           ) : (
-            <div className="divide-y divide-[var(--rule)] border-y border-[var(--rule-strong)]">
+            <div className="panel divide-y divide-[var(--rule)] overflow-hidden">
               {filteredProjects.map(project => {
                 const projectSubProjects = getSubProjectsByProject(project.id);
                 const progress = getProjectProgress(project.id);
@@ -848,11 +811,11 @@ export function Projects() {
                   <div
                     key={project.id}
                     data-focus-id={project.id}
-                    className={`bg-[var(--surface)] ${isSelected ? 'bg-[var(--selected)] ring-1 ring-inset ring-[var(--action)]' : ''}`}
+                    className={isSelected ? 'bg-[var(--selected)]' : ''}
                   >
                     {/* Project Header */}
                     <div
-                      className={`p-4 cursor-pointer transition-colors ${
+                      className={`p-4 cursor-pointer transition-colors md:px-6 ${
                         isSelected
                           ? 'bg-[var(--selected)]'
                           : 'hover:bg-[var(--state-hover)]'
@@ -869,12 +832,7 @@ export function Projects() {
                               className="w-10 h-10 flex items-center justify-center"
                             />
                           ) : (
-                            <div
-                              className="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0"
-                              style={{ backgroundColor: `${project.color}20` }}
-                            >
-                              <FolderKanban size={20} style={{ color: project.color }} />
-                            </div>
+                            <Ring value={progress / 100} size={40} stroke={6} className="h-10 w-10 shrink-0" />
                           )}
                           <div className="min-w-0">
                             <h3 className={`font-semibold truncate text-[var(--ink)]`}>
@@ -887,27 +845,8 @@ export function Projects() {
                         </div>
 
                         <div className="flex items-center space-x-2 flex-shrink-0">
-                          <span className={`text-xs px-2 py-1 rounded-full hidden sm:inline ${
-                            project.status === 'Active' 
-                              ? 'bg-[var(--action-soft)] text-[var(--action)]'
-                              : project.status === 'Completed'
-                                ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                                : 'bg-[var(--warning-soft)] text-[var(--warning)]'
-                          }`}>
-                            {project.status}
-                          </span>
-                          
-                          <div className="hidden sm:flex items-center space-x-2">
-                            <div className="h-2 w-20 overflow-hidden bg-[var(--surface-inset)]">
-                              <div
-                                className="h-full rounded-full transition-all"
-                                style={{ width: `${progress}%`, backgroundColor: project.color }}
-                              />
-                            </div>
-                            <span className={`text-xs font-medium text-[var(--ink-muted)]`}>
-                              {progress}%
-                            </span>
-                          </div>
+                          {project.status !== 'Active' && <span className="hidden text-sm text-[var(--ink-muted)] sm:inline">{project.status}</span>}
+                          <span className="font-bold tabular-nums">{progress}%</span>
 
                           {!selection.active && (
                             <ChevronRight className={`w-5 h-5 flex-shrink-0 text-[var(--ink-muted)]`} />
@@ -926,7 +865,7 @@ export function Projects() {
         {/* Detail Panel */}
         {detailView !== 'none' && (
           <div className="flex-1 md:w-2/3 min-w-0">
-            <div className="h-full overflow-hidden rounded-md border border-[var(--rule)] bg-[var(--surface)]">
+            <div className="panel h-full overflow-hidden">
               {/* Detail Header */}
               <div className="border-b border-[var(--rule-strong)] p-4">
                 <div className="flex items-center justify-between gap-2">
@@ -1048,7 +987,7 @@ export function Projects() {
                     {/* Sub-Project Filter */}
                     <div className="flex items-center space-x-2 mb-4">
                       <span className={`text-sm text-[var(--ink-muted)]`}>Filter:</span>
-                      <div className="flex overflow-hidden rounded-md border border-[var(--rule)]">
+                      <div className="segmented">
                         {(['All', 'Backlog', 'In Progress', 'Done'] as const).map(status => (
                           <button
                             key={status}
@@ -1193,7 +1132,7 @@ export function Projects() {
                     {/* Task Status Filter */}
                     <div className="flex items-center space-x-2 mb-4">
                       <span className={`text-sm text-[var(--ink-muted)]`}>Filter:</span>
-                      <div className="flex overflow-hidden rounded-md border border-[var(--rule)]">
+                      <div className="segmented">
                         {(['All', 'Backlog', 'In Progress', 'Done'] as const).map(status => (
                           <button
                             key={status}
@@ -1340,7 +1279,7 @@ export function Projects() {
                     aria-label={`Use project color ${color}`}
                     aria-pressed={projectForm.color === color}
                     onClick={() => setProjectForm(prev => ({ ...prev, color }))}
-                    className={`h-11 w-11 rounded-[var(--radius-sm)] border border-[var(--rule-strong)] transition-[outline-color] ${projectForm.color === color ? 'outline outline-2 outline-offset-2 outline-[var(--focus)]' : ''}`}
+                    className={`h-12 w-12 rounded-[var(--radius-sm)] border border-[var(--rule-strong)] transition-[outline-color] ${projectForm.color === color ? 'outline outline-2 outline-offset-2 outline-[var(--focus)]' : ''}`}
                     style={{ backgroundColor: color }}
                   />
                 ))}
@@ -1430,7 +1369,7 @@ export function Projects() {
                         >
                           <div className={`w-5 h-5 rounded flex items-center justify-center flex-shrink-0 ${
                             sp.selected
-                              ? 'bg-[var(--action)] text-white'
+                              ? 'bg-[var(--action)] text-[var(--action-ink)]'
                               : 'border border-[var(--rule-strong)]'
                           }`}>
                             {sp.selected && <Check size={12} />}
@@ -1449,7 +1388,7 @@ export function Projects() {
                           >
                             <div className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 ${
                               task.selected
-                                ? 'bg-[var(--action)] text-white'
+                                ? 'bg-[var(--action)] text-[var(--action-ink)]'
                                 : 'border border-[var(--rule-strong)]'
                             }`}>
                               {task.selected && <Check size={10} />}
@@ -1483,7 +1422,7 @@ export function Projects() {
                 {aiPlanSection}
               </div>
               <div className={`w-80 flex-shrink-0 p-6 space-y-6 bg-[var(--surface)]`}>
-                <h3 className={`text-xs font-semibold uppercase tracking-wider mb-4 text-[var(--ink-muted)]`}>Project details</h3>
+                <h3 className={`text-xs font-semibold mb-4 text-[var(--ink-muted)]`}>Project details</h3>
                 {colorInput}
                 {deadlineInput}
                 {statusInput}
@@ -1565,7 +1504,7 @@ export function Projects() {
                 {notesInput}
               </div>
               <div className={`w-80 flex-shrink-0 p-6 space-y-6 bg-[var(--surface)]`}>
-                <h3 className={`text-xs font-semibold uppercase tracking-wider mb-4 text-[var(--ink-muted)]`}>Details</h3>
+                <h3 className={`text-xs font-semibold mb-4 text-[var(--ink-muted)]`}>Details</h3>
                 {deadlineInput}
                 {statusInput}
               </div>
@@ -1689,7 +1628,7 @@ export function Projects() {
                 {notesInput}
               </div>
               <div className={`w-80 flex-shrink-0 p-6 space-y-6 bg-[var(--surface)]`}>
-                <h3 className={`text-xs font-semibold uppercase tracking-wider mb-4 text-[var(--ink-muted)]`}>Task details</h3>
+                <h3 className={`text-xs font-semibold mb-4 text-[var(--ink-muted)]`}>Task details</h3>
                 {priorityEffort}
                 {deadlineInput}
               </div>

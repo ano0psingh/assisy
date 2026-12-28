@@ -1,28 +1,20 @@
 import { useState, useMemo } from 'react';
-import type { Goal, Task, GoalTheme, Habit, GoalHealthStatus, GoalPriority } from '../../types';
+import type { Goal, Task, Habit, GoalHealthStatus, GoalPriority } from '../../types';
 import { useGoalContext } from '../../context/GoalContext';
 import { askAI } from '../../lib/ai';
 import { FEATURES, isExtraAIEnabled } from '../../lib/features';
-import { GoalTree } from './GoalTree';
+import { LevelRing } from './LevelRing';
 import {
   Target, Plus, Link2, Unlink, Check, BookOpen, ExternalLink,
-  X, Sparkles, Loader2, Trophy, Flame, Pencil, ArrowUp, ArrowDown, CalendarClock,
+  X, Sparkles, Loader2, Flame, Pencil, ArrowUp, ArrowDown, CalendarClock,
 } from 'lucide-react';
 import { ExpandableModal } from '../common/ExpandableModal';
 import { TiptapEditor } from '../common/TiptapEditor';
 import { TextField } from '../ui';
 import { ScheduleTaskSheet } from '../calendar/ScheduleTaskSheet';
 import { useUnifiedTaskActions } from '../../hooks/useUnifiedTaskActions';
-import { formatGoalTargetDate, getMilestoneProgress, isGoalOverdue } from '../../lib/goalUtils';
+import { formatGoalTargetDate, getLevelShare, getMilestoneProgress, isGoalOverdue } from '../../lib/goalUtils';
 import { getLocalDateString } from '../../lib/dateUtils';
-
-const THEME_OPTIONS: { value: GoalTheme; color: string; label: string }[] = [
-  { value: 'forest', color: '#22C55E', label: 'Forest' },
-  { value: 'mountain', color: '#94A3B8', label: 'Mountain' },
-  { value: 'ocean', color: '#22D3EE', label: 'Ocean' },
-  { value: 'space', color: '#A78BFA', label: 'Space' },
-  { value: 'garden', color: '#F472B6', label: 'Garden' },
-];
 
 interface HabitWithLogs extends Habit {
   logs: { date: string; value: number }[];
@@ -190,58 +182,15 @@ export function GoalDetail({
     }
   };
 
-  const xpPercent = goal.xpToNextLevel > 0
-    ? Math.min(100, Math.round((goal.currentLevelXP / goal.xpToNextLevel) * 100))
-    : 100;
-
   // ── Shared sections ──
 
-  const treeSection = (
-    <div className="flex flex-col items-center gap-3">
-      <GoalTree level={goal.level} theme={goal.theme} size="lg" animate={false} />
-      <div className="flex items-center gap-3">
-        <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-bold ${
-          'bg-[var(--action-soft)] text-[var(--action)]'
-        }`}>
-          <Trophy size={14} /> Level {goal.level}
-        </span>
-        <span className={`text-xs text-[var(--ink-muted)]`}>
-          {goal.totalXP} XP total
-        </span>
-      </div>
-      {/* XP progress bar */}
-      <div className="w-full max-w-xs">
-        <div className="flex items-center justify-between mb-1">
-          <span className={`text-xs font-medium text-[var(--ink-muted)]`}>XP to next level</span>
-          <span className={`text-xs font-semibold text-[var(--action)]`}>
-            {goal.currentLevelXP} / {goal.xpToNextLevel || '—'}
-          </span>
-        </div>
-        <div className={`h-2 rounded-full overflow-hidden bg-[var(--surface-subtle)]`}>
-          <div
-            className="h-full rounded-full bg-[var(--action)] transition-all duration-500"
-            style={{ width: `${xpPercent}%` }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-
-  const themeSelector = (
-    <div className="flex items-center justify-center gap-3">
-      {THEME_OPTIONS.map(t => (
-        <button
-          key={t.value}
-          onClick={() => onUpdateGoal(goal.id, { theme: t.value })}
-          title={t.label}
-          className={`w-6 h-6 rounded-full border-2 transition-colors ${
-            goal.theme === t.value
-              ? 'border-white shadow-[0_8px_20px_rgba(0,0,0,0.14)] scale-110'
-              : 'border-transparent opacity-50 hover:opacity-100 dark:opacity-60'
-          }`}
-          style={{ backgroundColor: t.color }}
-        />
-      ))}
+  const levelSection = (
+    <div className="flex flex-col items-center gap-3 text-center">
+      <LevelRing level={goal.level} value={getLevelShare(goal)} size="lg" />
+      <p className="font-semibold tabular-nums">
+        {goal.xpToNextLevel > 0 ? `${goal.currentLevelXP} of ${goal.xpToNextLevel} XP to level ${goal.level + 1}` : 'Top level reached'}
+        <span className="block text-sm font-medium text-[var(--ink-muted)]">{goal.totalXP} XP in total</span>
+      </p>
     </div>
   );
 
@@ -280,8 +229,8 @@ export function GoalDetail({
                 onClick={() => !ms.isCompleted && completeMilestone(goal.id, ms.id)}
                 className={`absolute -left-6 top-2.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all z-10 ${
                   ms.isCompleted
-                    ? 'bg-[var(--success)] border-emerald-500'
-                    : 'border-[var(--rule-strong)] bg-[var(--surface)] hover:border-emerald-500 hover:bg-[var(--success-soft)]'
+                    ? 'bg-[var(--success)] border-[var(--success)]'
+                    : 'border-[var(--rule-strong)] bg-[var(--surface)] hover:border-[var(--success)] hover:bg-[var(--success-soft)]'
                 }`}
                 disabled={ms.isCompleted}
                 title={ms.isCompleted ? 'Completed' : 'Click to complete'}
@@ -369,7 +318,7 @@ export function GoalDetail({
             <button
               onClick={handleAddMilestone}
               disabled={!msTitle.trim()}
-              className="px-3 py-2 text-xs font-medium rounded-sm bg-[var(--action)] text-white hover:bg-[var(--action-hover)] disabled:opacity-40 transition-colors"
+              className="px-3 py-2 text-xs font-medium rounded-sm bg-[var(--action)] text-[var(--action-ink)] hover:bg-[var(--action-hover)] disabled:opacity-40 transition-colors"
             >Add</button>
           </div>
         </div>
@@ -392,20 +341,20 @@ export function GoalDetail({
       <div className="rounded-md border border-[var(--rule)] bg-[var(--surface)] p-3">
         <div className="flex flex-wrap gap-2">
           {(['on-track', 'at-risk', 'paused'] as const).map(status => (
-            <button key={status} type="button" onClick={() => setHealthStatus(status)} className={`rounded-sm px-3 py-2 text-xs font-medium ${healthStatus === status ? 'bg-[var(--action)] text-white' : 'bg-[var(--surface)] text-[var(--ink-secondary)]'}`}>
+            <button key={status} type="button" onClick={() => setHealthStatus(status)} className={`rounded-sm px-3 py-2 text-xs font-medium ${healthStatus === status ? 'bg-[var(--action)] text-[var(--action-ink)]' : 'bg-[var(--surface)] text-[var(--ink-secondary)]'}`}>
               {status.replace('-', ' ')}
             </button>
           ))}
         </div>
-        <input value={healthNote} onChange={event => setHealthNote(event.target.value)} placeholder="Optional note" aria-label="Health check-in note" className="mt-2 min-h-11 w-full rounded-sm border border-[var(--rule)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--action)]" />
-        <button type="button" onClick={() => { addHealthCheckIn(goal.id, healthStatus, healthNote); setHealthNote(''); }} className="mt-2 rounded-sm bg-[var(--action)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--action-hover)]">Save check-in</button>
+        <input value={healthNote} onChange={event => setHealthNote(event.target.value)} placeholder="Optional note" aria-label="Health check-in note" className="mt-2 min-h-12 w-full rounded-sm border border-[var(--rule)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--action)]" />
+        <button type="button" onClick={() => { addHealthCheckIn(goal.id, healthStatus, healthNote); setHealthNote(''); }} className="mt-2 rounded-sm bg-[var(--action)] px-3 py-2 text-xs font-semibold text-[var(--action-ink)] hover:bg-[var(--action-hover)]">Save check-in</button>
         {goal.healthCheckIns.length > 0 && (
           <div className="mt-3 space-y-2 border-t border-[var(--rule)] pt-3 text-xs">
             {goal.healthCheckIns.slice(-3).reverse().map(checkIn => (
               <div key={checkIn.id}>
                 <span className="font-semibold capitalize text-[var(--ink-secondary)]">{checkIn.status.replace('-', ' ')}</span>
                 <span className="ml-2 text-[var(--ink-muted)]">{new Date(checkIn.createdAt).toLocaleString()}</span>
-                {checkIn.note && <p className="mt-0.5 text-[var(--ink-muted)]">{checkIn.note}</p>}
+                {checkIn.note && <p className="mt-1 text-[var(--ink-muted)]">{checkIn.note}</p>}
               </div>
             ))}
           </div>
@@ -562,7 +511,7 @@ export function GoalDetail({
                   onClick={() => onToggleTaskComplete(task.id)}
                   className={`w-6 h-6 rounded-sm border-2 flex items-center justify-center transition-all ${
                     task.status === 'Completed'
-                      ? 'bg-[var(--success)] border-emerald-500'
+                      ? 'bg-[var(--success)] border-[var(--success)]'
                       : 'border-[var(--rule-strong)] hover:border-[var(--action)] hover:bg-[var(--action-soft)]'
                   }`}
                 >
@@ -735,7 +684,7 @@ export function GoalDetail({
         <TextField label="Target date" type="date" value={editTargetDate} onChange={event => setEditTargetDate(event.target.value)} />
         <label className="text-sm font-medium text-[var(--ink-secondary)]">
           Priority
-          <select value={editPriority} onChange={event => setEditPriority(event.target.value as GoalPriority)} className="mt-2 min-h-11 w-full rounded-md border border-[var(--rule)] bg-[var(--surface)] px-3">
+          <select value={editPriority} onChange={event => setEditPriority(event.target.value as GoalPriority)} className="mt-2 min-h-12 w-full rounded-md border border-[var(--rule)] bg-[var(--surface)] px-3">
             <option>High</option><option>Medium</option><option>Low</option>
           </select>
         </label>
@@ -747,7 +696,7 @@ export function GoalDetail({
   const editButtons = isEditing ? (
     <div className="flex justify-end space-x-2">
       <button onClick={cancelEditing} className={`px-4 py-2 rounded-sm text-sm text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)]`}>Cancel</button>
-      <button onClick={handleSaveEdit} className="btn-primary px-4 py-2 rounded-sm text-sm">Save Changes</button>
+      <button onClick={handleSaveEdit} className="btn-primary px-4 py-2 rounded-full text-sm">Save Changes</button>
     </div>
   ) : null;
 
@@ -763,10 +712,9 @@ export function GoalDetail({
       {(isFS) =>
         isFS ? (
           <div className="flex h-full">
-            {/* Left: tree + description + milestones + AI */}
+            {/* Left: level + description + milestones + AI */}
             <div className={`flex-1 flex flex-col p-8 space-y-6 border-r overflow-y-auto border-[var(--rule)]`}>
-              {treeSection}
-              {themeSelector}
+              {levelSection}
               {planningSection}
               <div className="flex items-center justify-between gap-3">
                 <p className={`text-sm mb-1 text-[var(--ink-muted)]`}>{goal.category} &bull; {goal.status}</p>
@@ -774,7 +722,7 @@ export function GoalDetail({
                   <button
                     type="button"
                     onClick={startEditing}
-                    className="inline-flex items-center gap-1.5 rounded-sm px-3 py-2 text-xs font-medium text-[var(--action)] hover:bg-[var(--action-soft)]"
+                    className="inline-flex items-center gap-2 rounded-sm px-3 py-2 text-xs font-medium text-[var(--action)] hover:bg-[var(--action-soft)]"
                   >
                     <Pencil size={13} />
                     Rename goal
@@ -832,8 +780,7 @@ export function GoalDetail({
           </div>
         ) : (
           <div className="p-6 space-y-6">
-            {treeSection}
-            {themeSelector}
+            {levelSection}
             {planningSection}
             <div className="flex items-center justify-between gap-3">
               <p className={`text-sm mb-1 text-[var(--ink-muted)]`}>{goal.category} &bull; {goal.status}</p>
@@ -841,7 +788,7 @@ export function GoalDetail({
                 <button
                   type="button"
                   onClick={startEditing}
-                  className="inline-flex items-center gap-1.5 rounded-sm px-3 py-2 text-xs font-medium text-[var(--action)] hover:bg-[var(--action-soft)]"
+                  className="inline-flex items-center gap-2 rounded-sm px-3 py-2 text-xs font-medium text-[var(--action)] hover:bg-[var(--action-soft)]"
                 >
                   <Pencil size={13} />
                   Rename goal

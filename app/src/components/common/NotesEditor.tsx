@@ -268,8 +268,8 @@ export function NotesEditor({
         <div
           className={`flex items-center gap-1 px-3 py-2 rounded-t-xl border border-b-0 transition-colors ${
             isFocused
-              ? 'border-violet-300 bg-violet-50/50 dark:border-violet-500/50 dark:bg-violet-500/5'
-              : 'border-slate-200 bg-slate-50/50 dark:border-white/10 dark:bg-white/[0.02]'
+              ? 'border-[var(--action)] bg-[var(--action-soft)]  '
+              : 'border-[var(--rule)] bg-[var(--surface)]'
           }`}
         >
           {toolbarButtons.map(({ action, icon: Icon, label }) => (
@@ -280,16 +280,16 @@ export function NotesEditor({
               title={label}
               aria-label={label}
               className={`p-3 sm:p-2 rounded-lg transition-colors ${
-                'text-slate-400 hover:text-violet-600 hover:bg-violet-50 active:bg-violet-100 dark:text-gray-500 dark:hover:text-violet-400 dark:hover:bg-violet-500/10 dark:active:bg-violet-500/20'
+                'text-[var(--ink-muted)] hover:text-[var(--action)] hover:bg-[var(--action-soft)] active:bg-[var(--action-soft)]    '
               }`}
             >
               <Icon size={18} className="sm:w-[15px] sm:h-[15px]" />
             </button>
           ))}
 
-          <div className={`mx-1 sm:mx-2 w-px h-4 bg-slate-200 dark:bg-white/10`} />
+          <div className={`mx-1 sm:mx-2 w-px h-4 bg-[var(--surface-inset)]`} />
 
-          <span className={`text-xs tracking-wider uppercase font-medium hidden sm:inline text-slate-400 dark:text-gray-400`}>
+          <span className={`text-xs uppercase font-medium hidden sm:inline text-[var(--ink-muted)] `}>
             Markdown
           </span>
         </div>
@@ -309,9 +309,9 @@ export function NotesEditor({
           showToolbar ? 'rounded-b-xl border border-t-0' : 'rounded-xl border'
         } ${
           isFocused
-            ? 'border-violet-300 bg-white dark:border-violet-500/50 dark:bg-white/[0.03]'
-            : 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/5'
-        } text-slate-800 placeholder-slate-400 dark:text-white dark:placeholder-gray-600`}
+            ? 'border-[var(--action)] bg-white '
+            : 'border-[var(--rule)] bg-[var(--surface)]'
+        } text-[var(--ink)] placeholder-[var(--ink-muted)] `}
         style={{
           minHeight: `${minRows * lineHeight + paddingY}px`,
           fontFamily: "'SF Mono', 'Fira Code', 'Cascadia Code', 'JetBrains Mono', monospace",
@@ -323,16 +323,16 @@ export function NotesEditor({
 
       {/* Footer: word count & shortcuts hint */}
       {showWordCount && (
-        <div className={`flex items-center justify-between px-3 py-2 text-slate-400 dark:text-gray-400`}>
+        <div className={`flex items-center justify-between px-3 py-2 text-[var(--ink-muted)] `}>
           <div className="flex items-center gap-3">
             <span className="text-xs">
               {wordCount} {wordCount === 1 ? 'word' : 'words'} · {charCount} chars
             </span>
           </div>
           <div className="hidden sm:flex items-center gap-2">
-            <kbd className={`text-xs px-1 py-1 rounded bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-gray-500`}>Tab</kbd>
+            <kbd className={`text-xs px-1 py-1 rounded bg-[var(--surface-subtle)] text-[var(--ink-muted)] `}>Tab</kbd>
             <span className="text-xs">indent</span>
-            <kbd className={`text-xs px-1 py-1 rounded bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-gray-500`}>⌘↵</kbd>
+            <kbd className={`text-xs px-1 py-1 rounded bg-[var(--surface-subtle)] text-[var(--ink-muted)] `}>⌘↵</kbd>
             <span className="text-xs">toggle check</span>
           </div>
         </div>

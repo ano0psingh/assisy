@@ -163,12 +163,12 @@ export function DailyCheckIn({ isOpen, existingLog, onSubmit, onCancel }: DailyC
         type="button"
         onClick={onCancel}
         className={`px-6 py-3 rounded-md transition-colors ${
-          'text-[var(--ink-muted)] hover:text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] dark:hover:text-white'
+          'text-[var(--ink-muted)] hover:text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]'
         }`}
       >
         Cancel
       </button>
-      <button type="button" onClick={handleSubmit} className="btn-primary px-6 py-3 rounded-md">
+      <button type="button" onClick={handleSubmit} className="btn-primary px-6 py-3 rounded-full">
         {existingLog ? 'Update Check-In' : 'Save Check-In'}
       </button>
     </div>

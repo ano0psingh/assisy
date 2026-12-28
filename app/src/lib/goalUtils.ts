@@ -87,3 +87,8 @@ export function restoreGoalHierarchy(current: Goal[], removed: Goal[]): Goal[] {
     return { ...goal, subGoalIds: Array.from(new Set([...(goal.subGoalIds ?? []), ...childIds])) };
   });
 }
+
+/** How far a goal is towards its next level, from 0 to 1. */
+export function getLevelShare(goal: Pick<Goal, 'currentLevelXP' | 'xpToNextLevel'>): number {
+  return goal.xpToNextLevel > 0 ? goal.currentLevelXP / goal.xpToNextLevel : 1;
+}

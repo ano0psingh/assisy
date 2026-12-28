@@ -40,6 +40,7 @@ export const GAMIFICATION_KEYS = {
 /** Scalar preferences, stored as their own keys and synced under `settings`. */
 export const SETTINGS_KEYS = {
   theme: 'life-rpg-theme',
+  accent: 'assisy_accent',
   equippedTitle: 'equippedTitle',
   achievement_sounds_enabled: 'achievement_sounds_enabled',
   planYourDay_lastSeen: 'planYourDay_lastSeen',

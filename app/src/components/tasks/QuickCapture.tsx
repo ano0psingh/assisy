@@ -126,7 +126,7 @@ export function QuickCapture({ open, onClose, onOpenFullForm, anchorClassName = 
                 type="button"
                 onClick={resetAndClose}
                 aria-label="Close quick capture"
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
+                className="flex min-h-12 min-w-12 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
               >
                 <X size={18} />
               </button>
@@ -143,18 +143,18 @@ export function QuickCapture({ open, onClose, onOpenFullForm, anchorClassName = 
             />
 
             <div className="grid grid-cols-2 gap-2">
-              <button type="submit" className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--action)] px-3 text-sm font-medium text-[var(--action-ink)] hover:bg-[var(--action-hover)]">
+              <button type="submit" className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--action)] px-3 text-sm font-medium text-[var(--action-ink)] hover:bg-[var(--action-hover)]">
                 <Inbox size={15} />
                 Save to Inbox
               </button>
-              <button type="button" onClick={() => capture('today')} className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--action)] bg-[var(--action-soft)] px-3 text-sm font-medium text-[var(--action)] hover:bg-[var(--state-selected)]">
+              <button type="button" onClick={() => capture('today')} className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[var(--action)] bg-[var(--action-soft)] px-3 text-sm font-medium text-[var(--action)] hover:bg-[var(--state-selected)]">
                 <CalendarPlus size={15} />
                 Do today
               </button>
             </div>
 
             <details className="group border-t border-[var(--rule)] pt-2">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-md px-2 text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between rounded-md px-2 text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]">
                 Task details
                 <ChevronDown size={15} className="transition-transform group-open:rotate-180" />
               </summary>
@@ -176,7 +176,7 @@ export function QuickCapture({ open, onClose, onOpenFullForm, anchorClassName = 
                   <option value="High">High effort</option>
                 </select>
               </div>
-              <button type="button" onClick={openFullForm} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-md text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]">
+              <button type="button" onClick={openFullForm} className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-md text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]">
                 <Archive size={15} />
                 Open full task form
               </button>

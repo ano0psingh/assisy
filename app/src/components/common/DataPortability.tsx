@@ -82,15 +82,15 @@ export function DataExportImport({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="space-y-6">
-      <div className={`p-4 rounded-xl bg-slate-50 dark:bg-white/5`}>
-        <h3 className={`text-sm font-semibold mb-2 text-slate-800 dark:text-white`}>Export Backup</h3>
-        <p className={`text-xs mb-3 text-slate-500 dark:text-gray-500`}>
+      <div className={`p-4 rounded-xl bg-[var(--surface)]`}>
+        <h3 className={`text-sm font-semibold mb-2 text-[var(--ink)]`}>Export Backup</h3>
+        <p className={`text-xs mb-3 text-[var(--ink-muted)] `}>
           Download all your data as a JSON file. Includes tasks, goals, habits, projects, achievements, and settings.
         </p>
         <button
           onClick={handleExport}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-            'bg-violet-50 text-violet-600 hover:bg-violet-100 dark:bg-violet-500/20 dark:text-violet-400 dark:hover:bg-violet-500/30'
+            'bg-[var(--action-soft)] text-[var(--action)] hover:bg-[var(--action-soft)]   '
           }`}
         >
           <Download size={16} />
@@ -98,16 +98,16 @@ export function DataExportImport({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      <div className={`p-4 rounded-xl bg-slate-50 dark:bg-white/5`}>
-        <h3 className={`text-sm font-semibold mb-2 text-slate-800 dark:text-white`}>Import Backup</h3>
-        <p className={`text-xs mb-3 text-slate-500 dark:text-gray-500`}>
+      <div className={`p-4 rounded-xl bg-[var(--surface)]`}>
+        <h3 className={`text-sm font-semibold mb-2 text-[var(--ink)]`}>Import Backup</h3>
+        <p className={`text-xs mb-3 text-[var(--ink-muted)] `}>
           Restore from a previously exported JSON file. This will overwrite your current data.
         </p>
         <input ref={fileRef} type="file" accept=".json" onChange={handleImport} className="hidden" />
         <button
           onClick={() => fileRef.current?.click()}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-            'bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15'
+            'bg-[var(--surface-inset)] text-[var(--ink-secondary)] hover:bg-[var(--surface-inset)] '
           }`}
         >
           <Upload size={16} />
@@ -116,11 +116,11 @@ export function DataExportImport({ onClose }: { onClose: () => void }) {
       </div>
 
       {snapshots.length > 0 && (
-        <div className={`p-4 rounded-xl bg-slate-50 dark:bg-white/5`}>
-          <h3 className={`text-sm font-semibold mb-2 text-slate-800 dark:text-white`}>
+        <div className={`p-4 rounded-xl bg-[var(--surface)]`}>
+          <h3 className={`text-sm font-semibold mb-2 text-[var(--ink)]`}>
             Automatic Snapshots
           </h3>
-          <p className={`text-xs mb-3 text-slate-500 dark:text-gray-500`}>
+          <p className={`text-xs mb-3 text-[var(--ink-muted)] `}>
             Taken automatically before your data is merged with the cloud or overwritten by an
             import, so a bad sync can be undone.
           </p>
@@ -128,20 +128,20 @@ export function DataExportImport({ onClose }: { onClose: () => void }) {
             {snapshots.map(snapshot => (
               <div
                 key={snapshot.takenAt}
-                className={`flex items-center gap-3 p-2 rounded-lg bg-white dark:bg-white/5`}
+                className={`flex items-center gap-3 p-2 rounded-lg bg-white`}
               >
                 <div className="flex-1 min-w-0">
-                  <p className={`text-xs font-medium truncate text-slate-700 dark:text-gray-300`}>
+                  <p className={`text-xs font-medium truncate text-[var(--ink-secondary)] `}>
                     {snapshot.reason}
                   </p>
-                  <p className={`text-xs text-slate-400 dark:text-gray-500`}>
+                  <p className={`text-xs text-[var(--ink-muted)] `}>
                     {new Date(snapshot.takenAt).toLocaleString()}
                   </p>
                 </div>
                 <button
                   onClick={() => handleRestoreSnapshot(snapshot.takenAt)}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium flex-shrink-0 transition-colors ${
-                    'bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15'
+                    'bg-[var(--surface-inset)] text-[var(--ink-secondary)] hover:bg-[var(--surface-inset)] '
                   }`}
                 >
                   <History size={13} />
@@ -156,8 +156,8 @@ export function DataExportImport({ onClose }: { onClose: () => void }) {
       {status !== 'idle' && (
         <div className={`flex items-start gap-2 p-3 rounded-xl text-sm ${
           status === 'success'
-            ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
-            : 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'
+            ? 'bg-[var(--success-soft)] text-[var(--success)]  '
+            : 'bg-[var(--danger-soft)] text-[var(--danger)]  '
         }`}>
           {status === 'success' ? <CheckCircle2 size={16} className="mt-1 flex-shrink-0" /> : <AlertCircle size={16} className="mt-1 flex-shrink-0" />}
           {message}
