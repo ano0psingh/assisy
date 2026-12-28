@@ -23,12 +23,13 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      # The dead-class check reads dist/assets, so the build has to run first.
+      - name: Typecheck and production build
+        run: npm run build
       - name: Deterministic checks
         run: npm run check:deterministic
       - name: Lint quality-gate code
         run: npm run lint:quality
-      - name: Typecheck and production build
-        run: npm run build
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Browser and accessibility checks
