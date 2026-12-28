@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { BarChart3, CalendarDays, CheckSquare, Home, Target } from 'lucide-react';
+import { BarChart3, CalendarDays, CircleCheck, Sun, Target } from 'lucide-react';
 import { useTaskContext } from '../../context/TaskContext';
 
 export interface PrimaryNavItem {
@@ -9,8 +9,8 @@ export interface PrimaryNavItem {
 }
 
 export const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
-  { icon: Home, label: 'Today', to: '/' },
-  { icon: CheckSquare, label: 'Tasks', to: '/tasks' },
+  { icon: Sun, label: 'Today', to: '/' },
+  { icon: CircleCheck, label: 'Tasks', to: '/tasks' },
   { icon: CalendarDays, label: 'Calendar', to: '/calendar' },
   { icon: Target, label: 'Plan', to: '/plan' },
   { icon: BarChart3, label: 'Progress', to: '/progress' },

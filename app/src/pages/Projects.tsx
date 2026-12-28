@@ -19,7 +19,8 @@ import { SelectButton, SelectionCheckbox } from '../components/common/SelectionC
 import { useFocusHighlight } from '../hooks/useFocusHighlight';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { parseDateInput, pluralise } from '../lib/bulkUpdate';
-import { askAIJson, isAIConfigured } from '../lib/ai';
+import { askAIJson } from '../lib/ai';
+import { isExtraAIEnabled } from '../lib/features';
 import { getLocalDateString } from '../lib/dateUtils';
 import { Button, IconButton } from '../components/ui';
 import { ReminderOffsetPicker } from '../components/tasks/ReminderOffsetPicker';
@@ -697,7 +698,7 @@ export function Projects() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-[var(--ink)] pb-3">
         <div>
           <h2 className="text-lg font-bold tracking-[-0.015em] text-[var(--ink)]">Projects</h2>
-          <p className="mt-1 font-mono text-xs tabular-nums text-[var(--ink-muted)]">
+          <p className="mt-1 text-xs tabular-nums text-[var(--ink-muted)]">
             {projects.filter(p => p.status === 'Active').length} ACTIVE PROJECT{projects.filter(p => p.status === 'Active').length !== 1 ? 'S' : ''}
           </p>
         </div>
@@ -1385,7 +1386,7 @@ export function Projects() {
             </div>
           ) : null;
 
-          const aiPlanSection = !editingProject && isAIConfigured() ? (
+          const aiPlanSection = !editingProject && isExtraAIEnabled() ? (
             <div>
               {!aiPlan ? (
                 <div>

@@ -37,9 +37,9 @@ export function QuickCaptureFAB() {
           aria-label="Quick add a task"
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
-          className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--action)] text-[var(--action-ink)] shadow-[var(--shadow-medium)] hover:bg-[var(--action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
+          className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--action)] text-[var(--action-ink)] shadow-[var(--shadow-medium)] hover:bg-[var(--action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--canvas)]"
         >
-          <Plus size={22} />
+          <Plus size={24} aria-hidden="true" />
         </button>
       )}
     </QuickCapture>

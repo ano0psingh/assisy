@@ -531,15 +531,7 @@ export function Tasks() {
     const task = tasks.find(t => t.id === taskId);
     if (!task) return;
     deleteTask(taskId);
-    pushUndo(`"${task.title}" deleted`, () => {
-      createTask(task.title, task.description, task.category, task.priority, task.effort, task.isRecurring, task.recurrencePattern, task.specificDays, task.goalId, task.dueDate, task.monthDay, task.dueTime, {
-        inbox: task.inbox,
-        scheduledDate: task.scheduledDate,
-        scheduledTime: task.scheduledTime,
-        durationMinutes: task.durationMinutes,
-        recurrenceRule: task.recurrenceRule,
-      });
-    });
+    pushUndo(`"${task.title}" deleted`, () => restoreTasks([task]));
   };
 
   const handleToggleComplete = (taskId: string) => {
@@ -569,12 +561,12 @@ export function Tasks() {
       <header className="flex items-start justify-between gap-4 border-b border-[var(--rule)] pb-4">
         <div>
           <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">
-            {pageView === 'inbox' ? 'Inbox desk' : 'Task desk'}
+            {pageView === 'inbox' ? 'Inbox' : 'Tasks'}
           </h1>
           <p className="mt-1 text-sm text-[var(--ink-muted)]">
             {pageView === 'inbox'
-              ? `${inboxCount} ${inboxCount === 1 ? 'lead' : 'leads'} awaiting a decision`
-              : `${inventoryCount} clarified ${inventoryCount === 1 ? 'assignment' : 'assignments'}`}
+              ? `${inboxCount} to sort`
+              : `${inventoryCount} ${inventoryCount === 1 ? 'task' : 'tasks'}`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -583,7 +575,7 @@ export function Tasks() {
             onClick={() => selection.active ? selection.clear() : selection.start()}
             disabled={filteredTasks.length === 0}
           />
-          <Button variant="primary" icon={Plus} onClick={() => setIsTaskFormOpen(true)}>Add task</Button>
+          <Button variant="primary" icon={Plus} className="whitespace-nowrap" onClick={() => setIsTaskFormOpen(true)}>Add task</Button>
         </div>
       </header>
 
@@ -778,7 +770,7 @@ export function Tasks() {
             <CheckCircle2 className="mx-auto mb-4 h-8 w-8 text-[var(--success)]" />
             <p className="font-medium text-[var(--ink)]">Inbox is clear</p>
             <p className="mt-1 text-sm text-[var(--ink-muted)]">
-              New quick captures will wait here until you clarify them.
+              Tasks you save to Inbox wait here until you decide when to do them.
             </p>
             <button
               type="button"
@@ -793,9 +785,9 @@ export function Tasks() {
              were never set. */
           <div className="border-y border-[var(--rule)] bg-[var(--surface-subtle)] py-12 text-center">
             <LayoutList className="mx-auto mb-4 h-8 w-8 text-[var(--ink-muted)]" />
-            <p className="font-medium text-[var(--ink)]">No clarified tasks yet</p>
+            <p className="font-medium text-[var(--ink)]">No tasks yet</p>
             <p className="mt-1 text-sm text-[var(--ink-muted)]">
-              Capture a task, then move it from Inbox to Backlog, Today, or a Calendar block.
+              Add a task here, or sort the ones waiting in your Inbox.
             </p>
             <button onClick={() => setIsTaskFormOpen(true)} className="mt-4 text-sm font-medium text-[var(--action)] hover:underline">
               Create a task

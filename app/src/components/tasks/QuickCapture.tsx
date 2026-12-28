@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Archive, CalendarPlus, ChevronDown, Inbox, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTaskContext } from '../../context/TaskContext';
-import { hapticLight } from '../../lib/haptics';
 import { getLocalDateString } from '../../lib/dateUtils';
 import type { Effort, Priority, TaskCategory } from '../../types';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useUnifiedTaskActions } from '../../hooks/useUnifiedTaskActions';
+import { useToast } from '../common/Toast';
 
 interface QuickCaptureProps {
   open: boolean;
@@ -19,6 +19,7 @@ interface QuickCaptureProps {
 export function QuickCapture({ open, onClose, onOpenFullForm, anchorClassName = '', children }: QuickCaptureProps) {
   const { createTask } = useTaskContext();
   const { schedule } = useUnifiedTaskActions();
+  const { toast } = useToast();
   const navigate = useNavigate();
   const panelRef = useDialogFocus<HTMLDivElement>(open);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -78,7 +79,11 @@ export function QuickCapture({ open, onClose, onOpenFullForm, anchorClassName = 
     if (destination === 'today') {
       schedule(task.id, { date: getLocalDateString() });
     }
-    hapticLight();
+    toast({
+      message: destination === 'today' ? 'Added to Today' : 'Saved to Inbox',
+      type: 'success',
+      duration: 2000,
+    });
     resetAndClose();
   };
 
@@ -114,8 +119,8 @@ export function QuickCapture({ open, onClose, onOpenFullForm, anchorClassName = 
           >
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-[var(--ink)]">Capture assignment</h2>
-                <p className="text-xs text-[var(--ink-muted)]">Enter files this lead in Inbox</p>
+                <h2 className="text-sm font-semibold text-[var(--ink)]">Add a task</h2>
+                <p className="text-xs text-[var(--ink-muted)]">Press Enter to save it to your Inbox</p>
               </div>
               <button
                 type="button"
@@ -140,17 +145,17 @@ export function QuickCapture({ open, onClose, onOpenFullForm, anchorClassName = 
             <div className="grid grid-cols-2 gap-2">
               <button type="submit" className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--action)] px-3 text-sm font-medium text-[var(--action-ink)] hover:bg-[var(--action-hover)]">
                 <Inbox size={15} />
-                File in Inbox
+                Save to Inbox
               </button>
               <button type="button" onClick={() => capture('today')} className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--action)] bg-[var(--action-soft)] px-3 text-sm font-medium text-[var(--action)] hover:bg-[var(--state-selected)]">
                 <CalendarPlus size={15} />
-                Run today
+                Do today
               </button>
             </div>
 
             <details className="group border-t border-[var(--rule)] pt-2">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-md px-2 text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]">
-                Assignment details
+                Task details
                 <ChevronDown size={15} className="transition-transform group-open:rotate-180" />
               </summary>
               <div className="grid grid-cols-3 gap-2 pt-2">
@@ -173,7 +178,7 @@ export function QuickCapture({ open, onClose, onOpenFullForm, anchorClassName = 
               </div>
               <button type="button" onClick={openFullForm} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-md text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]">
                 <Archive size={15} />
-                Open full assignment form
+                Open full task form
               </button>
             </details>
           </form>

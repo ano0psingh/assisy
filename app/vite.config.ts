@@ -116,9 +116,9 @@ export default defineConfig(({ mode }) => {
       manifest: {
         name: 'Assisy - Level Up Your Life',
         short_name: 'Assisy',
-        description: 'Productivity app with tasks, goals, habits, projects, and AI-powered feed',
-        theme_color: '#111113',
-        background_color: '#111113',
+        description: 'Plan tasks, projects, goals and habits in one place',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         scope: '/',
         start_url: '/',

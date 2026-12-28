@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import { useAuth } from './AuthContext';
+import { FEATURES } from '../lib/features';
 import {
   getSubscriptions, addSubscription as addSub, removeSubscription as removeSub,
   updateSubFetchedAt, getArticles, upsertArticle, toggleArticleField, deleteArticle,
@@ -91,7 +92,10 @@ export function FeedProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, [userId]);
 
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    // While Feed is hidden nothing is fetched, so search and reviews see no articles.
+    if (FEATURES.feed) reload();
+  }, [reload]);
 
   const addFeed = useCallback(async (feedUrl: string) => {
     const meta = await fetchRSSFeed(feedUrl);

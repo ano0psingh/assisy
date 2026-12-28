@@ -74,21 +74,14 @@ export function FeedCardSkeleton() {
 
 export function DashboardSkeleton() {
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Stats row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCardSkeleton />
-        <StatCardSkeleton />
-        <StatCardSkeleton />
-        <StatCardSkeleton />
+    <div className="mx-auto max-w-[42rem] space-y-7 animate-fade-in">
+      <div className="space-y-2">
+        <Skeleton className="h-9 w-36" />
+        <Skeleton className="h-5 w-64 max-w-full" />
       </div>
-      {/* Task list */}
-      <div className="space-y-3">
-        <Skeleton className="h-5 w-32 rounded" />
-        <TaskCardSkeleton />
-        <TaskCardSkeleton />
-        <TaskCardSkeleton />
-        <TaskCardSkeleton />
+      <Skeleton className="h-32 w-full rounded-2xl sm:h-28" />
+      <div className="space-y-5">
+        {[0, 1, 2, 3].map(row => <Skeleton key={row} className="h-6 w-full" />)}
       </div>
     </div>
   );

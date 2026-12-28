@@ -5,7 +5,8 @@ import { useHabitContext } from '../../context/HabitContext';
 import { useGoalContext } from '../../context/GoalContext';
 import { useGamification } from '../../context/GamificationContext';
 import { Swords, Shield, Crown, Loader2, RefreshCw, Check, Sparkles } from 'lucide-react';
-import { askAIJson, isAIConfigured } from '../../lib/ai';
+import { askAIJson } from '../../lib/ai';
+import { isExtraAIEnabled } from '../../lib/features';
 
 interface Challenge {
   title: string;
@@ -106,7 +107,7 @@ export function WeeklyChallenges() {
     saveToCache(challenges, newCompleted);
   };
 
-  if (!isAIConfigured()) return null;
+  if (!isExtraAIEnabled()) return null;
 
   if (challenges.length === 0) {
     return (

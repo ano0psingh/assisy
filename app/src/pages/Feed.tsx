@@ -287,8 +287,8 @@ export function Feed() {
           <div className="mb-4 space-y-3">
             <div className="flex items-center gap-3">
               <div className="min-w-0">
-                <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Reading desk</h1>
-                <p className="mt-1 font-mono text-xs tabular-nums text-[var(--ink-muted)]">
+                <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Feed</h1>
+                <p className="mt-1 text-xs tabular-nums text-[var(--ink-muted)]">
                   {articles.length} article{articles.length !== 1 ? 's' : ''} · {unreadCount} unread · {bookmarkedCount} bookmarked
                 </p>
               </div>
@@ -771,7 +771,7 @@ export function Feed() {
                         </a>
 
                         {/* Meta row */}
-                        <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--ink-muted)]">
+                        <div className="mt-1 flex flex-wrap items-center gap-2 tabular-nums text-xs text-[var(--ink-muted)]">
                           {sub?.title && <span>{sub.title}</span>}
                           {article.published_at && (
                             <>
@@ -978,7 +978,7 @@ export function Feed() {
             <div className="px-4 py-4">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-bold text-[var(--ink)]">Subscriptions</h2>
-                <span className="font-mono text-xs text-[var(--ink-muted)]">{subscriptions.length}</span>
+                <span className="tabular-nums text-xs text-[var(--ink-muted)]">{subscriptions.length}</span>
               </div>
 
               {subscriptions.length === 0 ? (
@@ -1026,7 +1026,7 @@ export function Feed() {
 
               {/* Curated suggested feeds */}
               <div className="mt-4 border-t border-[var(--rule)] pt-4">
-                <h3 className="mb-3 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <h3 className="mb-3 tabular-nums text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   Suggested Feeds
                 </h3>
                 <div className="space-y-2">
@@ -1142,7 +1142,7 @@ export function Feed() {
 
               {/* Curated suggested feeds */}
               <div className="mt-4 border-t border-[var(--rule)] pt-4">
-                <h3 className="mb-3 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <h3 className="mb-3 tabular-nums text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   Suggested Feeds
                 </h3>
                 <div className="space-y-2">

@@ -19,7 +19,8 @@ import { useProjectContext } from '../context/ProjectContext';
 import { useTheme } from '../context/ThemeContext';
 import { useGamification } from '../context/GamificationContext';
 import { SkillTreeViz } from '../components/gamification/SkillTreeViz';
-import { askAIJson, isAIConfigured } from '../lib/ai';
+import { askAIJson } from '../lib/ai';
+import { isExtraAIEnabled } from '../lib/features';
 import { projectTasksToTasks } from '../lib/mergeProjectTasks';
 import { getLocalDateString } from '../lib/dateUtils';
 
@@ -311,7 +312,7 @@ export function Stats() {
             <Icon className="h-5 w-5 text-[var(--action)]" />
             <div>
               <div className="text-2xl font-bold tabular-nums text-[var(--ink)]">{value}</div>
-              <p className="font-mono text-xs uppercase tracking-wide text-[var(--ink-muted)]">{label}</p>
+              <p className="tabular-nums text-xs uppercase tracking-wide text-[var(--ink-muted)]">{label}</p>
             </div>
           </div>
         ))}
@@ -346,11 +347,11 @@ export function Stats() {
       )}
 
       {/* AI Deep Analysis */}
-      {isAIConfigured() && (
+      {isExtraAIEnabled() && (
         <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className={`text-sm font-semibold flex items-center gap-2 text-[var(--ink-secondary)]`}>
-              <Sparkles size={14} className="text-[var(--action)]" /> AI desk analysis
+              <Sparkles size={14} className="text-[var(--action)]" /> AI analysis
             </h2>
             <button
               onClick={generateAIAnalysis}

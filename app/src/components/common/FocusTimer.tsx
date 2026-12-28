@@ -212,7 +212,7 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
           <Timer size={16} />
           {running && <div className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-current animate-pulse" />}
         </div>
-        <span className="text-sm font-mono font-semibold tabular-nums">
+        <span className="text-sm font-semibold tabular-nums">
           {String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
         </span>
         <span className="text-xs opacity-70">{phase === 'work' ? 'Focus' : 'Break'}</span>
@@ -392,7 +392,7 @@ export function FocusTimer({ isOpen, onClose, onReopen, taskTitle }: FocusTimerP
                 </>
               ) : (
                 <>
-                  <span className={`text-4xl font-mono font-bold tabular-nums text-slate-800 dark:text-white`}>
+                  <span className={`text-4xl font-bold tabular-nums text-slate-800 dark:text-white`}>
                     {String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
                   </span>
                   <span className={`text-xs mt-1 flex items-center gap-1 ${phaseColor.text}`}>

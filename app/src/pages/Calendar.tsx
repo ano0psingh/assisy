@@ -6,13 +6,15 @@ import { useProjectContext } from '../context/ProjectContext';
 import { useGoalContext } from '../context/GoalContext';
 import { useHabitContext } from '../context/HabitContext';
 import { useDailyLogContext } from '../context/DailyLogContext';
-import { askAIJson, isAIConfigured } from '../lib/ai';
+import { askAIJson } from '../lib/ai';
+import { isExtraAIEnabled } from '../lib/features';
 import type { Task } from '../types';
 import { projectTasksToTasks } from '../lib/mergeProjectTasks';
 import { getLocalDateString, getScheduledDate, normalizeDurationMinutes, normalizeLocalTime } from '../lib/dateUtils';
 import { useUnifiedTaskActions } from '../hooks/useUnifiedTaskActions';
 import { CalendarTimeGrid } from '../components/calendar/CalendarTimeGrid';
 import { UnscheduledTaskSidebar } from '../components/calendar/UnscheduledTaskSidebar';
+import { isUnscheduledTask } from '../lib/calendarScheduling';
 import { ScheduleTaskSheet } from '../components/calendar/ScheduleTaskSheet';
 import { downloadIcs } from '../lib/ics';
 
@@ -569,9 +571,9 @@ export function Calendar() {
         <header className="flex items-start justify-between gap-4 border-b border-[var(--rule)] pb-4">
           <div className="flex items-center gap-3">
             <div>
-              <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Calendar desk</h1>
+              <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Calendar</h1>
               <p className="text-sm tabular-nums text-[var(--ink-muted)]">
-                {monthStats.planned} blocks · {monthStats.due} due · {monthStats.completed} completed
+                {monthStats.planned} planned · {monthStats.due} due · {monthStats.completed} completed
               </p>
             </div>
           </div>
@@ -588,25 +590,34 @@ export function Calendar() {
 
         {/* Navigation + view toggle */}
         <section className="border-y border-[var(--rule)] bg-[var(--surface)] py-4" aria-label="Calendar controls and schedule">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-2 sm:flex-nowrap">
-            <button
-              aria-label="Previous period"
-              onClick={() => navigatePeriod(-1)}
-              className="ui-control p-2 text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-
-            <div className="flex min-w-0 flex-wrap items-center justify-center gap-2">
-              <span className="text-base font-semibold text-[var(--ink)] sm:text-lg">
+          <div className="mb-4 flex flex-col gap-3 px-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-1">
+              <button
+                aria-label="Previous period"
+                onClick={() => navigatePeriod(-1)}
+                className="ui-control flex min-h-11 min-w-11 items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <span className="min-w-0 flex-1 text-center text-base font-semibold text-[var(--ink)] sm:flex-none sm:text-lg" aria-live="polite">
                 {periodLabel}
               </span>
               <button
+                aria-label="Next period"
+                onClick={() => navigatePeriod(1)}
+                className="ui-control flex min-h-11 min-w-11 items-center justify-center text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+              <button
                 onClick={goToToday}
-                className="ui-control min-h-11 border border-[var(--rule)] bg-[var(--surface-raised)] px-3 py-1 text-xs font-medium text-[var(--action)] hover:bg-[var(--state-hover)]"
+                className="ui-control ml-1 min-h-11 border border-[var(--rule)] bg-[var(--surface-raised)] px-3 py-1 text-xs font-medium text-[var(--action)] hover:bg-[var(--state-hover)]"
               >
                 Today
               </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
               {/* View mode toggle */}
               <div className="flex overflow-hidden rounded-[var(--radius-md)] border border-[var(--rule)]" role="group" aria-label="Calendar view">
                 <button
@@ -640,7 +651,7 @@ export function Calendar() {
                   Week
                 </button>
               </div>
-              {isAIConfigured() && (
+              {isExtraAIEnabled() && (
                 <button
                   onClick={handleAISchedule}
                   disabled={aiLoading}
@@ -651,14 +662,6 @@ export function Calendar() {
                 </button>
               )}
             </div>
-
-            <button
-              aria-label="Next period"
-              onClick={() => navigatePeriod(1)}
-              className="ui-control p-2 text-[var(--ink-secondary)] hover:bg-[var(--state-hover)]"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
           </div>
 
           {/* ── MONTH VIEW ── */}
@@ -764,14 +767,19 @@ export function Calendar() {
           {/* ── WEEK VIEW ── */}
           {viewMode !== 'month' && (
             <div className="space-y-4">
-              <div className="lg:hidden">
+              {/* Collapsed so the schedule stays on the first screen. */}
+              <details className="group border-y border-[var(--rule)] lg:hidden">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-[var(--action)]">
+                  <span>Tasks to schedule ({allTasks.filter(isUnscheduledTask).length})</span>
+                  <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
                 <UnscheduledTaskSidebar
                   tasks={allTasks}
                   goals={goals}
                   projects={projects}
                   onOpenTask={(task) => openScheduleTask(task)}
                 />
-              </div>
+              </details>
               <CalendarTimeGrid
                 days={visibleScheduleDays}
                 tasks={allTasks}

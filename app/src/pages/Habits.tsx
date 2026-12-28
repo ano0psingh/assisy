@@ -22,7 +22,8 @@ import { Button } from '../components/ui';
 import { useFocusHighlight } from '../hooks/useFocusHighlight';
 import { usePersistentSet, usePersistentState } from '../hooks/usePersistentState';
 import { pluralise } from '../lib/bulkUpdate';
-import { askAI, isAIConfigured } from '../lib/ai';
+import { askAI } from '../lib/ai';
+import { FEATURES, isExtraAIEnabled } from '../lib/features';
 import { formatAIText } from '../lib/formatAIText';
 import type { TrackingType, Habit, Goal } from '../types';
 
@@ -326,6 +327,8 @@ export function Habits() {
     });
   };
 
+  const showHabitCoach = isExtraAIEnabled() && habits.length > 0;
+
   const todayProgress = totalHabits > 0
     ? Math.round((todayCompletedCount / totalHabits) * 100)
     : 0;
@@ -337,12 +340,12 @@ export function Habits() {
       <header className="border-b-2 border-[var(--ink)] pb-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Habit desk</h1>
+            <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Habits</h1>
             <p className="mt-1 text-sm text-[var(--ink-secondary)]">
               Keep today’s practices moving, then review the pattern.
             </p>
-            <p className="mt-2 font-mono text-xs tabular-nums text-[var(--ink-muted)]">
-              TODAY · {todayCompletedCount}/{totalHabits} FILED
+            <p className="mt-2 text-xs tabular-nums text-[var(--ink-muted)]">
+              TODAY · {todayCompletedCount}/{totalHabits} DONE
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -377,7 +380,7 @@ export function Habits() {
           <div className="h-1.5 flex-1 overflow-hidden bg-[var(--surface-inset)]" role="progressbar" aria-label="Today's habit progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={todayProgress}>
             <div className="h-full bg-[var(--action)] transition-[width]" style={{ width: `${todayProgress}%` }} />
           </div>
-          <span className="w-10 text-right font-mono text-xs tabular-nums text-[var(--ink-muted)]">{todayProgress}%</span>
+          <span className="w-10 text-right text-xs tabular-nums text-[var(--ink-muted)]">{todayProgress}%</span>
         </div>
       </header>
 
@@ -421,7 +424,7 @@ export function Habits() {
                     <span className="block truncate text-sm font-semibold text-[var(--ink)]">
                       {goal.title}
                     </span>
-                    <span className="font-mono text-xs text-[var(--ink-muted)]">
+                    <span className="tabular-nums text-xs text-[var(--ink-muted)]">
                       Lv.{goal.level} · {goalHabits.length} remaining
                     </span>
                   </div>
@@ -478,7 +481,7 @@ export function Habits() {
                   <span className="block text-sm font-semibold text-[var(--ink)]">
                     General Habits
                   </span>
-                  <span className="font-mono text-xs text-[var(--ink-muted)]">
+                  <span className="tabular-nums text-xs text-[var(--ink-muted)]">
                     Not linked to a goal · {unlinkedPending.length} remaining
                   </span>
                 </div>
@@ -715,7 +718,7 @@ export function Habits() {
                         style={{ width: `${Math.max(pct, 2)}%` }}
                       />
                     </div>
-                    <span className={`w-12 flex-shrink-0 text-right font-mono text-xs font-semibold tabular-nums ${
+                    <span className={`w-12 flex-shrink-0 text-right text-xs font-semibold tabular-nums ${
                       pct >= 80 ? 'text-[var(--success)]' : pct >= 50 ? 'text-[var(--action)]' : 'text-[var(--ink-muted)]'
                     }`}>{completedDays}/30</span>
                   </div>
@@ -725,15 +728,15 @@ export function Habits() {
         </section>
       )}
 
-      <section aria-label="Habit coaching and metrics" className={`grid gap-4 ${isAIConfigured() && habits.length > 0 ? 'lg:grid-cols-2' : ''}`}>
+      {(showHabitCoach || FEATURES.bodyMetrics) && <section aria-label="Habit coaching and metrics" className={`grid gap-4 ${showHabitCoach && FEATURES.bodyMetrics ? 'lg:grid-cols-2' : ''}`}>
         {/* AI Habit Insights */}
-        {isAIConfigured() && habits.length > 0 && (
+        {showHabitCoach && (
           <div className="border border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-5">
             <div className={`flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center ${aiInsights || insightsError || insightsLoading ? 'mb-4' : ''}`}>
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--ink)]">
                   <Sparkles size={18} className="text-[var(--action)]" />
-                  Coach’s desk
+                  Habit coach
                 </h2>
                 <p className="mt-1 text-xs text-[var(--ink-muted)]">Pattern-based suggestions from your recent logs.</p>
               </div>
@@ -762,11 +765,11 @@ export function Habits() {
           </div>
         )}
 
-        <BodyMetrics />
-      </section>
+        {FEATURES.bodyMetrics && <BodyMetrics />}
+      </section>}
 
       {/* Mood Trend Sparkline */}
-      {moodScores.length >= 2 && (
+      {FEATURES.extraAI && moodScores.length >= 2 && (
         <div className="border-y border-[var(--rule-strong)] bg-[var(--surface)] p-4 sm:p-6">
           <h2 className={`font-semibold mb-4 text-[var(--ink)]`}>
             Mood Trend

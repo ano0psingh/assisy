@@ -1,7 +1,7 @@
 import { useMemo, useState, type DragEvent } from 'react';
 import { CalendarPlus, Clock3, GripVertical } from 'lucide-react';
 import type { Goal, Project, Task, TaskCategory } from '../../types';
-import { getScheduledDate } from '../../lib/dateUtils';
+import { isUnscheduledTask } from '../../lib/calendarScheduling';
 
 interface UnscheduledTaskSidebarProps {
   tasks: Task[];
@@ -46,13 +46,7 @@ export function UnscheduledTaskSidebar({
   }, [goals, projects, tasks]);
 
   const unscheduledTasks = useMemo(() => tasks
-    .filter((task) => (
-      task.status !== 'Completed'
-      && !task.isRecurring
-      && task.inbox !== true
-      && !getScheduledDate(task)
-      && !task.scheduledTime
-    ))
+    .filter(isUnscheduledTask)
     .filter((task) => category === 'All' || task.category === category)
     .filter((task) => {
       if (context === 'all') return true;
@@ -84,7 +78,7 @@ export function UnscheduledTaskSidebar({
 
       <div className={`mb-3 grid gap-2 ${contextOptions.length > 0 ? 'grid-cols-2' : 'grid-cols-1'}`}>
         <label className="text-xs font-medium text-[var(--ink-secondary)]">
-          Domain
+          Category
           <select
             value={category}
             onChange={(event) => setCategory(event.target.value as CategoryFilter)}

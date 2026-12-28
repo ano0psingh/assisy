@@ -62,14 +62,14 @@ export function ClarifyTaskSheet({ task, goals, onClose, onSubmit }: ClarifyTask
     <ExpandableModal
       isOpen
       onClose={onClose}
-      title="Clarify task"
+      title="Sort this task"
       icon={<Inbox className="h-5 w-5 text-[var(--action)]" />}
       maxWidth="max-w-lg"
     >
       {() => (
         <div className="space-y-5 p-5">
           <p className="border-y border-[var(--rule)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--ink-secondary)]">
-            Decide where this task belongs. You can keep it in Inbox, move it to Backlog, assign it to Today, or reserve a Calendar block.
+            Decide when to do this. Pick a date, do it today, or save it to your backlog for later.
           </p>
           <TextField label="Title" value={title} onChange={event => setTitle(event.target.value)} autoFocus />
 
@@ -110,7 +110,7 @@ export function ClarifyTaskSheet({ task, goals, onClose, onSubmit }: ClarifyTask
           <section className="border-y border-[var(--rule-strong)] bg-[var(--surface-subtle)] p-3" aria-labelledby="calendar-block-heading">
             <div id="calendar-block-heading" className="mb-3 flex items-center gap-2 text-sm font-medium text-[var(--ink)]">
               <CalendarClock size={16} />
-              Calendar block
+              Schedule it
             </div>
             <div className="grid grid-cols-2 gap-3">
               <TextField label="Date" type="date" min={getLocalDateString()} value={scheduledDate} onChange={event => {
@@ -125,7 +125,7 @@ export function ClarifyTaskSheet({ task, goals, onClose, onSubmit }: ClarifyTask
               onClick={() => submit('schedule')}
               className="ui-control ui-button ui-button--primary mt-3 min-h-11 w-full px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Assign calendar block
+              Add to calendar
             </button>
           </section>
 
@@ -137,7 +137,7 @@ export function ClarifyTaskSheet({ task, goals, onClose, onSubmit }: ClarifyTask
               Move to Backlog
             </button>
             <button type="button" onClick={() => submit('today')} className="ui-control ui-button ui-button--primary min-h-11 px-3 text-sm font-medium">
-              Assign to Today
+              Do today
             </button>
           </div>
         </div>

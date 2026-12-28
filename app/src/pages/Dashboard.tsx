@@ -1,24 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle,
-  Calendar,
   CalendarClock,
-  Check,
   ChevronDown,
-  Clock3,
-  Inbox,
+  Coffee,
   ListPlus,
   Pencil,
   Plus,
+  RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useDailyLogContext } from '../context/DailyLogContext';
 import { useDataVersion } from '../context/DataVersionContext';
 import { useGamification } from '../context/GamificationContext';
 import { useGoalContext } from '../context/GoalContext';
 import { useHabitContext } from '../context/HabitContext';
 import { useProjectContext } from '../context/ProjectContext';
 import { useTaskContext } from '../context/TaskContext';
+import { NextTaskCard } from '../components/dashboard/NextTaskCard';
 import { ProjectAssignmentRow } from '../components/dashboard/ProjectAssignmentRow';
 import { ExpandableModal } from '../components/common/ExpandableModal';
 import { PullToRefreshIndicator } from '../components/common/PullToRefreshIndicator';
@@ -33,7 +32,15 @@ import { Button } from '../components/ui';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { getProjectTaskId, useUnifiedTaskActions } from '../hooks/useUnifiedTaskActions';
 import { addLocalDays, getLocalDateString, getScheduledDate, getScheduledStartMinute } from '../lib/dateUtils';
+import { askAI } from '../lib/ai';
+import { formatAIText } from '../lib/formatAIText';
 import { hapticMedium } from '../lib/haptics';
+import {
+  buildMorningBriefingData,
+  getMorningBriefingSystemPrompt,
+  readMorningBriefingCache,
+  writeMorningBriefingCache,
+} from '../lib/morningBriefing';
 import {
   getPermissionStatus,
   isNotificationSupported,
@@ -52,6 +59,15 @@ import type {
   Task,
 } from '../types';
 
+const sectionToggleClass =
+  'flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]';
+const dayToolClass =
+  'ui-control inline-flex min-h-11 min-w-11 items-center justify-center gap-2 bg-[var(--surface-subtle)] px-3 text-[var(--ink-secondary)] hover:bg-[var(--surface-inset)] hover:text-[var(--ink)]';
+
+function formatClock(time: string) {
+  return new Date(`2000-01-01T${time}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
 function BacklogPicker({ tasks, onAdd }: { tasks: Task[]; onAdd: (id: string) => void }) {
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? tasks : tasks.slice(0, 4);
@@ -59,12 +75,12 @@ function BacklogPicker({ tasks, onAdd }: { tasks: Task[]; onAdd: (id: string) =>
   if (tasks.length === 0) return null;
 
   return (
-    <details className="border-t border-[var(--rule)] bg-[var(--surface)]">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm font-medium text-[var(--ink-secondary)]">
-        <span>Add an assignment from the desk ({tasks.length})</span>
-        <ChevronDown className="h-4 w-4" />
+    <details className="group mt-1">
+      <summary className={sectionToggleClass}>
+        <span>Add from your tasks ({tasks.length})</span>
+        <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
-      <div className="border-t border-[var(--rule)] px-3 py-2">
+      <div className="px-3">
         {visible.map((task) => (
           <div key={task.id} className="flex min-h-11 items-center gap-3 border-b border-[var(--rule)] py-2 last:border-0">
             <span className="min-w-0 flex-1 truncate text-sm text-[var(--ink)]">{task.title}</span>
@@ -74,7 +90,7 @@ function BacklogPicker({ tasks, onAdd }: { tasks: Task[]; onAdd: (id: string) =>
               className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
             >
               <Plus size={13} />
-              Run today
+              Do today
             </button>
           </div>
         ))}
@@ -84,7 +100,7 @@ function BacklogPicker({ tasks, onAdd }: { tasks: Task[]; onAdd: (id: string) =>
             onClick={() => setExpanded((value) => !value)}
             className="mt-1 min-h-10 text-xs font-semibold text-[var(--action)]"
           >
-            {expanded ? 'Show fewer assignments' : `Show ${tasks.length - 4} more`}
+            {expanded ? 'Show fewer tasks' : `Show ${tasks.length - 4} more`}
           </button>
         )}
       </div>
@@ -95,6 +111,7 @@ function BacklogPicker({ tasks, onAdd }: { tasks: Task[]; onAdd: (id: string) =>
 export function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { getRecentLogs } = useDailyLogContext();
   const { refresh } = useDataVersion();
   const {
     tasks,
@@ -105,6 +122,7 @@ export function Dashboard() {
     completeTask,
     uncompleteTask,
     deleteTask,
+    restoreTasks,
     carryForwardTasks,
     getSuggestedTasks,
     hasSeenPlanYourDay,
@@ -122,7 +140,7 @@ export function Dashboard() {
     projects,
     getTasksBySubProject,
   } = useProjectContext();
-  const { schedule: scheduleUnifiedTask, unschedule: unscheduleUnifiedTask } = useUnifiedTaskActions();
+  const { schedule: scheduleUnifiedTask, unschedule: unscheduleUnifiedTask, update: updateUnifiedTask } = useUnifiedTaskActions();
   const { pushUndo } = useUndo();
   const { toast } = useToast();
   const {
@@ -137,6 +155,10 @@ export function Dashboard() {
   const [isTaskFormOpen, setIsTaskFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isPlanYourDayOpen, setIsPlanYourDayOpen] = useState(false);
+  const [isBriefingOpen, setIsBriefingOpen] = useState(false);
+  const [morningBriefing, setMorningBriefing] = useState(() => readMorningBriefingCache());
+  const [briefingLoading, setBriefingLoading] = useState(false);
+  const [briefingError, setBriefingError] = useState('');
   const hasCarriedForward = useRef(false);
   const [showNotifBanner, setShowNotifBanner] = useState(false);
   const [editingProjectTask, setEditingProjectTask] = useState<ProjectTask | null>(null);
@@ -240,18 +262,18 @@ export function Dashboard() {
     && !getScheduledDate(task)
     && !pendingIds.has(task.id));
   const suggestedTasks = getSuggestedTasks();
-  const inboxCount = tasks.filter((task) => task.inbox === true && task.status !== 'Completed').length;
-  const overdueCount = allUnifiedTasks.filter((task) => {
-    if (task.status === 'Completed' || !task.dueDate) return false;
-    const due = new Date(task.dueDate);
-    due.setHours(0, 0, 0, 0);
-    return due < todayStart;
-  }).length;
+  /** Late project tasks only join Today once planned, so point to them. */
+  const lateProjectCount = allUnifiedTasks.filter((task) => (
+    task.id.startsWith('pt-')
+    && !pendingIds.has(task.id)
+    && task.status !== 'Completed'
+    && task.dueDate
+    && getLocalDateString(new Date(task.dueDate)) < todayString
+  )).length;
   const completedCount = completedToday.length + completedProjectToday.length;
   const totalToday = pendingRundown.length + completedCount;
-  const progress = totalToday === 0 ? 0 : Math.round((completedCount / totalToday) * 100);
-  const activeAssignment = pendingRundown[0];
-  const remainingAssignments = pendingRundown.slice(1);
+  const nextTask = pendingRundown[0];
+  const laterTasks = pendingRundown.slice(1);
 
   const profileName = (
     user?.user_metadata?.full_name
@@ -259,6 +281,52 @@ export function Dashboard() {
     || user?.email?.split('@')[0]
     || ''
   ).trim().split(/\s+/)[0];
+
+  const generateMorningBriefing = useCallback(async (force = false) => {
+    if (!force) {
+      const cached = readMorningBriefingCache();
+      if (cached) {
+        setMorningBriefing(cached);
+        setBriefingError('');
+        return;
+      }
+    }
+
+    if (!navigator.onLine) {
+      setBriefingError('Connect to the internet to generate a new briefing. Today remains available offline.');
+      return;
+    }
+
+    const briefingData = buildMorningBriefingData({
+      tasks: allUnifiedTasks,
+      goals,
+      habits,
+      recentLogs: getRecentLogs(7),
+    });
+
+    setBriefingLoading(true);
+    setBriefingError('');
+    try {
+      const result = await askAI(JSON.stringify(briefingData), {
+        systemPrompt: getMorningBriefingSystemPrompt(briefingData),
+        temperature: 0.4,
+        maxRetries: 1,
+      });
+      const briefing = result.trim();
+      if (!briefing) throw new Error('The AI service returned an empty briefing');
+      setMorningBriefing(briefing);
+      writeMorningBriefingCache(briefing);
+    } catch {
+      setBriefingError('The morning briefing is unavailable right now. Your planning data is unchanged.');
+    } finally {
+      setBriefingLoading(false);
+    }
+  }, [allUnifiedTasks, goals, habits, getRecentLogs]);
+
+  const openMorningBriefing = useCallback(() => {
+    setIsBriefingOpen(true);
+    void generateMorningBriefing();
+  }, [generateMorningBriefing]);
 
   const handleToggleComplete = useCallback((taskId: string) => {
     const task = tasks.find((candidate) => candidate.id === taskId);
@@ -298,23 +366,40 @@ export function Dashboard() {
     const task = tasks.find((candidate) => candidate.id === taskId);
     if (!task) return;
     deleteTask(taskId);
-    pushUndo(`"${task.title}" deleted`, () => {
-      createTask(
-        task.title,
-        task.description,
-        task.category,
-        task.priority,
-        task.effort,
-        task.isRecurring,
-        task.recurrencePattern,
-        task.specificDays,
-        task.goalId,
-        task.dueDate,
-        task.monthDay,
-        task.dueTime,
-      );
-    });
-  }, [tasks, deleteTask, pushUndo, createTask]);
+    pushUndo(`"${task.title}" deleted`, () => restoreTasks([task]));
+  }, [tasks, deleteTask, pushUndo, restoreTasks]);
+
+  /** These tasks return to Today whatever their calendar date says. */
+  const staysOnToday = (task: Task) => task.isRecurring
+    || task.status === 'Carried Forward'
+    || Boolean(task.dueDate && getLocalDateString(new Date(task.dueDate)) <= todayString);
+
+  const rescheduleWithUndo = (taskId: string, destination: 'tomorrow' | 'unscheduled') => {
+    const task = allUnifiedTasks.find((candidate) => candidate.id === taskId);
+    if (!task) return;
+    const previous = {
+      scheduledDate: task.scheduledDate,
+      scheduledTime: task.scheduledTime,
+      durationMinutes: task.durationMinutes,
+      scheduledReminderOffsets: task.scheduledReminderOffsets,
+      focusedDate: task.focusedDate,
+      isFocusedToday: task.isFocusedToday,
+      inbox: task.inbox,
+    };
+    if (destination === 'tomorrow') {
+      const scheduled = scheduleUnifiedTask(taskId, {
+        date: getLocalDateString(addLocalDays(new Date(), 1)),
+        durationMinutes: task.durationMinutes,
+      });
+      if (!scheduled) return;
+    } else {
+      unscheduleUnifiedTask(taskId);
+    }
+    const label = destination === 'unscheduled'
+      ? 'Removed from Today'
+      : staysOnToday(task) ? 'Planned for tomorrow' : 'Moved to tomorrow';
+    pushUndo(label, () => updateUnifiedTask(taskId, previous));
+  };
 
   const handleCreateTask = (data: {
     title: string;
@@ -400,25 +485,69 @@ export function Dashboard() {
     setIsPlanYourDayOpen(false);
   };
 
+  const renderNextTask = (task: Task) => {
+    const projectTask = task.id.startsWith('pt-') ? projectTaskById.get(getProjectTaskId(task.id)) : undefined;
+    const dueDay = task.dueDate ? getLocalDateString(new Date(task.dueDate)) : null;
+    const daysLate = dueDay && dueDay < todayString
+      ? Math.round((todayStart.getTime() - new Date(`${dueDay}T00:00:00`).getTime()) / 86_400_000)
+      : 0;
+    const details = [
+      task.scheduledTime ? formatClock(task.scheduledTime) : null,
+      task.durationMinutes ? `${task.durationMinutes} min` : null,
+      dueDay && !daysLate
+        ? `Due ${dueDay === todayString ? 'today' : new Date(task.dueDate!).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${task.dueTime ? ` at ${formatClock(task.dueTime)}` : ''}`
+        : null,
+      projectTask
+        ? getProject(projectTask.projectId)?.title
+        : goals.find((goal) => goal.id === task.goalId)?.title ?? task.category,
+      task.isRecurring ? 'Repeats' : null,
+    ].filter((detail): detail is string => Boolean(detail));
+
+    return (
+      <NextTaskCard
+        key={task.id}
+        title={projectTask?.title ?? task.title}
+        details={details}
+        lateLabel={daysLate ? `${daysLate} day${daysLate === 1 ? '' : 's'} late` : undefined}
+        onComplete={() => projectTask ? handleProjectTaskStatus(projectTask, 'Done') : handleToggleComplete(task.id)}
+        onEdit={() => {
+          if (projectTask) {
+            handleEditProjectTask(projectTask);
+            return;
+          }
+          setEditingTask(task);
+          setIsTaskFormOpen(true);
+        }}
+        actions={[
+          { label: 'Move to tomorrow', onSelect: () => rescheduleWithUndo(task.id, 'tomorrow') },
+          ...(projectTask || !staysOnToday(task)
+            ? [{ label: 'Remove from Today', onSelect: () => rescheduleWithUndo(task.id, 'unscheduled') }]
+            : []),
+          ...(projectTask ? [{ label: 'Open project', onSelect: () => navigate('/projects') }] : []),
+        ]}
+      />
+    );
+  };
+
   if (loading) return <DashboardSkeleton />;
 
   const notificationStatus = getPermissionStatus();
 
   return (
-    <div ref={containerRef} className="space-y-5">
+    <div ref={containerRef} className="mx-auto max-w-[42rem] space-y-7">
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} />
 
       {notificationStatus !== 'unsupported'
         && !(notificationStatus === 'granted' && !showNotifBanner)
         && showNotifBanner && (
-          <aside className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 ${
+          <aside className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 ${
             notificationStatus === 'denied'
-              ? 'border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]'
-              : 'border-[var(--rule)] bg-[var(--surface-raised)] text-[var(--ink)]'
+              ? 'bg-[var(--danger-soft)] text-[var(--danger)]'
+              : 'bg-[var(--surface)] text-[var(--ink)]'
           }`}>
             <div>
               <p className="text-sm font-semibold">
-                {notificationStatus === 'denied' ? 'Notifications are blocked' : 'Put reminders on the wire'}
+                {notificationStatus === 'denied' ? 'Notifications are blocked' : 'Turn on reminders'}
               </p>
               <p className="mt-0.5 text-xs opacity-80">
                 {notificationStatus === 'denied'
@@ -439,7 +568,7 @@ export function Dashboard() {
                         .filter((habit) => habit.reminderTime)
                         .map((habit) => ({ name: habit.name, time: habit.reminderTime! }));
                       await subscribeToPush(reminders);
-                      await sendNotification('Notifications enabled', { body: 'Your assignment reminders are ready.' });
+                      await sendNotification('Notifications enabled', { body: 'Your task reminders are ready.' });
                     }
                     setShowNotifBanner(false);
                   }}
@@ -454,311 +583,136 @@ export function Dashboard() {
           </aside>
         )}
 
-      <header className="border-y border-[var(--rule-strong)] py-4">
-        <div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">
-              Today{profileName ? `, ${profileName}` : ''}
-            </h1>
-            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-              {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
-              {' · '}
-              <span className="tabular-nums">{completedCount} filed, {pendingRundown.length} on the desk</span>
-            </p>
-          </div>
+      <header className="flex items-center justify-between gap-4 sm:items-end">
+        <div className="min-w-0">
+          <h1 className="text-[1.875rem] font-bold leading-tight tracking-[-0.022em] text-[var(--ink)] sm:text-[2rem]">
+            Today{profileName ? `, ${profileName}` : ''}
+          </h1>
+          <p className="mt-1 tabular-nums text-[var(--ink-muted)]">
+            <span className="sm:hidden">{new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+            <span className="hidden sm:inline">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+            {totalToday > 0 && <span className="whitespace-nowrap">{` · ${completedCount} of ${totalToday} done`}</span>}
+          </p>
         </div>
-        <div className="mt-4 flex items-center gap-3">
-          <div
-            className="h-1.5 flex-1 overflow-hidden bg-[var(--surface-inset)]"
-            role="progressbar"
-            aria-label="Today's assignment progress"
-            aria-valuenow={progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div className="h-full bg-[var(--action)] transition-[width]" style={{ width: `${progress}%` }} />
-          </div>
-          <span className="min-w-10 text-right font-mono text-xs tabular-nums text-[var(--ink-muted)]">{progress}%</span>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" onClick={openMorningBriefing} aria-label="Morning briefing" title="Morning briefing" className={dayToolClass}>
+            <Coffee size={18} aria-hidden="true" />
+            <span className="hidden sm:inline">Briefing</span>
+          </button>
+          <button type="button" onClick={() => setIsPlanYourDayOpen(true)} aria-label="Plan day" title="Plan day" className={dayToolClass}>
+            <ListPlus size={18} aria-hidden="true" />
+            <span className="hidden sm:inline">Plan day</span>
+          </button>
         </div>
       </header>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-7">
-        <div className="min-w-0 space-y-7">
-          {overdueCount > 0 && (
-            <button
-              type="button"
-              onClick={() => document.getElementById('rundown-title')?.scrollIntoView({ behavior: 'smooth' })}
-              className="flex min-h-14 w-full items-center gap-3 border-y border-[var(--danger)] bg-[var(--danger-soft)] px-4 text-left text-[var(--danger)] hover:brightness-95"
-            >
-              <AlertTriangle size={17} />
-              <span className="flex-1 text-sm font-semibold">{overdueCount} overdue assignment{overdueCount === 1 ? '' : 's'}</span>
-              <span className="text-xs font-semibold">Review rundown</span>
-            </button>
+      <section aria-labelledby="next-task-title">
+        {nextTask ? renderNextTask(nextTask) : (
+          <div className="rounded-2xl bg-[var(--highlight)] p-6">
+            <h2 id="next-task-title" className="text-xl text-[var(--ink)]">
+              {completedCount > 0 ? 'You’re all caught up' : 'Nothing planned yet'}
+            </h2>
+            <p className="mt-1 text-[var(--ink-secondary)]">
+              {completedCount > 0 ? 'Rest, or pick something else to work on.' : 'Pick what you want to get done today.'}
+            </p>
+            <Button className="mt-4" variant="primary" icon={ListPlus} onClick={() => setIsPlanYourDayOpen(true)}>
+              Choose tasks
+            </Button>
+          </div>
+        )}
+        {lateProjectCount > 0 && (
+          <button
+            type="button"
+            onClick={() => navigate('/plan?view=projects')}
+            className="mt-3 min-h-11 text-sm font-semibold text-[var(--danger)] hover:underline"
+          >
+            {lateProjectCount} project task{lateProjectCount === 1 ? ' is' : 's are'} late. View projects
+          </button>
+        )}
+      </section>
+
+      {/* Rows carry their own padding, so pull them out to line up with the page. */}
+      <div className="-mx-3 space-y-5">
+        <section aria-label="Later today">
+          {laterTasks.length > 0 && (
+            <h2 className="px-3 pb-1 text-sm font-semibold text-[var(--ink-muted)]">Later today</h2>
           )}
-
-          <section aria-labelledby="active-assignment-title">
-            <div className="flex items-end justify-between border-b border-[var(--rule-strong)] pb-2">
-              <div>
-                <h2 id="active-assignment-title" className="text-xl font-bold tracking-[-0.015em] text-[var(--ink)]">
-                  Active assignment
-                </h2>
-                <p className="text-xs text-[var(--ink-muted)]">The next commitment on today’s desk.</p>
-              </div>
-              {activeAssignment && (
-                <span className="font-mono text-xs tabular-nums text-[var(--ink-muted)]">1 / {pendingRundown.length}</span>
-              )}
-            </div>
-
-            {!activeAssignment ? (
-              <div className="border-y-2 border-[var(--ink)] bg-[var(--surface-raised)] px-5 py-8 sm:px-7">
-                <h3 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">The desk is clear.</h3>
-                <p className="mt-2 max-w-xl text-sm text-[var(--ink-secondary)]">
-                  Build today’s plan from the assignments already waiting in your workspace.
-                </p>
-                <Button className="mt-5" icon={ListPlus} onClick={() => setIsPlanYourDayOpen(true)}>Plan day</Button>
-              </div>
-            ) : activeAssignment.id.startsWith('pt-') ? (() => {
-              const projectTask = projectTaskById.get(getProjectTaskId(activeAssignment.id));
-              if (!projectTask) return null;
+          {laterTasks.map((task) => {
+            if (!task.id.startsWith('pt-')) {
               return (
-                <ProjectAssignmentRow
-                  task={projectTask}
-                  projectName={getProject(projectTask.projectId)?.title}
-                  subProjectName={getSubProject(projectTask.subProjectId)?.title}
-                  onAdvanceStatus={(status) => handleProjectTaskStatus(projectTask, status)}
-                  onEdit={() => handleEditProjectTask(projectTask)}
-                  onOpenProject={() => navigate('/projects')}
-                  onRemoveFromToday={() => unscheduleUnifiedTask(activeAssignment.id)}
-                  featured
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onToggleComplete={handleToggleComplete}
+                  onDelete={handleDeleteWithUndo}
+                  onEdit={(selected) => {
+                    setEditingTask(selected);
+                    setIsTaskFormOpen(true);
+                  }}
+                  onScheduleTomorrow={(taskId) => rescheduleWithUndo(taskId, 'tomorrow')}
+                  onRemoveFromToday={(taskId) => rescheduleWithUndo(taskId, 'unscheduled')}
+                  isInTodayView
                 />
               );
-            })() : (
-              <article className="border-y-2 border-[var(--ink)] bg-[var(--surface-raised)] px-5 py-6 sm:px-7 sm:py-8">
-                <div className="flex flex-wrap items-start justify-between gap-5">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold text-[var(--ink-muted)]">
-                      <span>{activeAssignment.category}</span>
-                      {activeAssignment.priority === 'High' && <span className="text-[var(--danger)]">Urgent</span>}
-                      {activeAssignment.goalId && (
-                        <span>{goals.find((goal) => goal.id === activeAssignment.goalId)?.title || 'Goal-linked'}</span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingTask(activeAssignment);
-                        setIsTaskFormOpen(true);
-                      }}
-                      className="mt-3 max-w-3xl font-[var(--font-display)] text-left text-2xl font-bold leading-tight tracking-[-0.025em] text-[var(--ink)] hover:text-[var(--action)] sm:text-3xl"
-                    >
-                      {activeAssignment.title}
-                    </button>
-                    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--ink-secondary)]">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock3 size={15} className="text-[var(--action)]" />
-                        {activeAssignment.scheduledTime
-                          ? new Date(`2000-01-01T${activeAssignment.scheduledTime}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-                          : 'Any time today'}
-                        {activeAssignment.durationMinutes ? ` · ${activeAssignment.durationMinutes} min` : ''}
-                      </span>
-                      {activeAssignment.dueDate && (
-                        <span>
-                          Due {new Date(activeAssignment.dueDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                          {activeAssignment.dueTime ? ` at ${activeAssignment.dueTime}` : ''}
-                        </span>
-                      )}
-                      {activeAssignment.isRecurring && <span>Recurring assignment</span>}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleComplete(activeAssignment.id)}
-                    className="inline-flex min-h-12 items-center gap-2 bg-[var(--action)] px-5 text-sm font-bold text-[var(--ink-inverse)] hover:brightness-95"
-                  >
-                    <Check size={17} strokeWidth={2.5} />
-                    Complete
-                  </button>
-                </div>
-                <div className="mt-6 flex flex-wrap gap-2 border-t border-[var(--rule)] pt-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingTask(activeAssignment);
-                      setIsTaskFormOpen(true);
-                    }}
-                    className="min-h-11 px-2 text-sm font-semibold text-[var(--action)] hover:underline"
-                  >
-                    Edit assignment
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scheduleUnifiedTask(activeAssignment.id, {
-                      date: getLocalDateString(addLocalDays(new Date(), 1)),
-                    })}
-                    className="hidden min-h-11 px-2 text-sm text-[var(--ink-secondary)] hover:text-[var(--action)] sm:inline-flex sm:items-center"
-                  >
-                    Move to tomorrow
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => unscheduleUnifiedTask(activeAssignment.id)}
-                    className="hidden min-h-11 px-2 text-sm text-[var(--ink-secondary)] hover:text-[var(--action)] sm:inline-flex sm:items-center"
-                  >
-                    Remove from Today
-                  </button>
-                  <details className="relative sm:hidden">
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 px-2 text-sm font-medium text-[var(--ink-secondary)]">
-                      More <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                    </summary>
-                    <div className="absolute bottom-full left-0 z-20 mb-1 min-w-48 border border-[var(--rule-strong)] bg-[var(--surface-raised)] p-1 shadow-[var(--shadow-elevated)]">
-                      <button
-                        type="button"
-                        onClick={() => scheduleUnifiedTask(activeAssignment.id, {
-                          date: getLocalDateString(addLocalDays(new Date(), 1)),
-                        })}
-                        className="flex min-h-11 w-full items-center px-3 text-left text-sm text-[var(--ink-secondary)] hover:bg-[var(--state-hover)] hover:text-[var(--action)]"
-                      >
-                        Move to tomorrow
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => unscheduleUnifiedTask(activeAssignment.id)}
-                        className="flex min-h-11 w-full items-center px-3 text-left text-sm text-[var(--ink-secondary)] hover:bg-[var(--state-hover)] hover:text-[var(--danger)]"
-                      >
-                        Remove from Today
-                      </button>
-                    </div>
-                  </details>
-                </div>
-              </article>
-            )}
-          </section>
+            }
 
-          <section aria-labelledby="rundown-title">
-            <div className="flex items-end justify-between border-b-2 border-[var(--ink)] pb-2">
-              <div>
-                <h2 id="rundown-title" className="text-xl font-bold tracking-[-0.015em] text-[var(--ink)]">Next in the rundown</h2>
-                <p className="text-xs text-[var(--ink-muted)]">Timed work leads; urgent and high-effort work follows.</p>
-              </div>
-              <span className="font-mono text-xs tabular-nums text-[var(--ink-muted)]">{remainingAssignments.length} WAITING</span>
-            </div>
-
-            <div className="border-x border-b border-[var(--rule)] bg-[var(--surface-raised)]">
-              {remainingAssignments.map((task) => {
-                if (!task.id.startsWith('pt-')) {
-                  return (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      onToggleComplete={handleToggleComplete}
-                      onDelete={handleDeleteWithUndo}
-                      onEdit={(selected) => {
-                        setEditingTask(selected);
-                        setIsTaskFormOpen(true);
-                      }}
-                      onScheduleTomorrow={(taskId) => scheduleUnifiedTask(taskId, {
-                        date: getLocalDateString(addLocalDays(new Date(), 1)),
-                      })}
-                      onRemoveFromToday={unscheduleUnifiedTask}
-                      isInTodayView
-                    />
-                  );
-                }
-
-                const projectTask = projectTaskById.get(getProjectTaskId(task.id));
-                if (!projectTask) return null;
-                return (
-                  <ProjectAssignmentRow
-                    key={task.id}
-                    task={projectTask}
-                    projectName={getProject(projectTask.projectId)?.title}
-                    subProjectName={getSubProject(projectTask.subProjectId)?.title}
-                    onAdvanceStatus={(status) => handleProjectTaskStatus(projectTask, status)}
-                    onEdit={() => handleEditProjectTask(projectTask)}
-                    onOpenProject={() => navigate('/projects')}
-                    onRemoveFromToday={() => unscheduleUnifiedTask(task.id)}
-                  />
-                );
-              })}
-
-              <BacklogPicker
-                tasks={suggestedTasks}
-                onAdd={(taskId) => scheduleUnifiedTask(taskId, { date: todayString })}
+            const projectTask = projectTaskById.get(getProjectTaskId(task.id));
+            if (!projectTask) return null;
+            return (
+              <ProjectAssignmentRow
+                key={task.id}
+                task={projectTask}
+                projectName={getProject(projectTask.projectId)?.title}
+                subProjectName={getSubProject(projectTask.subProjectId)?.title}
+                onAdvanceStatus={(status) => handleProjectTaskStatus(projectTask, status)}
+                onEdit={() => handleEditProjectTask(projectTask)}
+                onOpenProject={() => navigate('/projects')}
+                onRemoveFromToday={() => rescheduleWithUndo(task.id, 'unscheduled')}
               />
+            );
+          })}
 
-              {completedCount > 0 && (
-                <details className="border-t border-[var(--rule-strong)] bg-[var(--surface)]">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-[var(--success)]">
-                    <span className="inline-flex items-center gap-2"><Check size={15} /> Completed today</span>
-                    <span className="font-mono text-xs tabular-nums">{completedCount}</span>
-                  </summary>
-                  <div className="border-t border-[var(--rule)]">
-                    {completedToday.map((task) => (
-                      <TaskCard
-                        key={task.id}
-                        task={task}
-                        onToggleComplete={handleToggleComplete}
-                        onDelete={handleDeleteWithUndo}
-                        onEdit={(selected) => {
-                          setEditingTask(selected);
-                          setIsTaskFormOpen(true);
-                        }}
-                        isInTodayView
-                      />
-                    ))}
-                    {completedProjectToday.map((task) => (
-                      <ProjectAssignmentRow
-                        key={task.id}
-                        task={task}
-                        projectName={getProject(task.projectId)?.title}
-                        subProjectName={getSubProject(task.subProjectId)?.title}
-                        onAdvanceStatus={(status) => handleProjectTaskStatus(task, status)}
-                        onEdit={() => handleEditProjectTask(task)}
-                        onOpenProject={() => navigate('/projects')}
-                        onRemoveFromToday={() => unscheduleUnifiedTask(`pt-${task.id}`)}
-                      />
-                    ))}
-                  </div>
-                </details>
-              )}
+          <BacklogPicker
+            tasks={suggestedTasks}
+            onAdd={(taskId) => scheduleUnifiedTask(taskId, { date: todayString })}
+          />
+        </section>
+
+        {completedCount > 0 && (
+          <details open className="group">
+            <summary className={sectionToggleClass}>
+              <span>Done ({completedCount})</span>
+              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div>
+              {completedToday.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onToggleComplete={handleToggleComplete}
+                  onDelete={handleDeleteWithUndo}
+                  onEdit={(selected) => {
+                    setEditingTask(selected);
+                    setIsTaskFormOpen(true);
+                  }}
+                  isInTodayView
+                />
+              ))}
+              {completedProjectToday.map((task) => (
+                <ProjectAssignmentRow
+                  key={task.id}
+                  task={task}
+                  projectName={getProject(task.projectId)?.title}
+                  subProjectName={getSubProject(task.subProjectId)?.title}
+                  onAdvanceStatus={(status) => handleProjectTaskStatus(task, status)}
+                  onEdit={() => handleEditProjectTask(task)}
+                  onOpenProject={() => navigate('/projects')}
+                  onRemoveFromToday={() => unscheduleUnifiedTask(`pt-${task.id}`)}
+                />
+              ))}
             </div>
-          </section>
-        </div>
-
-        <aside aria-labelledby="day-tools-title" className="border-t border-[var(--rule-strong)] pt-3 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
-          <div className="flex items-baseline justify-between border-b border-[var(--rule-strong)] pb-2">
-            <h2 id="day-tools-title" className="text-sm font-bold text-[var(--ink)]">Day tools</h2>
-            <span className="text-xs text-[var(--ink-muted)]">Utilities</span>
-          </div>
-          <nav aria-label="Today utilities" className="divide-y divide-[var(--rule)]">
-            <button
-              type="button"
-              onClick={() => setIsPlanYourDayOpen(true)}
-              className="flex min-h-16 w-full items-center gap-3 text-left text-sm font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
-            >
-              <ListPlus size={17} />
-              <span className="flex-1">Plan day</span>
-              {suggestedTasks.length > 0 && <span className="font-mono text-xs tabular-nums">{suggestedTasks.length}</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/tasks/inbox')}
-              className="flex min-h-16 w-full items-center gap-3 text-left text-sm font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
-            >
-              <Inbox size={17} />
-              <span className="flex-1">Inbox</span>
-              <span className="font-mono text-xs tabular-nums">{inboxCount}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/calendar')}
-              className="flex min-h-16 w-full items-center gap-3 text-left text-sm font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
-            >
-              <Calendar size={17} />
-              <span className="flex-1">Calendar</span>
-            </button>
-          </nav>
-        </aside>
+          </details>
+        )}
       </div>
 
       <TaskForm
@@ -783,14 +737,66 @@ export function Dashboard() {
       />
 
       <ExpandableModal
+        isOpen={isBriefingOpen}
+        onClose={() => setIsBriefingOpen(false)}
+        title="Morning briefing"
+        icon={<Coffee className="h-5 w-5 text-[var(--action)]" aria-hidden="true" />}
+        maxWidth="max-w-lg"
+        expandable={false}
+        footer={(
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-[var(--ink-muted)]">
+              Uses today&apos;s planning context. Core planning remains available offline.
+            </p>
+            {morningBriefing && !briefingLoading && (
+              <Button
+                variant="ghost"
+                icon={RefreshCw}
+                onClick={() => void generateMorningBriefing(true)}
+              >
+                Regenerate
+              </Button>
+            )}
+          </div>
+        )}
+      >
+        {() => (
+          <div className="min-h-40 px-5 py-6 sm:px-6" aria-live="polite">
+            {briefingLoading ? (
+              <div role="status" className="flex min-h-28 items-center gap-3 text-[var(--ink-secondary)]">
+                <RefreshCw className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                <span>Preparing your briefing…</span>
+              </div>
+            ) : briefingError ? (
+              <div role="alert" className="border-y border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-5 text-[var(--danger)]">
+                <p className="text-sm font-semibold">{briefingError}</p>
+                <Button className="mt-4" variant="ghost" onClick={() => void generateMorningBriefing(true)}>
+                  Try again
+                </Button>
+              </div>
+            ) : morningBriefing ? (
+              <div
+                className="space-y-2 text-sm leading-relaxed text-[var(--ink-secondary)] [&_li]:my-1 [&_p]:my-2"
+                dangerouslySetInnerHTML={{ __html: formatAIText(morningBriefing) }}
+              />
+            ) : (
+              <p className="text-sm text-[var(--ink-secondary)]">
+                Generate a briefing to turn today&apos;s tasks, deadlines, goals, habits, and recent energy into a short action plan.
+              </p>
+            )}
+          </div>
+        )}
+      </ExpandableModal>
+
+      <ExpandableModal
         isOpen={!!editingProjectTask}
         onClose={() => setEditingProjectTask(null)}
-        title="Edit project assignment"
+        title="Edit project task"
         icon={<Pencil className="h-5 w-5 text-[var(--action)]" />}
         footer={(
           <div className="flex justify-end gap-3">
             <Button variant="ghost" onClick={() => setEditingProjectTask(null)}>Cancel</Button>
-            <Button variant="primary" onClick={handleSaveProjectTask}>Save assignment</Button>
+            <Button variant="primary" onClick={handleSaveProjectTask}>Save task</Button>
           </div>
         )}
       >
@@ -799,7 +805,7 @@ export function Dashboard() {
           const fields = (
             <>
               <label className="block">
-                <span className="mb-1 block text-sm font-medium text-[var(--ink-secondary)]">Headline</span>
+                <span className="mb-1 block text-sm font-medium text-[var(--ink-secondary)]">Title</span>
                 <input
                   type="text"
                   value={projectTaskForm.title}
@@ -813,7 +819,7 @@ export function Dashboard() {
                 <TiptapEditor
                   content={projectTaskForm.description}
                   onChange={(description) => setProjectTaskForm((current) => ({ ...current, description }))}
-                  placeholder="Add reporting notes, checklist items, or context…"
+                  placeholder="Add notes, checklist items, or context…"
                 />
               </div>
             </>
@@ -821,7 +827,7 @@ export function Dashboard() {
           const desk = (
             <div className="space-y-4">
               <div>
-                <p className="mb-2 text-sm font-medium text-[var(--ink-secondary)]">Desk status</p>
+                <p className="mb-2 text-sm font-medium text-[var(--ink-secondary)]">Status</p>
                 <div className="grid grid-cols-3 overflow-hidden rounded-md border border-[var(--rule)]">
                   {(['Backlog', 'In Progress', 'Done'] as const).map((status) => (
                     <button

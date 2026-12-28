@@ -5,7 +5,8 @@ import { Zap, Trophy, AlertCircle, Lightbulb, Target, BookOpen, Sparkles, Loader
 import type { DailyLog } from '../../types';
 import { ExpandableModal } from '../common/ExpandableModal';
 import { TiptapEditor } from '../common/TiptapEditor';
-import { askAI, askAIJson, isAIConfigured } from '../../lib/ai';
+import { askAI, askAIJson } from '../../lib/ai';
+import { isExtraAIEnabled } from '../../lib/features';
 
 function stripHtml(html: string): string {
   const el = document.createElement('div');
@@ -65,7 +66,7 @@ export function DailyCheckIn({ isOpen, existingLog, onSubmit, onCancel }: DailyC
       tomorrowFocus: tomorrowFocus.trim() || undefined,
     });
 
-    if (isAIConfigured()) {
+    if (isExtraAIEnabled()) {
       const winsText = stripHtml(wins);
       const challengesText = stripHtml(challenges);
       const learningsText = stripHtml(learnings);

@@ -44,8 +44,8 @@ const STEPS: Step[] = [
   },
   {
     icon: Sparkles,
-    title: 'AI powers your briefing & insights',
-    description: 'Get a smart daily briefing and personalized productivity insights.',
+    title: 'Request a briefing when you need it',
+    description: 'Open Morning briefing on Today to turn your current planning context into a concise action plan.',
   },
   {
     icon: Target,
@@ -114,7 +114,7 @@ export function OnboardingTour() {
             {description}
           </p>
           <div className="mt-6 flex items-center justify-between border-t border-[var(--rule)] pt-4">
-            <span className="font-mono text-xs tabular-nums text-[var(--ink-muted)]">
+            <span className="text-xs tabular-nums text-[var(--ink-muted)]">
               STEP {step + 1} / {STEPS.length}
             </span>
             <div className="flex items-center gap-1.5" aria-hidden="true">

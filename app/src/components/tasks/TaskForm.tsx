@@ -588,7 +588,7 @@ export function TaskForm({ onSubmit, onCancel, isOpen, goals = [], editingTask, 
               {notesField(true)}
             </div>
             <div className="flex-shrink-0 space-y-6 border-t border-[var(--rule)] bg-[var(--surface)] p-6 sm:w-80 sm:overflow-y-auto sm:border-t-0">
-              <h3 className="mb-4 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Task details</h3>
+              <h3 className="mb-4 tabular-nums text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Task details</h3>
               {dueDateField}
               {categoryField}
               {goalField}

@@ -42,7 +42,7 @@ export function Progress() {
         <div className="flex items-start gap-3">
           <Archive className="mt-0.5 h-5 w-5 text-[var(--action)]" aria-hidden="true" />
           <div>
-            <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Progress desk</h1>
+            <h1 className="text-2xl font-bold tracking-[-0.025em] text-[var(--ink)]">Progress</h1>
             <p className="mt-1 max-w-2xl text-sm text-[var(--ink-muted)]">
               Review the week, read the record, and mark the milestones worth keeping.
             </p>

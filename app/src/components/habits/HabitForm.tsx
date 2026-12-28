@@ -5,7 +5,8 @@ import { Pencil, Heart, Sparkles, Loader2, Link2 } from 'lucide-react';
 import type { TrackingType, Habit } from '../../types';
 import { ExpandableModal } from '../common/ExpandableModal';
 import { GoalTreeThumbnail } from '../goals/GoalTree';
-import { askAIJson, isAIConfigured } from '../../lib/ai';
+import { askAIJson } from '../../lib/ai';
+import { isExtraAIEnabled } from '../../lib/features';
 import { Button, SelectField, Surface, TextField } from '../ui';
 
 interface HabitWithLogs extends Habit {
@@ -109,7 +110,7 @@ export function HabitForm({ isOpen, onSubmit, onCancel, editingHabit }: HabitFor
     }
   };
 
-  const showAISuggest = isAIConfigured() && !!editingHabit && (editingHabit.logs?.length ?? 0) >= 5;
+  const showAISuggest = isExtraAIEnabled() && !!editingHabit && (editingHabit.logs?.length ?? 0) >= 5;
 
   const handleSubmit = () => {
     // Previously this returned silently, so pressing Create appeared to do

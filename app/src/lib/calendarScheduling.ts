@@ -6,6 +6,17 @@ import {
   type SchedulableTask,
 } from './dateUtils';
 
+/** Work that still needs a day: open, sorted out of Inbox, and not repeating. */
+export function isUnscheduledTask(
+  task: SchedulableTask & { status?: string; isRecurring?: boolean; inbox?: boolean },
+): boolean {
+  return task.status !== 'Completed'
+    && !task.isRecurring
+    && task.inbox !== true
+    && !getScheduledDate(task)
+    && !task.scheduledTime;
+}
+
 export interface CalendarBlock extends SchedulableTask {
   id: string;
   title?: string;

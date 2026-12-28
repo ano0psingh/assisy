@@ -7,6 +7,7 @@ import { LevelUpCelebration } from '../common/LevelUpCelebration';
 import { QuickCaptureFAB } from '../common/QuickCaptureFAB';
 import { OnboardingTour } from '../common/OnboardingTour';
 import { RecurringXPEffect } from '../common/RecurringXPEffect';
+import { FEATURES } from '../../lib/features';
 
 interface LayoutProps {
   children: ReactNode;
@@ -20,9 +21,9 @@ export function Layout({ children }: LayoutProps) {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col dark:dark">
-      <Header onOpenFocusTimer={handleTimerToggle} />
-      <main className="flex-1 overflow-x-hidden px-4 pb-20 pt-4 md:px-6 md:pb-8 md:pt-6">
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <Header onOpenFocusTimer={FEATURES.focusTimer ? handleTimerToggle : undefined} />
+      <main className="min-w-0 flex-1 overflow-x-hidden px-5 pb-40 pt-3 md:px-8 md:pb-12 md:pt-10">
         <div className="mx-auto max-w-6xl">
           {children}
         </div>
@@ -32,11 +33,13 @@ export function Layout({ children }: LayoutProps) {
       <BottomNav />
       <GlobalSearch />
       <LevelUpCelebration />
-      <FocusTimer
-        isOpen={focusTimerOpen}
-        onClose={() => setFocusTimerOpen(false)}
-        onReopen={() => setFocusTimerOpen(true)}
-      />
+      {FEATURES.focusTimer && (
+        <FocusTimer
+          isOpen={focusTimerOpen}
+          onClose={() => setFocusTimerOpen(false)}
+          onReopen={() => setFocusTimerOpen(true)}
+        />
+      )}
       <OnboardingTour />
       <RecurringXPEffect />
     </div>

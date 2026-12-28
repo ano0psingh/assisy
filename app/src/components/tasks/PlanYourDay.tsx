@@ -62,7 +62,7 @@ export function PlanYourDay({
     >
       {() => (
         <>
-          <p className="border-b border-[var(--rule)] bg-[var(--surface)] px-6 py-3 font-mono text-xs text-[var(--ink-muted)]">
+          <p className="border-b border-[var(--rule)] bg-[var(--surface)] px-6 py-3 tabular-nums text-xs text-[var(--ink-muted)]">
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
             {' · '}{todaysTasks.length} tasks today
           </p>
@@ -70,7 +70,7 @@ export function PlanYourDay({
           {/* Today's tasks */}
           {todaysTasks.length > 0 && (
             <div className="border-b border-[var(--rule)] px-6 py-3">
-              <p className="mb-2 font-mono text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">
+              <p className="mb-2 tabular-nums text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">
                 Scheduled today ({todaysTasks.length})
               </p>
               <div className="space-y-1">
@@ -82,7 +82,7 @@ export function PlanYourDay({
                       ? <FolderKanban size={12} className="text-[var(--action)]" />
                       : <Check size={12} className="text-[var(--success)]" />}
                     <span className="flex-1 truncate text-sm text-[var(--ink-secondary)]">{task.title}</span>
-                    <span className="font-mono text-xs text-[var(--ink-muted)]">
+                    <span className="tabular-nums text-xs text-[var(--ink-muted)]">
                       {task.scheduledTime
                         ? new Date(`2000-01-01T${task.scheduledTime}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
                         : task.isRecurring ? 'recurring' : task.status === 'Carried Forward' ? 'carried' : isExplicitlyScheduled ? 'flexible' : 'due'}
@@ -107,7 +107,7 @@ export function PlanYourDay({
           {/* Backlog — add to today */}
           <div className="px-6 py-3">
             <div className="flex items-center justify-between mb-2">
-              <p className="font-mono text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">
+              <p className="tabular-nums text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">
                 Backlog ({backlogTasks.length})
               </p>
             </div>

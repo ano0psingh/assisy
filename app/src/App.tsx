@@ -1,9 +1,10 @@
 import { lazy, Suspense, type ComponentType } from 'react';
-import { BrowserRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
 import { Dashboard } from './pages/Dashboard';
 import { Skeleton } from './components/common/Skeleton';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { FEATURES } from './lib/features';
 
 /**
  * Dashboard is the landing route, so it stays in the main bundle — loading it
@@ -48,6 +49,39 @@ function PageFallback() {
   );
 }
 
+function NotFound() {
+  const openSearch = () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }));
+  };
+
+  return (
+    <section className="border-y-2 border-[var(--ink)] bg-[var(--surface-raised)] px-5 py-10 sm:px-8">
+      <p className="tabular-nums text-xs font-semibold uppercase tracking-[0.08em] text-[var(--danger)]">
+        Route not found
+      </p>
+      <h1 className="mt-2 text-3xl font-bold tracking-[-0.025em] text-[var(--ink)]">
+        We can’t find that page.
+      </h1>
+      <p className="mt-3 max-w-xl text-sm text-[var(--ink-secondary)]">
+        The link may be outdated, but your tasks are still safe. Return to Today, open Tasks, or search your workspace.
+      </p>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Link className="btn-primary inline-flex min-h-11 items-center px-4" to="/">Return to Today</Link>
+        <Link className="inline-flex min-h-11 items-center border border-[var(--rule-strong)] px-4 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--state-hover)]" to="/tasks">
+          Open Tasks
+        </Link>
+        <button
+          type="button"
+          onClick={openSearch}
+          className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-[var(--action)] hover:bg-[var(--action-soft)]"
+        >
+          Search workspace
+        </button>
+      </div>
+    </section>
+  );
+}
+
 /**
  * Keyed on the path so navigating away from a page that threw clears the error.
  * An error boundary holds its failed state until it is remounted, so without the
@@ -73,7 +107,8 @@ function RoutedPages() {
           <Route path="/stats" element={<LegacyGroupedRedirect pathname="/progress" view="stats" />} />
           <Route path="/review" element={<LegacyGroupedRedirect pathname="/progress" view="review" />} />
           <Route path="/calendar" element={<Calendar />} />
-          <Route path="/feed" element={<Feed />} />
+          <Route path="/feed" element={FEATURES.feed ? <Feed /> : <Navigate replace to="/" />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </ErrorBoundary>

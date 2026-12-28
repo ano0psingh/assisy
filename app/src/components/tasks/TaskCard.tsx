@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import type { Task } from '../../types';
 import { TiptapViewer } from '../common/TiptapViewer';
 import { SelectionCheckbox } from '../common/SelectionControls';
-import { Check, Flame, RotateCcw, CalendarDays, CalendarPlus, CalendarCheck, CalendarMinus, FolderInput, Pencil, Trash2, MoreHorizontal, Clock, SkipForward, Pause, Play, Calendar, Download } from 'lucide-react';
+import { Check, Flame, RotateCcw, CalendarPlus, CalendarMinus, FolderInput, Pencil, Trash2, MoreHorizontal, Clock, SkipForward, Pause, Play, Calendar, Download } from 'lucide-react';
 import { hapticLight, hapticMedium } from '../../lib/haptics';
 import { getRecurringCompletionRate } from '../../context/TaskContext';
 import { getLocalDateString, getScheduledDate } from '../../lib/dateUtils';
@@ -102,22 +102,25 @@ function formatDueDate(dueDate: Date, dueTime?: string): { text: string; isOverd
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
   const at = dueTime ? ` ${formatTimeOfDay(dueTime)}` : '';
 
-  if (diffDays < 0) return { text: `${Math.abs(diffDays)}d overdue`, isOverdue: true, isToday: false };
+  if (diffDays < 0) {
+    const days = Math.abs(diffDays);
+    return { text: `${days} day${days === 1 ? '' : 's'} late`, isOverdue: true, isToday: false };
+  }
   if (diffDays === 0) {
     if (dueTime) {
       const [h, m] = dueTime.split(':').map(Number);
       const deadline = new Date(now);
       deadline.setHours(h, m, 0, 0);
       if (now.getTime() > deadline.getTime()) {
-        return { text: `Overdue${at}`, isOverdue: true, isToday: true };
+        return { text: `Late, was due${at}`, isOverdue: true, isToday: true };
       }
     }
-    return { text: `Today${at}`, isOverdue: false, isToday: true };
+    return { text: `Due today${at}`, isOverdue: false, isToday: true };
   }
-  if (diffDays === 1) return { text: `Tomorrow${at}`, isOverdue: false, isToday: false };
-  if (diffDays <= 7) return { text: `${diffDays}d${at}`, isOverdue: false, isToday: false };
+  if (diffDays === 1) return { text: `Due tomorrow${at}`, isOverdue: false, isToday: false };
+  if (diffDays <= 7) return { text: `Due in ${diffDays} days${at}`, isOverdue: false, isToday: false };
   return {
-    text: due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + at,
+    text: `Due ${due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${at}`,
     isOverdue: false,
     isToday: false,
   };
@@ -178,7 +181,10 @@ export function TaskCard({
     return due < today;
   })();
 
-  const canRemoveFromToday = isScheduledToday && !isDueToday && !isOverdue && !task.isRecurring;
+  /* Late, due and repeating tasks come straight back to Today, so there the
+     action would appear to do nothing. */
+  const canRemoveFromToday = isScheduledToday && !isCompleted
+    && (!isInTodayView || (!isDueToday && !isOverdue && !task.isRecurring));
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -199,7 +205,7 @@ export function TaskCard({
   }, [menuOpen]);
 
   const hasSecondaryActions = (showTodayActions && !isInTodayView && onAddToToday && !isCompleted)
-    || (isInTodayView && canRemoveFromToday && onRemoveFromToday)
+    || (canRemoveFromToday && onRemoveFromToday)
     || (onMoveToProject && !isCompleted);
 
   // Long-press quick actions
@@ -302,14 +308,11 @@ export function TaskCard({
         onTouchEnd={handleTouchEnd}
         onTouchCancel={() => setSwipeOffset(0)}
         style={{ transform: `translateX(${swipeOffset}px)` }}
-        className={`group border-b border-[var(--rule)] bg-[var(--surface-raised)] px-3 py-3 transition-shadow duration-200 ease-spring last:border-b-0 ${
+        className={`group rounded-[var(--radius-md)] px-3 transition-colors ${
           swipeOffset !== 0 ? 'shadow-[var(--shadow-medium)]' : ''
-        } ${
-      isSelected
-        ? 'bg-[var(--state-selected)]'
-        : `hover:bg-[var(--state-hover)] ${isCompleted ? 'opacity-60' : ''}`
-    }`}
+        } ${isSelected ? 'bg-[var(--state-selected)]' : 'bg-[var(--canvas)] hover:bg-[var(--surface)]'}`}
       >
+      <div className="border-b border-[var(--rule)] py-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center space-x-3 flex-1 min-w-0">
           {/* Checkbox — selects rows while in selection mode, completes otherwise */}
@@ -330,24 +333,24 @@ export function TaskCard({
               className="p-3 -m-3 flex items-center justify-center flex-shrink-0"
             >
               <span
-                className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all duration-200 ${
+                className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center transition-all duration-200 ${
                   isCompleted
-                    ? 'border-[var(--success)] bg-[var(--success)]'
-                    : 'border-[var(--rule-strong)] hover:border-[var(--action)] hover:bg-[var(--action-soft)]'
+                    ? 'border-[var(--action)] bg-[var(--action)]'
+                    : 'border-[var(--control-rule)] hover:border-[var(--action)] hover:bg-[var(--action-soft)]'
                 }`}
               >
-                {isCompleted && <Check size={12} className="text-white" strokeWidth={3} />}
+                {isCompleted && <Check size={13} className="text-[var(--action-ink)]" strokeWidth={3} />}
               </span>
             </button>
           )}
 
           {/* Title + inline indicators */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-5">
+            <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => selectionMode ? onSelectToggle?.(task.id) : onEdit(task)}
-                className={`line-clamp-2 text-left font-semibold hover:text-[var(--action)] focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
+                className={`line-clamp-2 text-left font-medium hover:text-[var(--action)] focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
                   isCompleted
                     ? 'line-through text-[var(--ink-muted)]'
                     : 'text-[var(--ink)]'
@@ -357,18 +360,15 @@ export function TaskCard({
                 {task.title}
               </button>
               {task.priority === 'High' && !isCompleted && (
-                <Flame size={14} className="flex-shrink-0 text-[var(--danger)]" />
+                <Flame size={14} className="flex-shrink-0 text-[var(--ink-muted)]" role="img" aria-label="High priority" />
               )}
             </div>
-            {/* Meta indicators — wrap below title.
-                A recurring task with a goal can show seven of these at once. They
-                used to be seven different colours, which read as noise and left
-                colour meaning nothing in particular. They are muted by default now,
-                and colour is spent only where it reports something the reader has to
-                act on: overdue, and paused. */}
+            {/* Meta sits beside the title when there is room and below it on phones.
+                It stays muted; colour is spent only on what needs action: late,
+                and paused. */}
             {!isCompleted && (
-              <div className={`flex items-center gap-2 flex-wrap mt-1 ${metaCls}`}>
-                {isCarriedForward && (
+              <div className={`mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums empty:hidden sm:mt-0 sm:max-w-[60%] sm:justify-end ${metaCls}`}>
+                {isCarriedForward && !isInTodayView && (
                   <span className="text-xs">
                     <RotateCcw size={11} className="inline -mt-1" /> {daysAgoText}
                   </span>
@@ -406,7 +406,7 @@ export function TaskCard({
                     <Flame size={10} className="inline -mt-1 text-[var(--warning)]" /> {task.streakCount}d streak
                   </span>
                 )}
-                {task.isRecurring && task.completionLog && (() => {
+                {!isInTodayView && task.isRecurring && task.completionLog && (() => {
                   const rate = getRecurringCompletionRate(task, 30);
                   if (rate.expected <= 0) return null;
                   const pct = Math.round(rate.rate * 100);
@@ -416,24 +416,26 @@ export function TaskCard({
                     </span>
                   );
                 })()}
-                {scheduledDate && (
-                  <span className="text-xs whitespace-nowrap text-[var(--info)]">
-                    <CalendarCheck size={10} className="inline -mt-1 mr-1" />
-                    Planned
-                    {task.scheduledTime ? ` ${formatTimeOfDay(task.scheduledTime)}` : ''}
-                    {task.durationMinutes ? ` · ${task.durationMinutes}m` : ''}
+                {scheduledDate && (!isInTodayView || task.scheduledTime) && (
+                  <span className="text-[0.8125rem] whitespace-nowrap">
+                    {!isInTodayView && (isScheduledToday ? 'Today ' : 'Planned ')}
+                    {task.scheduledTime ? formatTimeOfDay(task.scheduledTime) : ''}
+                    {task.durationMinutes ? ` · ${task.durationMinutes} min` : ''}
                   </span>
                 )}
                 {task.dueDate && (() => {
                   const { text, isOverdue: overdue } = formatDueDate(task.dueDate, task.dueTime);
                   return (
-                    <span className={`text-xs whitespace-nowrap ${
-                      overdue ? 'text-[var(--danger)] font-medium' : ''
+                    <span className={`text-[0.8125rem] whitespace-nowrap ${
+                      overdue ? 'font-semibold text-[var(--danger)]' : ''
                     }`}>
-                      <CalendarDays size={10} className="inline -mt-1 mr-1" />{text}
+                      {text}
                     </span>
                   );
                 })()}
+                {isInTodayView && !task.scheduledTime && !task.dueDate && !task.isRecurring && (
+                  <span className="text-[0.8125rem]">{task.category}</span>
+                )}
                 {goalName && (
                   <span className="whitespace-nowrap rounded bg-[var(--action-soft)] px-2 py-1 text-xs text-[var(--action)]">
                     {goalName}
@@ -446,16 +448,6 @@ export function TaskCard({
 
         {/* Actions — edit always visible, rest in menu. Hidden while selecting. */}
         <div className={`flex items-center space-x-1 flex-shrink-0 ${selectionMode ? 'hidden' : ''}`}>
-          {/* Focused today — always visible green indicator, click to remove */}
-          {isScheduledToday && !isCompleted && onRemoveFromToday && (
-            <IconButton
-              icon={CalendarCheck}
-              onClick={(e) => { e.stopPropagation(); onRemoveFromToday(task.id); }}
-              className="ring-1 bg-[var(--success-soft)] text-[var(--success)] ring-[var(--success)] hover:bg-[var(--success-soft)] hover:text-[var(--success)]"
-              title="Added to Today (click to remove)"
-              label={`Remove "${task.title}" from Today`}
-            />
-          )}
           {/* Add to Today — hover only, when not already focused */}
           {showTodayActions && !isScheduledToday && !isInTodayView && onAddToToday && !isCompleted && (
             <IconButton
@@ -466,16 +458,6 @@ export function TaskCard({
               label={`Add "${task.title}" to Today`}
             />
           )}
-
-          {/* Hidden on phones, where three 40px buttons left the title barely
-              any room. Tapping the title edits, and Edit is in the menu too. */}
-          <IconButton
-            icon={Pencil}
-            onClick={(e) => { e.stopPropagation(); onEdit(task); }}
-            className="hidden hover:bg-[var(--action-soft)] hover:text-[var(--action)] md:inline-flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
-            title="Edit"
-            label={`Edit "${task.title}"`}
-          />
 
           {/* More menu */}
           <div className="relative" ref={menuRef}>
@@ -507,7 +489,7 @@ export function TaskCard({
                   </button>
                 )}
                 {/* Remove from Today */}
-                {isInTodayView && canRemoveFromToday && onRemoveFromToday && (
+                {canRemoveFromToday && onRemoveFromToday && (
                   <button
                     onClick={(e) => { e.stopPropagation(); onRemoveFromToday(task.id); setMenuOpen(false); }}
                     className="flex w-full items-center gap-2 px-3 py-2 text-sm text-[var(--ink-secondary)] transition-colors hover:bg-[var(--state-hover)]"
@@ -591,10 +573,11 @@ export function TaskCard({
       </div>
       {/* Description preview */}
       {task.description && task.description.trim() && (
-        <div className="mt-2 border-t border-[var(--rule)] pt-2">
+        <div className="mt-1 pl-[2.125rem] text-sm text-[var(--ink-muted)]">
           <TiptapViewer content={task.description} collapsible maxHeight={60} />
         </div>
       )}
+      </div>
       </div>
 
       {/* Long-press quick action popup */}

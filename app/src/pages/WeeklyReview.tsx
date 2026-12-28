@@ -31,6 +31,7 @@ import { useFeed } from '../context/FeedContext';
 import { useGamification } from '../context/GamificationContext';
 import { projectTasksToTasks } from '../lib/mergeProjectTasks';
 import { formatAIText } from '../lib/formatAIText';
+import { FEATURES } from '../lib/features';
 import { WeeklyChallenges } from '../components/gamification/WeeklyChallenges';
 
 interface WeeklyInsight {
@@ -280,7 +281,7 @@ Respond ONLY with valid JSON matching this exact schema:
               <Calendar className="h-5 w-5 text-[var(--action)]" />
               <h2 className="text-lg font-bold tracking-[-0.015em] text-[var(--ink)]">Weekly record</h2>
             </div>
-            <span className="font-mono text-xs font-medium tabular-nums text-[var(--ink-muted)]">{thisWeek.label}</span>
+            <span className="text-xs font-medium tabular-nums text-[var(--ink-muted)]">{thisWeek.label}</span>
           </div>
 
           <div className="grid grid-cols-2 divide-x divide-y divide-[var(--rule)] md:grid-cols-4 md:divide-y-0">
@@ -477,7 +478,7 @@ Respond ONLY with valid JSON matching this exact schema:
               <div key={goal.id} className={cardClass + ' px-4 py-3'}>
                 <div className="flex items-center justify-between mb-2">
                   <p className={`text-sm font-medium text-[var(--ink)]`}>{goal.title}</p>
-                  <span className="border border-[var(--rule)] px-2 py-1 font-mono text-xs text-[var(--ink-muted)]">
+                  <span className="border border-[var(--rule)] px-2 py-1 tabular-nums text-xs text-[var(--ink-muted)]">
                     {goal.category}
                   </span>
                 </div>
@@ -499,7 +500,7 @@ Respond ONLY with valid JSON matching this exact schema:
       </div>
 
       {/* ── 4b. FEED SUMMARY ────────────────────────── */}
-      <div>
+      {FEATURES.feed && <div>
         <h2 className={`text-sm font-semibold mb-3 flex items-center gap-2 text-[var(--ink-secondary)]`}>
           <Newspaper size={16} /> Feed this week
         </h2>
@@ -519,7 +520,7 @@ Respond ONLY with valid JSON matching this exact schema:
             </p>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* ── 4c. QUICK INSIGHTS (rule-based) ──────────── */}
       <div>

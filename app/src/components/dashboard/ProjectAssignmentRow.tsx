@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarMinus, Check, Circle, Clock3, Pencil, Play } from 'lucide-react';
+import { CalendarMinus, Check, Pencil, Play } from 'lucide-react';
 import type { ProjectTask, WorkItemStatus } from '../../types';
 
 interface ProjectAssignmentRowProps {
@@ -9,7 +9,6 @@ interface ProjectAssignmentRowProps {
   onEdit: () => void;
   onOpenProject: () => void;
   onRemoveFromToday: () => void;
-  featured?: boolean;
 }
 
 function formatTime(time: string) {
@@ -27,7 +26,6 @@ export function ProjectAssignmentRow({
   onEdit,
   onOpenProject,
   onRemoveFromToday,
-  featured = false,
 }: ProjectAssignmentRowProps) {
   const isDone = task.status === 'Done';
   const nextStatus: WorkItemStatus = task.status === 'Backlog'
@@ -36,75 +34,24 @@ export function ProjectAssignmentRow({
       ? 'Done'
       : 'Backlog';
 
-  if (featured) {
-    return (
-      <article className="border-y-2 border-[var(--ink)] bg-[var(--surface-raised)] px-5 py-6 sm:px-7 sm:py-8">
-        <div className="flex flex-wrap items-start justify-between gap-5">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold text-[var(--ink-muted)]">
-              <button type="button" onClick={onOpenProject} className="text-[var(--action)] hover:underline">
-                {projectName || 'Project'}{subProjectName ? ` / ${subProjectName}` : ''}
-              </button>
-              <span>{task.status}</span>
-              {task.priority === 'High' && <span className="text-[var(--danger)]">Urgent</span>}
-            </div>
-            <button
-              type="button"
-              onClick={onEdit}
-              className="mt-3 max-w-3xl font-[var(--font-display)] text-left text-2xl font-bold leading-tight tracking-[-0.025em] text-[var(--ink)] hover:text-[var(--action)] sm:text-3xl"
-            >
-              {task.title}
-            </button>
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--ink-secondary)]">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock3 size={15} className="text-[var(--action)]" />
-                {task.scheduledTime ? formatTime(task.scheduledTime) : 'Any time today'}
-                {task.durationMinutes ? ` · ${task.durationMinutes} min` : ''}
-              </span>
-              {task.deadline && (
-                <span>Due {new Date(task.deadline).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onAdvanceStatus(isDone ? 'Backlog' : 'Done')}
-            className="inline-flex min-h-12 items-center gap-2 bg-[var(--action)] px-5 text-sm font-bold text-[var(--ink-inverse)] hover:brightness-95"
-          >
-            <Check size={17} strokeWidth={2.5} />
-            {isDone ? 'Reopen' : 'Complete'}
-          </button>
-        </div>
-        <div className="mt-6 flex flex-wrap gap-2 border-t border-[var(--rule)] pt-3">
-          <button type="button" onClick={onEdit} className="min-h-11 px-2 text-sm font-semibold text-[var(--action)] hover:underline">
-            Edit assignment
-          </button>
-          <button type="button" onClick={onRemoveFromToday} className="min-h-11 px-2 text-sm text-[var(--ink-secondary)] hover:text-[var(--action)]">
-            Remove from Today
-          </button>
-        </div>
-      </article>
-    );
-  }
-
   return (
-    <article className={`group border-b border-[var(--rule)] bg-[var(--surface-raised)] px-3 py-3 last:border-b-0 ${isDone ? 'opacity-60' : ''}`}>
-      <div className="flex items-center gap-3">
+    <article className="group rounded-[var(--radius-md)] px-3 transition-colors hover:bg-[var(--surface)]">
+      <div className="flex items-center gap-3 border-b border-[var(--rule)] py-3">
         <button
           type="button"
           onClick={() => onAdvanceStatus(nextStatus)}
           aria-label={`${task.status === 'Done' ? 'Reopen' : 'Advance'} "${task.title}"`}
           title={`${task.status} — next: ${nextStatus}`}
-          className="flex min-h-11 min-w-11 -m-3 items-center justify-center text-[var(--ink-muted)]"
+          className="-m-3 flex items-center p-3 justify-center text-[var(--ink-muted)]"
         >
-          <span className={`flex h-5 w-5 items-center justify-center rounded border-2 ${
+          <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 ${
             isDone
-              ? 'border-[var(--success)] bg-[var(--success)] text-[var(--ink-inverse)]'
+              ? 'border-[var(--action)] bg-[var(--action)] text-[var(--action-ink)]'
               : task.status === 'In Progress'
                 ? 'border-[var(--action)] bg-[var(--action-soft)] text-[var(--action)]'
-                : 'border-[var(--rule-strong)]'
+                : 'border-[var(--control-rule)]'
           }`}>
-            {isDone ? <Check size={12} strokeWidth={3} /> : task.status === 'In Progress' ? <Play size={9} fill="currentColor" /> : <Circle size={9} />}
+            {isDone ? <Check size={12} strokeWidth={3} /> : task.status === 'In Progress' ? <Play size={9} fill="currentColor" /> : null}
           </span>
         </button>
 
@@ -112,7 +59,7 @@ export function ProjectAssignmentRow({
           <button
             type="button"
             onClick={onEdit}
-            className={`line-clamp-2 text-left text-sm font-semibold text-[var(--ink)] hover:text-[var(--action)] ${isDone ? 'line-through' : ''}`}
+            className={`line-clamp-2 text-left font-medium hover:text-[var(--action)] ${isDone ? 'text-[var(--ink-muted)] line-through' : 'text-[var(--ink)]'}`}
           >
             {task.title}
           </button>
@@ -122,13 +69,12 @@ export function ProjectAssignmentRow({
             </button>
             <span>{task.status}</span>
             {(task.scheduledTime || task.durationMinutes) && (
-              <span className="inline-flex items-center gap-1 text-[var(--info)]">
-                <Clock3 size={11} />
+              <span className="tabular-nums">
                 {task.scheduledTime ? formatTime(task.scheduledTime) : 'Flexible'}
-                {task.durationMinutes ? ` · ${task.durationMinutes}m` : ''}
+                {task.durationMinutes ? ` · ${task.durationMinutes} min` : ''}
               </span>
             )}
-            {task.priority === 'High' && <span className="font-medium text-[var(--danger)]">Urgent</span>}
+            {task.priority === 'High' && <span>High priority</span>}
           </div>
         </div>
 
@@ -137,7 +83,7 @@ export function ProjectAssignmentRow({
             type="button"
             onClick={onEdit}
             aria-label={`Edit "${task.title}"`}
-            title="Edit assignment"
+            title="Edit task"
             className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--action)]"
           >
             <Pencil size={15} />
@@ -147,9 +93,9 @@ export function ProjectAssignmentRow({
             onClick={onRemoveFromToday}
             aria-label={`Remove "${task.title}" from Today`}
             title="Remove from Today"
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--action)] hover:bg-[var(--action-soft)]"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]"
           >
-            {task.scheduledDate ? <CalendarCheck size={16} /> : <CalendarMinus size={16} />}
+            <CalendarMinus size={16} />
           </button>
         </div>
       </div>

@@ -352,7 +352,7 @@ export function Goals() {
       <div className="flex flex-col gap-3 border-b-2 border-[var(--ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-lg font-bold tracking-[-0.015em] text-[var(--ink)]">Goals</h2>
-          <p className="mt-1 font-mono text-xs tabular-nums text-[var(--ink-muted)]">
+          <p className="mt-1 text-xs tabular-nums text-[var(--ink-muted)]">
             {activeGoalsCount} ACTIVE · {completedGoalsCount} COMPLETED · {totalLevels} LEVELS
           </p>
         </div>
@@ -428,7 +428,7 @@ export function Goals() {
             </button>
           )}
         </div>
-        <span className="font-mono text-xs tabular-nums text-[var(--ink-muted)]">
+        <span className="text-xs tabular-nums text-[var(--ink-muted)]">
           {filteredGoals.length} goal{filteredGoals.length !== 1 ? 's' : ''}
         </span>
       </div>
@@ -529,7 +529,7 @@ export function Goals() {
                 {goal.healthCheckIns.at(-1) && <p className="mb-2 text-xs capitalize text-[var(--ink-muted)]">Health: {goal.healthCheckIns.at(-1)!.status.replace('-', ' ')}</p>}
 
                 {/* Level badge */}
-                <span className="mb-2 inline-block rounded-sm border border-[var(--rule-strong)] bg-[var(--surface-subtle)] px-2 py-1 font-mono text-xs font-bold text-[var(--ink-secondary)]">
+                <span className="mb-2 inline-block rounded-sm border border-[var(--rule-strong)] bg-[var(--surface-subtle)] px-2 py-1 tabular-nums text-xs font-bold text-[var(--ink-secondary)]">
                   Lv.&nbsp;{goal.level || 1}
                 </span>
 
@@ -601,7 +601,7 @@ export function Goals() {
                         }`}>
                           <InlineGoalName name={goal.title} onSave={title => updateGoal(goal.id, { title })} onOpen={() => setSelectedGoalId(goal.id)} />
                         </h3>
-                        <span className="rounded-sm border border-[var(--rule-strong)] bg-[var(--surface-subtle)] px-2 py-1 font-mono text-xs font-bold text-[var(--ink-secondary)]">
+                        <span className="rounded-sm border border-[var(--rule-strong)] bg-[var(--surface-subtle)] px-2 py-1 tabular-nums text-xs font-bold text-[var(--ink-secondary)]">
                           Lv.&nbsp;{goal.level || 1}
                         </span>
                         {hasChildren && (

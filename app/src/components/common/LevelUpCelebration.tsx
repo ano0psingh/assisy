@@ -206,7 +206,7 @@ export function LevelUpCelebration() {
         </p>
 
         <p className={`mt-4 text-xs text-slate-400 dark:text-gray-400`}>
-          Filed in your Progress record · tap anywhere to continue
+          Saved to Progress · tap anywhere to continue
         </p>
       </div>
     </div>

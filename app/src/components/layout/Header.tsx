@@ -4,7 +4,6 @@ import {
   Download,
   LogIn,
   LogOut,
-  Menu,
   Moon,
   Newspaper,
   Search,
@@ -23,6 +22,7 @@ import { LoginModal } from '../auth/LoginModal';
 import { AccountSettings } from '../auth/AccountSettings';
 import { useAuth } from '../../context/AuthContext';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { FEATURES } from '../../lib/features';
 import {
   isPrimaryDestinationActive,
   PRIMARY_NAV_ITEMS,
@@ -36,11 +36,23 @@ interface HeaderProps {
 const utilityButtonClass =
   'ui-control ui-button ui-button--ghost flex w-full items-center gap-3 px-3 text-left';
 
+const sidebarItemClass =
+  'flex min-h-10 w-full items-center justify-center gap-3 rounded-[var(--radius-md)] px-2.5 text-[0.9375rem] font-medium transition-colors lg:justify-start';
+const sidebarToolClass =
+  'text-[var(--ink-secondary)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]';
+
+const brandMark = (
+  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--action)] text-[var(--action-ink)]">
+    <Sparkles size={15} aria-hidden="true" />
+  </span>
+);
+
 export function Header({ onOpenFocusTimer }: HeaderProps) {
   const { pathname } = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { user, signOut, isConfigured } = useAuth();
   const inboxCount = useInboxCount();
+  const inboxLabel = inboxCount > 99 ? '99+' : inboxCount;
   const [utilityOpen, setUtilityOpen] = useState(false);
   const [dataModalOpen, setDataModalOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
@@ -66,69 +78,93 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
 
   return (
     <>
-      <header className="safe-area-pt sticky top-0 z-40 border-b border-[var(--rule-strong)] bg-[var(--surface)] text-[var(--ink)]">
-        <div className="mx-auto flex h-14 max-w-[96rem] items-center gap-3 px-3 md:px-6">
-          <Link
-            to="/"
-            className="flex min-w-0 items-center gap-2 font-semibold tracking-[-0.02em] text-[var(--ink)]"
-            aria-label="Assisy Today"
+      <aside className="sticky top-0 z-40 hidden h-screen w-[4.5rem] shrink-0 flex-col bg-[var(--surface)] px-3 pb-4 pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] md:flex lg:w-[14.5rem]">
+        <Link
+          to="/"
+          className="mb-5 flex items-center justify-center gap-2.5 font-semibold tracking-[-0.015em] text-[var(--ink)] lg:justify-start lg:px-2"
+          aria-label="Assisy Today"
+        >
+          {brandMark}
+          <span className="hidden lg:inline">Assisy</span>
+        </Link>
+
+        <QuickAddTask />
+
+        <nav className="mt-4 space-y-0.5" aria-label="Primary">
+          {PRIMARY_NAV_ITEMS.map(item => {
+            const active = isPrimaryDestinationActive(pathname, item.to);
+            const showCount = item.to === '/tasks' && inboxCount > 0;
+            return (
+              <span key={item.to} className="relative block">
+                <NavLink
+                  to={item.to}
+                  title={item.label}
+                  aria-current={active ? 'page' : undefined}
+                  className={`${sidebarItemClass} ${
+                    active
+                      ? 'bg-[var(--state-selected)] font-semibold text-[var(--ink)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[var(--state-hover)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  <item.icon size={19} className="shrink-0" aria-hidden="true" />
+                  <span className="sr-only lg:not-sr-only">{item.label}</span>
+                </NavLink>
+                {showCount && (
+                  <span
+                    className="pointer-events-none absolute right-1 top-1 min-w-4 rounded-full bg-[var(--action)] px-1 text-center text-[10px] font-semibold leading-4 tabular-nums text-[var(--action-ink)] lg:right-3 lg:top-1/2 lg:-translate-y-1/2 lg:bg-transparent lg:px-0 lg:text-[0.8125rem] lg:font-medium lg:text-[var(--ink-muted)]"
+                    aria-hidden="true"
+                  >
+                    {inboxLabel}
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto space-y-0.5">
+          <button type="button" onClick={triggerSearch} title="Search" className={`${sidebarItemClass} ${sidebarToolClass}`}>
+            <Search size={19} className="shrink-0" aria-hidden="true" />
+            <span className="sr-only lg:not-sr-only">Search</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setUtilityOpen(true)}
+            title="Settings"
+            aria-expanded={utilityOpen}
+            aria-haspopup="dialog"
+            className={`${sidebarItemClass} ${sidebarToolClass}`}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--action)] text-[var(--action-ink)]">
-              <Sparkles size={16} aria-hidden="true" />
-            </span>
-            <span className="hidden sm:inline">Assisy</span>
+            <Settings size={19} className="shrink-0" aria-hidden="true" />
+            <span className="sr-only lg:not-sr-only">Settings</span>
+          </button>
+        </div>
+      </aside>
+
+      <header className="safe-area-pt sticky top-0 z-40 bg-[var(--canvas)] text-[var(--ink)] md:hidden">
+        <div className="flex h-12 items-center pl-4 pr-2">
+          <Link to="/" className="flex items-center gap-2.5 font-semibold tracking-[-0.015em]" aria-label="Assisy Today">
+            {brandMark}
+            <span>Assisy</span>
           </Link>
-
-          <nav className="hidden min-w-0 flex-1 items-stretch justify-center md:flex" aria-label="Primary">
-            {PRIMARY_NAV_ITEMS.map(item => {
-              const active = isPrimaryDestinationActive(pathname, item.to);
-              const navClass = `relative flex min-h-14 items-center gap-2 border-b-2 px-3 text-sm font-semibold ${
-                active
-                  ? 'border-[var(--action)] text-[var(--ink)]'
-                  : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]'
-              }`;
-
-              if (item.to !== '/tasks') {
-                return (
-                  <NavLink key={item.to} to={item.to} className={navClass} aria-current={active ? 'page' : undefined}>
-                    <item.icon size={16} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </NavLink>
-                );
-              }
-
-              return (
-                <span key={item.to} className="relative flex">
-                  <NavLink to="/tasks" className={`${navClass} pr-9`} aria-current={active ? 'page' : undefined}>
-                    <item.icon size={16} aria-hidden="true" />
-                    <span>Tasks</span>
-                  </NavLink>
-                  {inboxCount > 0 && (
-                    <span
-                      className="pointer-events-none absolute right-2 top-1/2 z-10 min-w-5 -translate-y-1/2 rounded-full bg-[var(--danger)] px-1.5 py-0.5 text-center text-[10px] font-bold tabular-nums text-[var(--ink-inverse)]"
-                      aria-hidden="true"
-                    >
-                      {inboxCount > 99 ? '99+' : inboxCount}
-                    </span>
-                  )}
-                </span>
-              );
-            })}
-          </nav>
-
-          <div className="ml-auto flex items-center gap-1">
-            <QuickAddTask />
-            <button
-              type="button"
-              onClick={() => setUtilityOpen(true)}
-              className="ui-control ui-icon-button inline-flex items-center justify-center"
-              aria-label="Open utilities"
-              aria-expanded={utilityOpen}
-              aria-haspopup="dialog"
-            >
-              <Menu size={19} aria-hidden="true" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={triggerSearch}
+            className="ui-control ui-icon-button ml-auto inline-flex items-center justify-center"
+            aria-label="Search"
+          >
+            <Search size={20} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setUtilityOpen(true)}
+            className="ui-control ui-icon-button inline-flex items-center justify-center"
+            aria-label="Settings"
+            aria-expanded={utilityOpen}
+            aria-haspopup="dialog"
+          >
+            <Settings size={20} aria-hidden="true" />
+          </button>
         </div>
       </header>
 
@@ -138,7 +174,7 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
             type="button"
             className="absolute inset-0 bg-[var(--surface-overlay)]"
             onClick={closeUtilities}
-            aria-label="Close utilities"
+            aria-label="Close settings"
           />
           <div
             ref={utilityDialogRef}
@@ -146,47 +182,43 @@ export function Header({ onOpenFocusTimer }: HeaderProps) {
             aria-modal="true"
             aria-labelledby="utility-menu-title"
             tabIndex={-1}
-            className="absolute inset-y-0 right-0 flex w-[min(22rem,calc(100vw-2rem))] flex-col border-l border-[var(--rule-strong)] bg-[var(--surface-raised)] text-[var(--ink)] shadow-[var(--shadow-elevated)] outline-none"
+            className="absolute inset-y-0 right-0 flex w-[min(22rem,calc(100vw-2rem))] flex-col bg-[var(--surface-raised)] text-[var(--ink)] shadow-[var(--shadow-elevated)] outline-none"
           >
             <div className="flex h-14 items-center justify-between border-b border-[var(--rule)] px-4">
-              <div>
-                <h2 id="utility-menu-title" className="text-sm font-bold">Desk utilities</h2>
-                <p className="text-xs text-[var(--ink-muted)]">Tools and account</p>
-              </div>
+              <h2 id="utility-menu-title" className="text-base">Settings</h2>
               <button
                 type="button"
                 onClick={closeUtilities}
                 className="ui-control ui-icon-button inline-flex items-center justify-center"
-                aria-label="Close utilities"
+                aria-label="Close settings"
               >
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
 
-            <div className="border-b border-[var(--rule)] px-4 py-3">
-              <SyncStatus />
-            </div>
+            {user && (
+              <div className="border-b border-[var(--rule)] px-4 py-3">
+                <SyncStatus />
+              </div>
+            )}
 
             <div className="flex-1 overflow-y-auto p-3">
-              <nav className="border-b border-[var(--rule)] pb-3" aria-label="Utility destination">
-                <NavLink
-                  to="/feed"
-                  onClick={closeUtilities}
-                  className={({ isActive }) =>
-                    `${utilityButtonClass} ${isActive ? 'bg-[var(--state-selected)] text-[var(--ink)]' : ''}`
-                  }
-                >
-                  <Newspaper size={17} aria-hidden="true" />
-                  <span>Feed</span>
-                </NavLink>
-              </nav>
+              {FEATURES.feed && (
+                <nav className="mb-3 border-b border-[var(--rule)] pb-3" aria-label="Utility destination">
+                  <NavLink
+                    to="/feed"
+                    onClick={closeUtilities}
+                    className={({ isActive }) =>
+                      `${utilityButtonClass} ${isActive ? 'bg-[var(--state-selected)] text-[var(--ink)]' : ''}`
+                    }
+                  >
+                    <Newspaper size={17} aria-hidden="true" />
+                    <span>Feed</span>
+                  </NavLink>
+                </nav>
+              )}
 
-              <div className="space-y-1 border-b border-[var(--rule)] py-3">
-                <button type="button" onClick={triggerSearch} className={utilityButtonClass}>
-                  <Search size={17} aria-hidden="true" />
-                  <span>Search</span>
-                  <kbd className="ml-auto font-mono text-xs text-[var(--ink-muted)]">⌘K</kbd>
-                </button>
+              <div className="space-y-1 border-b border-[var(--rule)] pb-3">
                 {onOpenFocusTimer && (
                   <button
                     type="button"

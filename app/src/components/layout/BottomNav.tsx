@@ -12,16 +12,16 @@ export function BottomNav() {
 
   return (
     <nav
-      className="bottom-nav-bar safe-area-pb fixed inset-x-0 bottom-0 z-50 border-t border-[var(--rule-strong)] bg-[var(--surface)] md:hidden"
+      className="bottom-nav-bar safe-area-pb fixed inset-x-0 bottom-0 z-50 border-t border-[var(--rule)] bg-[var(--canvas)] md:hidden"
       aria-label="Primary"
     >
       <div className="flex items-stretch">
         {PRIMARY_NAV_ITEMS.map(item => {
           const active = isPrimaryDestinationActive(pathname, item.to);
-          const linkClass = `flex min-h-[3.5rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 px-1 text-[10px] font-semibold ${
+          const linkClass = `flex min-h-[3.5rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium ${
             active
-              ? 'border-[var(--action)] bg-[var(--state-selected)] text-[var(--ink)]'
-              : 'border-transparent text-[var(--ink-muted)]'
+              ? 'font-semibold text-[var(--action)]'
+              : 'text-[var(--ink-muted)]'
           }`;
 
           if (item.to !== '/tasks') {
@@ -33,7 +33,7 @@ export function BottomNav() {
                 className={linkClass}
                 aria-current={active ? 'page' : undefined}
               >
-                <item.icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                <item.icon size={22} strokeWidth={1.9} aria-hidden="true" />
                 <span className="truncate">{item.label}</span>
               </NavLink>
             );
@@ -47,12 +47,12 @@ export function BottomNav() {
                 className={linkClass}
                 aria-current={active ? 'page' : undefined}
               >
-                <item.icon size={19} strokeWidth={1.8} aria-hidden="true" />
+                <item.icon size={22} strokeWidth={1.9} aria-hidden="true" />
                 <span className="truncate">Tasks</span>
               </NavLink>
               {inboxCount > 0 && (
                 <span
-                  className="pointer-events-none absolute left-1/2 top-1 flex min-h-4 min-w-4 translate-x-1 items-center justify-center rounded-full bg-[var(--danger)] px-1 text-center text-[9px] font-bold leading-4 tabular-nums text-[var(--ink-inverse)]"
+                  className="pointer-events-none absolute left-1/2 top-1 flex min-h-4 min-w-4 translate-x-1 items-center justify-center rounded-full bg-[var(--action)] px-1 text-center text-[10px] font-semibold leading-4 tabular-nums text-[var(--action-ink)]"
                   aria-hidden="true"
                 >
                   {inboxCount > 99 ? '99+' : inboxCount}

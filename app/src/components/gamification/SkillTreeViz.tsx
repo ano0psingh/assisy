@@ -69,8 +69,7 @@ function SkillNode({ skill, isDark, index }: { skill: SkillTree; isDark: boolean
               {skill.name.slice(0, 1)}
             </span>
             <span
-              className="text-lg font-bold"
-              style={{ color: skill.color }}
+              className="text-lg font-bold text-[var(--ink)]"
             >
               Lv.{skill.level}
             </span>
@@ -88,7 +87,7 @@ function SkillNode({ skill, isDark, index }: { skill: SkillTree; isDark: boolean
             <span className={'text-[var(--ink-muted)]'}>
               {currentLevelXP} / {xpToNextLevel} XP
             </span>
-            <span style={{ color: skill.color }} className="font-medium">
+            <span className="font-medium text-[var(--ink-secondary)]">
               {Math.round(progress)}%
             </span>
           </div>

@@ -232,7 +232,7 @@ export function HabitCard({
                 value={inputValue}
                 onChange={handleInputChange}
                 aria-label={`${habit.name} progress today`}
-                className="h-11 w-14 border-x border-[var(--rule)] bg-[var(--surface-inset)] text-center font-mono text-sm font-semibold tabular-nums text-[var(--ink)] outline-none focus:bg-[var(--surface-raised)]"
+                className="h-11 w-14 border-x border-[var(--rule)] bg-[var(--surface-inset)] text-center text-sm font-semibold tabular-nums text-[var(--ink)] outline-none focus:bg-[var(--surface-raised)]"
                 min="0"
               />
               {habit.trackingType === 'duration' && (

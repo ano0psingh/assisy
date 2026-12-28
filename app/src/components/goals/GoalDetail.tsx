@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
 import type { Goal, Task, GoalTheme, Habit, GoalHealthStatus, GoalPriority } from '../../types';
 import { useGoalContext } from '../../context/GoalContext';
-import { askAI, isAIConfigured } from '../../lib/ai';
+import { askAI } from '../../lib/ai';
+import { FEATURES, isExtraAIEnabled } from '../../lib/features';
 import { GoalTree } from './GoalTree';
 import {
   Target, Plus, Link2, Unlink, Check, BookOpen, ExternalLink,
@@ -413,7 +414,7 @@ export function GoalDetail({
     </div>
   );
 
-  const aiCoachSection = isAIConfigured() ? (
+  const aiCoachSection = isExtraAIEnabled() ? (
     <div>
       <label className={`text-sm font-medium mb-3 flex items-center gap-2 text-[var(--ink-secondary)]`}>
         <Sparkles size={14} /> AI Coach
@@ -825,8 +826,8 @@ export function GoalDetail({
               {progressBar}
               {linkedHabitsSection}
               {linkedTasksSection}
-              {recommendedReadingSection}
-              {relatedArticlesSection}
+              {FEATURES.feed && recommendedReadingSection}
+              {FEATURES.feed && relatedArticlesSection}
             </div>
           </div>
         ) : (
@@ -888,8 +889,8 @@ export function GoalDetail({
             {healthSection}
             {linkedHabitsSection}
             {linkedTasksSection}
-            {recommendedReadingSection}
-            {relatedArticlesSection}
+            {FEATURES.feed && recommendedReadingSection}
+            {FEATURES.feed && relatedArticlesSection}
             {aiCoachSection}
           </div>
         )

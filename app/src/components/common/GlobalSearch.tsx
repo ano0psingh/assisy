@@ -7,6 +7,7 @@ import { useGoalContext } from '../../context/GoalContext';
 import { useHabitContext } from '../../context/HabitContext';
 import { useProjectContext } from '../../context/ProjectContext';
 import { useFeed } from '../../context/FeedContext';
+import { FEATURES } from '../../lib/features';
 
 type SearchResult = {
   id: string;
@@ -223,7 +224,7 @@ export function GlobalSearch() {
                 setSelectedIndex(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Search tasks, goals, habits, projects, feed..."
+              placeholder={`Search tasks, goals, habits, projects${FEATURES.feed ? ', feed' : ''}...`}
               aria-label="Search everything"
               role="combobox"
               aria-expanded={results.length > 0}
@@ -232,7 +233,7 @@ export function GlobalSearch() {
               autoComplete="off"
               className="flex-1 bg-transparent text-sm text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]"
             />
-            <kbd className="rounded bg-[var(--surface-subtle)] px-2 py-1 font-mono text-xs text-[var(--ink-muted)]">ESC</kbd>
+            <kbd className="rounded bg-[var(--surface-subtle)] px-2 py-1 tabular-nums text-xs text-[var(--ink-muted)]">ESC</kbd>
           </div>
 
           {/* Screen readers get no signal from a list that silently repopulates. */}

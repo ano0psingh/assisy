@@ -104,7 +104,7 @@ export function ContributionGraph({ logs, weeks = 12, maxValue }: ContributionGr
           {months.map((m, i) => (
             <div
               key={i}
-              className="font-mono text-[11px] text-[var(--ink-muted)]"
+              className="tabular-nums text-[11px] text-[var(--ink-muted)]"
               style={{ 
                 position: 'relative',
                 left: `${m.column * 14}px`,
@@ -124,7 +124,7 @@ export function ContributionGraph({ logs, weeks = 12, maxValue }: ContributionGr
             {dayLabels.map((day, i) => (
               <div
                 key={day}
-                className="flex h-[12px] items-center justify-end pr-1 font-mono text-[10px] text-[var(--ink-muted)]"
+                className="flex h-[12px] items-center justify-end pr-1 tabular-nums text-[10px] text-[var(--ink-muted)]"
                 style={{ visibility: i % 2 === 1 ? 'visible' : 'hidden' }}
               >
                 {day}

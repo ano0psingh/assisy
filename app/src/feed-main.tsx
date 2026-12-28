@@ -1,13 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import '@fontsource/barlow-condensed/600.css';
-import '@fontsource/barlow-condensed/700.css';
 import './index.css';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { FeedProvider } from './context/FeedContext';
 import { Feed } from './pages/Feed';
+import { FEATURES } from './lib/features';
 
 /**
  * `feed.html` is a second Vite entry, so a direct visit or hard refresh of /feed
@@ -33,8 +32,13 @@ export function FeedApp() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <FeedApp />
-  </StrictMode>,
-);
+if (FEATURES.feed) {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <FeedApp />
+    </StrictMode>,
+  );
+} else {
+  // Old bookmarks land in the app rather than on a hidden page.
+  window.location.replace('/');
+}

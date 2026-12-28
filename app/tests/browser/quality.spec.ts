@@ -8,6 +8,13 @@ const PROJECTS_KEY = 'assisy_projects';
 const SUBPROJECTS_KEY = 'assisy_subprojects';
 const PROJECT_TASKS_KEY = 'assisy_project_tasks';
 const fixedDate = '2026-09-06T10:00:00.000Z';
+const seededSkillTrees = [
+  { id: 'health', name: 'Health & Fitness', icon: '🏃', description: 'Health', currentXP: 17, level: 1, color: '#10B981' },
+  { id: 'learning', name: 'Learning & Growth', icon: '📚', description: 'Learning', currentXP: 34, level: 1, color: '#3B82F6' },
+  { id: 'financial', name: 'Financial', icon: '💰', description: 'Financial', currentXP: 51, level: 1, color: '#F59E0B' },
+  { id: 'productivity', name: 'Productivity', icon: '🎯', description: 'Productivity', currentXP: 68, level: 1, color: '#8B5CF6' },
+  { id: 'mindfulness', name: 'Mindfulness', icon: '🧘', description: 'Mindfulness', currentXP: 85, level: 1, color: '#EC4899' },
+];
 
 const seededTask = {
   id: 'task-inbox',
@@ -74,7 +81,11 @@ const seededProject = {
   updatedAt: fixedDate,
 };
 
-async function seed(page: Page, theme: 'light' | 'dark' = 'light') {
+async function seed(
+  page: Page,
+  theme: 'light' | 'dark' = 'light',
+  onboardingComplete = true,
+) {
   await page.addInitScript((fixtures) => {
     localStorage.clear();
     localStorage.setItem(fixtures.tasksKey, JSON.stringify(fixtures.tasks));
@@ -85,9 +96,12 @@ async function seed(page: Page, theme: 'light' | 'dark' = 'light') {
     localStorage.setItem(fixtures.projectTasksKey, '[]');
     localStorage.setItem('life-rpg-habit-logs', '{}');
     localStorage.setItem('life-rpg-daily-logs', '[]');
+    localStorage.setItem('assisy_skill_trees', JSON.stringify(fixtures.skillTrees));
     localStorage.setItem('life-rpg-theme', fixtures.selectedTheme);
-    localStorage.setItem('assisy_onboarding_done', 'true');
-    localStorage.setItem('planYourDay_lastSeen', new Date().toISOString().slice(0, 10));
+    if (fixtures.onboardingComplete) localStorage.setItem('assisy_onboarding_done', 'true');
+    const now = new Date();
+    const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    localStorage.setItem('planYourDay_lastSeen', localToday);
     localStorage.setItem('assisy_gesture_hint_task_swipe', 'true');
   }, {
     tasksKey: TASKS_KEY,
@@ -100,7 +114,9 @@ async function seed(page: Page, theme: 'light' | 'dark' = 'light') {
     goals: [seededGoal],
     habits: [seededHabit],
     projects: [seededProject],
+    skillTrees: seededSkillTrees,
     selectedTheme: theme,
+    onboardingComplete,
   });
 }
 
@@ -137,6 +153,9 @@ test('@a11y five hubs and every Plan/Progress tab pass serious WCAG checks in li
     for (const path of routes) {
       await page.goto(path);
       await expect(page.locator('main').first()).toBeVisible();
+      if (path.includes('view=stats')) {
+        await expect(page.getByText('68%', { exact: true })).toBeVisible();
+      }
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();
@@ -149,6 +168,116 @@ test('@a11y five hubs and every Plan/Progress tab pass serious WCAG checks in li
       ).toEqual([]);
     }
   }
+});
+
+test('@a11y first-run onboarding contains focus and supports Escape and Skip', async ({ page }) => {
+  // Axe reads blended colours while the dialog is still fading in.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seed(page, 'light', false);
+  await page.goto('/');
+
+  let dialog = page.getByRole('dialog', { name: /complete a task|swipe tasks/i });
+  await expect(dialog).toBeVisible();
+  await expectFocusInside(dialog);
+
+  const focusable = dialog.locator('button:not([disabled]), [tabindex]:not([tabindex="-1"])').filter({ visible: true });
+  await focusable.last().focus();
+  await page.keyboard.press('Tab');
+  await expectFocusInside(dialog);
+  await focusable.first().focus();
+  await page.keyboard.press('Shift+Tab');
+  await expectFocusInside(dialog);
+
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations.filter(
+    violation => violation.impact === 'serious' || violation.impact === 'critical',
+  )).toEqual([]);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('assisy_onboarding_done'))).toBe('true');
+
+  await page.evaluate(() => localStorage.removeItem('assisy_onboarding_done'));
+  await page.reload();
+  dialog = page.getByRole('dialog', { name: /complete a task|swipe tasks/i });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Skip tour' }).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('assisy_onboarding_done'))).toBe('true');
+});
+
+test('morning briefing is requested, safe, cached, regenerated, and recoverable', async ({ page }) => {
+  await seed(page);
+  await page.unroute('**/api/**');
+  let calls = 0;
+  let releaseFirstResponse!: () => void;
+  const firstResponseGate = new Promise<void>(resolve => {
+    releaseFirstResponse = resolve;
+  });
+  await page.route('**/api/ai', async route => {
+    calls += 1;
+    if (calls === 1) await firstResponseGate;
+    if (calls === 3) {
+      await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Unavailable' }) });
+      return;
+    }
+    const text = calls === 1
+      ? '- **First action:** protect 09:00.\n- <img src=x onerror="window.__briefingXss=true"> Review the deadline.'
+      : calls === 2
+        ? '- **Regenerated action:** start with the overdue item.'
+        : '- **Recovered action:** resume the top assignment.';
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text }) });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: /Morning briefing/ }).click();
+  let dialog = page.getByRole('dialog', { name: 'Morning briefing' });
+  await expect(dialog.getByRole('status')).toContainText('Preparing your briefing');
+  releaseFirstResponse();
+  await expect(dialog.getByText('First action:', { exact: true })).toBeVisible();
+  await expect(dialog.locator('img')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as Window & { __briefingXss?: boolean }).__briefingXss)).toBeUndefined();
+  await expect.poll(() => calls).toBe(1);
+  await expect.poll(() => page.evaluate(() => (
+    Object.entries(localStorage).find(([key]) => key.startsWith('assisy_morning_briefing_'))?.[1]
+  ))).toContain('First action');
+
+  const box = await dialog.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width + 1);
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Morning briefing/ }).click();
+  dialog = page.getByRole('dialog', { name: 'Morning briefing' });
+  await expect(dialog.getByText('First action:', { exact: true })).toBeVisible();
+  expect(calls).toBe(1);
+
+  await dialog.getByRole('button', { name: 'Regenerate' }).click();
+  await expect(dialog.getByText('Regenerated action:', { exact: true })).toBeVisible();
+  expect(calls).toBe(2);
+
+  await dialog.getByRole('button', { name: 'Regenerate' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('unavailable right now');
+  await dialog.getByRole('button', { name: 'Try again' }).click();
+  await expect(dialog.getByText('Recovered action:', { exact: true })).toBeVisible();
+  expect(calls).toBe(4);
+});
+
+test('unknown routes keep the shell and offer direct recovery', async ({ page }) => {
+  await seed(page);
+  await page.goto('/lost-assignment');
+
+  await expect(page.getByRole('navigation', { name: 'Primary' }).filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'We can’t find that page.' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Return to Today' })).toHaveAttribute('href', '/');
+  await expect(page.getByRole('link', { name: 'Open Tasks' })).toHaveAttribute('href', '/tasks');
+  await page.getByRole('button', { name: 'Search workspace' }).click();
+  await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
 });
 
 test('desktop and mobile primary navigation exposes exactly the five hubs', async ({ page }) => {
@@ -218,20 +347,20 @@ test('Inbox badge leads to capture, clarify, schedule, and complete with current
   await page.getByRole('button', { name: isMobile ? 'Quick add a task' : 'Add', exact: true }).click();
   const capture = page.getByRole('dialog', { name: 'Quick capture task' });
   await capture.getByLabel('Task title').fill(title);
-  await capture.getByRole('button', { name: 'File in Inbox' }).click();
+  await capture.getByRole('button', { name: 'Save to Inbox' }).click();
 
   const primary = page.getByRole('navigation', { name: 'Primary' }).filter({ visible: true });
   await primary.getByRole('link', { name: 'Tasks', exact: true }).click();
   await page.getByRole('tab', { name: 'Inbox' }).click();
   await expect(page).toHaveURL(/\/tasks\/inbox$/);
-  await expect(page.getByRole('heading', { name: 'Inbox desk' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inbox', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Inbox' })).toHaveAttribute('aria-selected', 'true');
 
   await page.getByRole('button', { name: `Edit "${title}"` }).first().click();
-  const clarify = page.getByRole('dialog', { name: 'Clarify task' });
+  const clarify = page.getByRole('dialog', { name: 'Sort this task' });
   await clarify.getByLabel('Date', { exact: true }).fill('2030-01-02');
   await clarify.getByLabel('Time (optional)', { exact: true }).fill('09:30');
-  await clarify.getByRole('button', { name: 'Assign calendar block' }).click();
+  await clarify.getByRole('button', { name: 'Add to calendar' }).click();
 
   await page.getByRole('tab', { name: 'Tasks', exact: true }).click();
   await expect(page).toHaveURL(/\/tasks$/);
@@ -251,6 +380,90 @@ test('Inbox badge leads to capture, clarify, schedule, and complete with current
     scheduledDate: '2030-01-02',
     scheduledTime: '09:30',
   });
+});
+
+test('Undo on Today restores a deleted or removed task exactly as it was', async ({ page }) => {
+  await seed(page);
+  const plannedTask = {
+    ...goalTask,
+    id: 'task-planned',
+    title: 'Planned calendar work',
+    durationMinutes: 45,
+    scheduledTime: '09:30',
+    scheduledReminderOffsets: [10],
+  };
+  await page.addInitScript(({ key, task }) => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const lead = { ...task, id: 'task-first', title: 'First task', scheduledDate: today, scheduledTime: '08:00' };
+    localStorage.setItem(key, JSON.stringify([lead, { ...task, scheduledDate: today }]));
+  }, { key: TASKS_KEY, task: plannedTask });
+  await page.goto('/');
+
+  const stored = () => page.evaluate(({ key, id }) => (
+    JSON.parse(localStorage.getItem(key) ?? '[]') as Array<Record<string, unknown>>
+  ).find(task => task.id === id), { key: TASKS_KEY, id: plannedTask.id });
+  const expected = {
+    id: plannedTask.id,
+    goalId: plannedTask.goalId,
+    scheduledTime: '09:30',
+    durationMinutes: 45,
+    scheduledReminderOffsets: [10],
+  };
+
+  await page.getByRole('button', { name: `More actions for "${plannedTask.title}"` }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect.poll(stored).toBeUndefined();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(stored).toMatchObject(expected);
+
+  await page.getByRole('button', { name: `More actions for "${plannedTask.title}"` }).click();
+  await page.getByRole('button', { name: 'Remove from Today', exact: true }).click();
+  await expect.poll(async () => (await stored())?.scheduledTime).toBeUndefined();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(stored).toMatchObject(expected);
+});
+
+test('hidden features stay out of the way and keep their saved data', async ({ page }) => {
+  await seed(page);
+  const saved = {
+    assisy_feed_articles: JSON.stringify([{
+      id: 'article-1', title: 'Quality article', source_url: 'https://example.com', goalId: seededGoal.id,
+      read: true, bookmarked: true, created_at: fixedDate,
+    }]),
+    assisy_metrics: JSON.stringify([{ id: 'metric-1', date: '2026-09-06', metricType: 'Weight', value: 70, unit: 'kg' }]),
+    assisy_pomodoro_today: JSON.stringify({ completed: 2, totalMinutes: 50, date: '2026-09-06' }),
+  };
+  await page.addInitScript(entries => {
+    for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
+  }, saved);
+
+  await page.goto('/feed');
+  await expect(page).toHaveURL(url => url.pathname === '/');
+  await page.goto('/feed.html');
+  await expect(page).toHaveURL(url => url.pathname === '/');
+
+  await expect(page.getByRole('button', { name: /Morning briefing/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const menu = page.getByRole('dialog', { name: 'Settings' });
+  await expect(menu.getByText('Backup & restore')).toBeVisible();
+  await expect(menu.getByText('Feed', { exact: true })).toHaveCount(0);
+  await expect(menu.getByText('Focus timer')).toHaveCount(0);
+
+  for (const [path, landmark, hidden] of [
+    ['/plan?view=habits', 'Activity record', /Health signals|Habit coach/],
+    ['/calendar', 'Calendar', /AI Schedule/],
+    ['/progress?view=stats', 'Weekly metrics', /AI analysis/],
+    ['/progress?view=review', 'AI Coach', /Weekly Challenges|Feed this week/],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: landmark, exact: true })).toBeVisible();
+    await expect(page.getByText(hidden)).toHaveCount(0);
+  }
+
+  expect(await page.evaluate(keys => Object.fromEntries(
+    keys.map(key => [key, localStorage.getItem(key)]),
+  ), Object.keys(saved))).toEqual(saved);
 });
 
 test('Plan and Progress tabs keep their active view in the URL', async ({ page }) => {
@@ -307,6 +520,7 @@ test('mobile Calendar day view schedules by tap without requiring drag', async (
 
   await expect(page.getByRole('region', { name: 'Daily time schedule' })).toBeVisible();
   await expect(page.getByText('Tap a time row to add a Calendar block. Tap a task to change its schedule.')).toBeVisible();
+  await page.getByText(/^Tasks to schedule \(\d+\)$/).click();
   const scheduleButton = page.getByRole('button', { name: `Schedule ${goalTask.title}` });
   await expect(scheduleButton).toBeVisible();
   await scheduleButton.click();
@@ -326,14 +540,13 @@ test('mobile Calendar day view schedules by tap without requiring drag', async (
   }, { key: TASKS_KEY, taskId: goalTask.id })).toBe(true);
 });
 
-test('viewport metadata permits zoom and the editorial face is bundled', async ({ page }) => {
+test('viewport metadata permits zoom and headings share the interface typeface', async ({ page }) => {
   await seed(page);
   await page.goto('/');
   const content = await page.locator('meta[name="viewport"]').getAttribute('content');
   expect(content).toBeTruthy();
   expect(content).not.toMatch(/user-scalable\s*=\s*no/i);
   expect(content).not.toMatch(/maximum-scale\s*=\s*1(?:\.0*)?(?:\s|,|$)/i);
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByRole('heading', { name: 'Today' })).toHaveCSS('font-family', /Barlow Condensed/);
-  expect(await page.evaluate(() => document.fonts.check('700 24px "Barlow Condensed"'))).toBe(true);
+  const bodyFont = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCSS('font-family', bodyFont);
 });

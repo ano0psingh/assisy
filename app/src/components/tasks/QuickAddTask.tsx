@@ -8,17 +8,17 @@ export function QuickAddTask() {
     <QuickCapture
       open={isOpen}
       onClose={() => setIsOpen(false)}
-      anchorClassName="relative hidden md:block [&_[role=dialog]]:right-0 [&_[role=dialog]]:top-full [&_[role=dialog]]:mt-3"
+      anchorClassName="relative hidden md:block [&_[role=dialog]]:left-0 [&_[role=dialog]]:top-full [&_[role=dialog]]:mt-2"
     >
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="btn-primary px-3 py-2 rounded-lg flex items-center space-x-2 text-sm"
+        className="btn-primary flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] text-[0.9375rem] font-semibold"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
       >
-        <Plus size={15} />
-        <span>Add</span>
+        <Plus size={18} aria-hidden="true" />
+        <span className="sr-only lg:not-sr-only">Add</span>
       </button>
     </QuickCapture>
   );

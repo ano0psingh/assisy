@@ -11,14 +11,14 @@ Mode: Operate. Audience: individuals moving captured intentions through planning
 
 ## Direction contract
 
-THESIS: A live personal rundown turns capture, planning, execution, and review into one legible desk; refuse the generic card-dashboard grid.
+THESIS: One calm list answers "what do I do now?"; refuse decoration, themed styling and dashboard widgets. The user rejected the earlier newsroom look as ugly and chose this direction from three rendered mockups.
 
-OWN-WORLD: Warm newsprint canvas, charcoal ink, editorial rules, muted teal actions, restrained red alerts, amber milestones, assignment slips, and tabular status labels.
+OWN-WORLD: White ground, pale grey side menu, one system typeface, one teal accent, a single tinted panel per screen, hairline row dividers. Red only for late or destructive.
 
-STORY: Leads enter Inbox, assignments earn a time or day slot, Today runs the active edition, and Progress keeps the record.
+STORY: See the next task, complete it, glance at what is left.
 
-FIRST VIEWPORT: A compact masthead and action desk lead into Today’s single-column rundown; the active assignment commands the center, Inbox and Calendar sit in a narrow utility rail, and capture stays within thumb reach.
+FIRST VIEWPORT: Side menu with Add on desktop, bottom tabs on phones; Today as a narrow centred column led by the next task, then plain rows, then done.
 
-FORM: Newsroom Assignment Desk, ranked 1; seed e8bc5e4c. Signature interaction: items retain identity as they move through rundown states.
+FORM: "Calm", user-selected from mockups (no seed roll). Today is built; Tasks, Calendar, Plan and Progress still need their layout pass.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
